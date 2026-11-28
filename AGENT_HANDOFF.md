@@ -19,7 +19,7 @@ una vez, y luego consultar secciones sueltas.
 | --- | --- |
 | Repositorio | `wachin/ksnip` (fork ksnip C++ → Python/PyQt6) |
 | Rama | `master` |
-| Último commit de código | `02dfb6f0` (herramienta de texto) |
+| Último commit de código | ver `git log -1` (herramienta de texto, 2.ª iteración) |
 | Versión del paquete | `ksnip-pyqt6 0.2.2` |
 | Submódulo | `libs/pyqt6-linguistic-tools` en `b513634` = **v1.1.0** |
 | Otros repos tocados | `wachin/pyqt6-linguistic-tools` (créditos, About, icono, PEP 639) |
@@ -291,12 +291,32 @@ otro widget (`MouseFocusReason`) cierra y acepta, y un popup (menú de ortograf�
 no cierra.
 
 Uso verificado: arrastrar crea el texto; doble clic con la herramienta de
-selección sobre un texto lo abre con todo seleccionado; `Ctrl+Enter` acepta y
-`Esc` cancela; el texto aparece en la imagen compuesta.
+selección sobre un texto lo abre con todo seleccionado; el texto aparece en la
+imagen compuesta.
 
-Pruebas: `tests_py/test_text_editor.py` (6) cubren los cuatro motivos de foco y
-la creación por arrastre y por clic; la del editor vacío **falla** con el código
-anterior.
+**Segunda iteración: semántica de Illustrator.** `Esc` **termina la edición y
+conserva el texto** (antes cancelaba, y ahí se perdía lo escrito); cancelar
+requiere `Shift+Esc`. Con la herramienta Texto, hacer clic sobre un texto
+existente **lo edita** (antes lo agarraba por el modo ilustrador). Además, al
+cerrar la aplicación se confirman las ediciones abiertas
+(`_commit_inline_text_edits`) antes de preguntar por cambios sin guardar.
+
+**Rendimiento en Windows.** Teclear costaba ~171 ms por carácter: cada palabra
+calculaba sus **sugerencias** con Spylls (~1,6 s por palabra, medido con
+cProfile) aunque el resaltador solo necesite "correcta sí/no". Ahora
+`SpellChecker.suggestions()` es aparte y perezoso (solo el menú contextual lo
+pide, con su propia caché) y `_toolkit_result()` no sugiere nada. La carga del
+diccionario (~2 s la primera vez) se lanza en segundo plano 1,5 s después de
+mostrar la ventana (`prewarm_spell_checking`, una sola vez por proceso, con un
+`RLock` que evita cargarlo dos veces si se teclea entretanto). Medido con
+eventos directos: 171 ms → **0,9 ms por carácter** (un `QPlainTextEdit` normal
+cuesta 0,18 ms).
+
+Pruebas: `tests_py/test_text_editor.py` (11) cubren los cuatro motivos de foco,
+la creación por arrastre y por clic, `Esc` que conserva el texto, `Shift+Esc`
+que cancela, el clic que edita un texto existente y el fin de edición; las de
+`Esc` y clic **fallan** con el código anterior. `tests_py/test_linguistics.py`
+añade que revisar una palabra no pide sugerencias y que estas se cachean.
 
 ## 3. Decisiones que no se deben revertir
 
@@ -329,6 +349,11 @@ anterior.
 11. **No quitar la excepción de `ActiveWindowFocusReason`** en
     `InlineTextEditor.focusOutEvent()`: sin ella el editor de texto se cierra solo
     en Windows y la herramienta parece rota.
+12. **`Esc` confirma, no cancela** (semántica de Illustrator). No volver a
+    conectar `Esc` a `canceled`/`_emit_canceled`: se pierde lo escrito. Cancelar
+    es `Shift+Esc`.
+13. **Las sugerencias ortográficas no se calculan al resaltar.** `_toolkit_result`
+    solo comprueba; `SpellChecker.suggestions()` es lo único que las pide.
 
 ## 4. Comportamiento esperado por plataforma
 
@@ -407,10 +432,14 @@ anterior.
   maximizada a 1366×705, y la geometría queda en `window/capture_geometry`.
   También se verificó que las pruebas nuevas **fallan** con el código anterior.
 - **Texto**: en Windows, arrastrar con la herramienta Texto abre el editor y
-  guarda el texto; el doble clic sobre un texto lo edita con todo seleccionado;
-  `Ctrl+Enter` acepta y `Esc` cancela; el texto aparece en la imagen compuesta
-  (3.513 píxeles oscuros en la zona).
-- **Suites**: `pytest tests_py` → **304 passed** y 18 fallos preexistentes de
+  guarda el texto; el doble clic (selección) y el clic con la T sobre un texto lo
+  editan con todo seleccionado; `Esc` conserva, `Shift+Esc` cancela; el texto
+  aparece en la imagen compuesta (3.513 píxeles oscuros en la zona).
+- **Rendimiento del texto**: 171 ms/carácter antes del arreglo de sugerencias,
+  **0,9 ms** después (eventos directos, sin el coste de `QTest`); la carga del
+  diccionario (~2 s) ocurre en segundo plano tras el arranque. `QPlainTextEdit`
+  normal: 0,18 ms/carácter.
+- **Suites**: `pytest tests_py` → **310 passed** y 18 fallos preexistentes de
   plataforma Windows (ver sección 8). Toolkit: 325 passed y 2 fallos
   preexistentes (`test_owned_bundle_removal_refuses_symbolic_links`,
   `test_thesaurus_validator_checks_count_offsets_and_lookup`).
@@ -443,6 +472,7 @@ c5a45d11  chore(deps): update pyqt6-linguistic-tools to v1.1.0
 79d63ae6  chore(icons): finalise the Wayland and linguistic toolkit icons
 b3e9305f  fix(window): restore a maximized window from the tray and persist geometry
 02dfb6f0  fix(canvas): keep the inline text editor open on Windows
+0520b35d  feat(text): follow Illustrator for confirming and editing text
 ```
 
 Los commits posteriores a `45f7dc9f` (el handoff original) no están descritos en
@@ -511,6 +541,12 @@ recoge.
   el foco vuelve al botón de la barra. Un `focusOut` acepta la edición, y aceptar
   un texto nuevo vacío lo borra; por eso el editor ignora ese motivo mientras
   está vacío.
+- **Sugerencias de Spylls**: `service.suggestions()` cuesta ~0,4-1,6 s por
+  palabra. Nunca llamarlo desde el resaltador ni desde `check_words`.
+- **Precarga del diccionario**: `SpellChecker` tiene un `RLock`; la precarga corre
+  en un hilo y, si se teclea mientras tanto, la consulta espera esa misma carga en
+  vez de repetirla. No lanzar la precarga desde `set_tool`: competía con el tecleo
+  por el GIL y lo hacía más lento (287 ms/carácter medidos).
 
 ## 10. Mapa de archivos nuevos
 
