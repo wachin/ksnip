@@ -312,10 +312,27 @@ mostrar la ventana (`prewarm_spell_checking`, una sola vez por proceso, con un
 eventos directos: 171 ms → **0,9 ms por carácter** (un `QPlainTextEdit` normal
 cuesta 0,18 ms).
 
-Pruebas: `tests_py/test_text_editor.py` (11) cubren los cuatro motivos de foco,
+**Tercera iteración: caja roja por defecto y el crash del cursor.** El recuadro
+de texto se creaba con borde y sin relleno, así que el texto blanco se perdía
+sobre la captura. Ahora `_default_fill_mode_for_tool(TEXT)` es
+`BORDER_AND_FILL`, `_default_color_for_tool(TEXT)` es rojo y el color del texto
+sigue en blanco: caja roja con letras blancas. Los usuarios existentes tenían
+guardado `editor/tool_fill_mode/text = border_and_no_fill`, así que
+`migrate_text_box_fill()` lo sustituye **una sola vez** (y solo si es el valor
+viejo por defecto; una elección propia se respeta).
+
+Y el crash que apareció al redimensionar: `_update_cursor_for_point()` usaba
+`Qt.CursorStyle.SizeHorCursor`, que **no existe** en PyQt6 (es `Qt.CursorShape`).
+Al pasar el puntero por los tiradores izquierdo/derecho de un texto, la excepción
+en el slot hacía abortar la aplicación. Corregido, y un barrido AST de todos los
+`Qt.<atributo>`, `QStyle.<atributo>`, etc. del paquete confirma que no queda
+ninguno inválido.
+
+Pruebas: `tests_py/test_text_editor.py` (15) cubren los cuatro motivos de foco,
 la creación por arrastre y por clic, `Esc` que conserva el texto, `Shift+Esc`
-que cancela, el clic que edita un texto existente y el fin de edición; las de
-`Esc` y clic **fallan** con el código anterior. `tests_py/test_linguistics.py`
+que cancela, el clic que edita un texto existente, el fin de edición, el cursor
+sobre los tiradores, los valores por defecto y la migración de la caja; las de
+`Esc`, clic y cursor **fallan** con el código anterior. `tests_py/test_linguistics.py`
 añade que revisar una palabra no pide sugerencias y que estas se cachean.
 
 ## 3. Decisiones que no se deben revertir
@@ -354,6 +371,12 @@ añade que revisar una palabra no pide sugerencias y que estas se cachean.
     es `Shift+Esc`.
 13. **Las sugerencias ortográficas no se calculan al resaltar.** `_toolkit_result`
     solo comprueba; `SpellChecker.suggestions()` es lo único que las pide.
+14. **El texto se crea con caja roja y letras blancas.** No volver a poner
+    `BORDER_AND_NO_FILL` como valor por defecto de `Tool.TEXT`: el texto blanco
+    se pierde sobre la captura.
+15. **Verificar los nombres de enum de Qt antes de usarlos.** `Qt.CursorStyle`
+    no existe (es `Qt.CursorShape`) y el error solo aparece al pasar el ratón,
+    dentro de un slot, donde PyQt6 aborta el proceso.
 
 ## 4. Comportamiento esperado por plataforma
 
@@ -439,7 +462,10 @@ añade que revisar una palabra no pide sugerencias y que estas se cachean.
   **0,9 ms** después (eventos directos, sin el coste de `QTest`); la carga del
   diccionario (~2 s) ocurre en segundo plano tras el arranque. `QPlainTextEdit`
   normal: 0,18 ms/carácter.
-- **Suites**: `pytest tests_py` → **310 passed** y 18 fallos preexistentes de
+- **Caja de texto**: con los valores nuevos, la imagen compuesta da 26.843
+  píxeles rojos en el recuadro y 861 casi blancos (el texto), y el cursor sobre
+  los tiradores laterales responde `SizeHorCursor` sin excepción.
+- **Suites**: `pytest tests_py` → **315 passed** y 18 fallos preexistentes de
   plataforma Windows (ver sección 8). Toolkit: 325 passed y 2 fallos
   preexistentes (`test_owned_bundle_removal_refuses_symbolic_links`,
   `test_thesaurus_validator_checks_count_offsets_and_lookup`).
@@ -473,6 +499,7 @@ c5a45d11  chore(deps): update pyqt6-linguistic-tools to v1.1.0
 b3e9305f  fix(window): restore a maximized window from the tray and persist geometry
 02dfb6f0  fix(canvas): keep the inline text editor open on Windows
 0520b35d  feat(text): follow Illustrator for confirming and editing text
+980001ab  fix(text): fill new text boxes and fix the resize crash
 ```
 
 Los commits posteriores a `45f7dc9f` (el handoff original) no están descritos en
@@ -543,6 +570,10 @@ recoge.
   está vacío.
 - **Sugerencias de Spylls**: `service.suggestions()` cuesta ~0,4-1,6 s por
   palabra. Nunca llamarlo desde el resaltador ni desde `check_words`.
+- **Atributos de enum de Qt**: un nombre inventado (`Qt.CursorStyle`) no falla
+  hasta que se ejecuta esa rama, y como ocurre dentro de un slot, PyQt6 aborta.
+  Antes de añadir uno nuevo, comprobarlo con `hasattr(Qt, "Nombre")` o con el
+  barrido AST que se usó aquí.
 - **Precarga del diccionario**: `SpellChecker` tiene un `RLock`; la precarga corre
   en un hilo y, si se teclea mientras tanto, la consulta espera esa misma carga en
   vez de repetirla. No lanzar la precarga desde `set_tool`: competía con el tecleo
