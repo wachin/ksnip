@@ -40,6 +40,17 @@
   recoloured to match the rest of the set.
 * New: `tools/render_icon_sheets.py` renders both icon sets at toolbar size on
   their theme backgrounds, for reviewing new or edited icons.
+* Changed: The **Text** tool follows Illustrator now: **Esc finishes the edit and
+  keeps the text** (`Shift+Esc` cancels), and clicking an existing text with the
+  Text tool edits it instead of grabbing it.
+* Fixed: Closing the application while a text was being edited lost nothing before,
+  but it was never committed against the unsaved-changes check; the inline edit is
+  now committed before asking.
+* Fixed: Typing in the text editor was very slow on Windows because every word
+  computed its suggestions with Spylls (~1.6 s per word). Suggestions are now
+  computed only when the context menu asks for them, and the dictionary is loaded
+  in the background shortly after the window appears. Measured: 171 ms → 0.9 ms
+  per keystroke.
 * Fixed: The **Text** tool looked broken on Windows: the inline editor lost the
   focus to the toolbar button right after it opened (activation change), which
   accepted an empty text and deleted the new item. The editor now ignores that

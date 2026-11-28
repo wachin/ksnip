@@ -59,7 +59,12 @@ from .ocr_result_dialog import OcrResultDialog
 from .pin_window import PinWindow
 from .project_io import export_svg, load_project, save_project
 from .settings_dialog import SettingsData, SettingsDialog
-from .spellcheck import load_spellcheck_scheme, reset_spell_checking, save_spellcheck_scheme
+from .spellcheck import (
+    load_spellcheck_scheme,
+    prewarm_spell_checking,
+    reset_spell_checking,
+    save_spellcheck_scheme,
+)
 from .sticker_picker import StickerPickerDialog
 from .theme import THEME_DARK, THEME_LIGHT, THEME_SYSTEM, init_theme_manager, normalize_theme, theme_manager
 from .uploader import ScriptUploader, UploadWorker
@@ -1894,6 +1899,10 @@ class MainWindow(QMainWindow):
             # jump to the center; placement is decided once, at startup.
             return
         self._first_show_handled = True
+        # Loading the spelling dictionary takes seconds on Windows. Do it once,
+        # shortly after the window appears, while the user is not typing.
+        if QGuiApplication.platformName() != "offscreen":
+            QTimer.singleShot(1500, prewarm_spell_checking)
         screen = QGuiApplication.primaryScreen()
         if screen is None:
             self._startup_position = None
@@ -2071,6 +2080,9 @@ class MainWindow(QMainWindow):
             event.ignore()
             self.hide_to_tray(self._first_time_tray_message(self.tr("ksnip PyQt6 is still running in the system tray.")))
             return
+        # Text that is still being edited belongs to the document: commit it
+        # before asking about unsaved changes, so closing never drops it.
+        self._commit_inline_text_edits()
         if not self._confirm_close_all_tabs():
             event.ignore()
             return
@@ -2081,6 +2093,14 @@ class MainWindow(QMainWindow):
         self.close_all_pin_windows()
         self._save_ui_settings()
         super().closeEvent(event)
+
+    def _commit_inline_text_edits(self) -> None:
+        """Finish any text being edited in any tab."""
+
+        for index in range(self.tabs.count()):
+            canvas = self.tabs.widget(index)
+            if isinstance(canvas, AnnotationCanvas):
+                canvas.finish_inline_text_edit()
 
     def _abort_ocr_for_shutdown(self) -> bool:
         # A QThread destroyed while running aborts the process, so the worker must
@@ -2200,6 +2220,7 @@ class MainWindow(QMainWindow):
         canvas = self.current_canvas()
         if canvas is not None:
             canvas.set_tool(tool)
+
         if tool == Tool.LINE:
             self._set_tool_group_default_action("arrow", self.line_action)
         elif tool == Tool.ARROW:

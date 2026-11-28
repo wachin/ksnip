@@ -1,10 +1,12 @@
 from __future__ import annotations
 
+import functools
 import json
 import locale as _locale
 import re
 import shutil
 import subprocess
+import threading
 from dataclasses import dataclass
 from typing import Optional
 
@@ -77,6 +79,17 @@ def save_spellcheck_scheme(rows: list[tuple[str, QColor, QColor]], settings: QSe
     resolved_settings.setValue(SPELLCHECK_SCHEME_KEY, json.dumps(payload))
 
 
+def _locked(method):
+    """Serialise backend access: the prewarm thread may run alongside typing."""
+
+    @functools.wraps(method)
+    def wrapper(self, *args, **kwargs):
+        with self._lock:
+            return method(self, *args, **kwargs)
+
+    return wrapper
+
+
 class SpellChecker:
     """Spell checker for annotation text.
 
@@ -91,7 +104,9 @@ class SpellChecker:
     """
 
     def __init__(self) -> None:
+        self._lock = threading.RLock()
         self._cache: dict[str, SpellResult] = {}
+        self._suggestions: dict[str, tuple[str, ...]] = {}
         self._backend: Optional[str] = None
         self._locale: Optional[str] = None
         self._service = None
@@ -101,10 +116,12 @@ class SpellChecker:
 
     # ── backend selection ──
 
+    @_locked
     def refresh(self) -> None:
         """Re-select the backend; call after dictionaries are installed."""
 
         self._cache.clear()
+        self._suggestions.clear()
         self._backend = None
         self._locale = None
         self._service = None
@@ -147,6 +164,7 @@ class SpellChecker:
 
     # ── queries ──
 
+    @_locked
     def result_for_word(self, word: str) -> SpellResult:
         normalized = word.strip()
         if not normalized:
@@ -163,6 +181,7 @@ class SpellChecker:
         self._cache[normalized] = result
         return result
 
+    @_locked
     def check_words(self, words: list[str]) -> dict[str, SpellResult]:
         pending = [word for word in dict.fromkeys(words) if word and word not in self._cache]
         if pending:
@@ -178,12 +197,44 @@ class SpellChecker:
         if service is None:
             return SpellResult(True, ())
         try:
-            if service.check_word(word, locale=self._locale):
-                return SpellResult(True, ())
-            suggestions = tuple(service.suggestions(word, locale=self._locale))
+            correct = service.check_word(word, locale=self._locale)
         except Exception:  # noqa: BLE001 - never break the editor
             return SpellResult(True, ())
-        return SpellResult(False, suggestions)
+        # Suggestions are deliberately not computed here: with Spylls one word
+        # costs more than a second, and the highlighter only needs "correct".
+        return SpellResult(correct, ())
+
+    @_locked
+    def prewarm(self) -> None:
+        """Load the dictionary and check one word so the first lookup is fast."""
+
+        self.check_words(["ksnip"])
+
+    def suggestions(self, word: str) -> tuple[str, ...]:
+        """Return replacement suggestions, computed only when asked for.
+
+        The highlighter never calls this; only the context menu does, so typing
+        stays fast even though generating suggestions is expensive.
+        """
+
+        normalized = word.strip()
+        if not normalized:
+            return ()
+        cached = self._suggestions.get(normalized)
+        if cached is not None:
+            return cached
+        suggestions: tuple[str, ...] = ()
+        try:
+            if self._backend == "toolkit" and self._service is not None:
+                suggestions = tuple(self._service.suggestions(normalized, locale=self._locale))
+            elif self._backend == "hunspell":
+                result = self._query_words([normalized]).get(normalized)
+                if result is not None:
+                    suggestions = tuple(result.suggestions)
+        except Exception:  # noqa: BLE001 - never break the editor
+            suggestions = ()
+        self._suggestions[normalized] = suggestions
+        return suggestions
 
     # ── hunspell fallback ──
 
@@ -268,15 +319,46 @@ class SpellChecker:
 
 
 _shared_checker: Optional["SpellChecker"] = None
+_shared_lock = threading.RLock()
 
 
 def shared_spell_checker() -> "SpellChecker":
     """Return the process-wide checker, so every editor shares one service."""
 
     global _shared_checker
-    if _shared_checker is None:
-        _shared_checker = SpellChecker()
-    return _shared_checker
+    with _shared_lock:
+        if _shared_checker is None:
+            _shared_checker = SpellChecker()
+        return _shared_checker
+
+
+_prewarm_started = False
+
+
+def prewarm_spell_checking() -> Optional[threading.Thread]:
+    """Load the dictionary in the background, once per process.
+
+    With Spylls the first lookup reads and parses the whole dictionary, which
+    takes seconds on Windows. Starting it shortly after the window appears keeps
+    the first keystroke from stalling, and the lock in the checker makes typing
+    wait for the same load instead of repeating it.
+    """
+
+    global _prewarm_started
+    with _shared_lock:
+        if _prewarm_started:
+            return None
+        _prewarm_started = True
+
+    def run() -> None:
+        try:
+            shared_spell_checker().prewarm()
+        except Exception:  # noqa: BLE001 - a failed prewarm must stay silent
+            pass
+
+    thread = threading.Thread(target=run, name="ksnip-spellcheck-prewarm", daemon=True)
+    thread.start()
+    return thread
 
 
 def reset_spell_checking() -> None:
@@ -414,7 +496,7 @@ class SpellCheckTextEdit(QPlainTextEdit):
         if word:
             result = self._spell_checker.result_for_word(word)
             if not result.correct:
-                suggestions = result.suggestions[:8]
+                suggestions = self._spell_checker.suggestions(word)[:8]
                 insert_before = menu.actions()[0] if menu.actions() else None
                 if suggestions:
                     start = cursor.selectionStart()

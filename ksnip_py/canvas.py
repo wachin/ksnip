@@ -65,7 +65,12 @@ class InlineTextEditor(SpellCheckTextEdit):
             self._emit_accepted()
             return
         if event.key() == Qt.Key.Key_Escape:
-            self._emit_canceled()
+            # Escape finishes the edit and keeps the text, like Illustrator;
+            # cancelling must be deliberate, so it needs Shift.
+            if event.modifiers() & Qt.KeyboardModifier.ShiftModifier:
+                self._emit_canceled()
+            else:
+                self._emit_accepted()
             return
         super().keyPressEvent(event)
 
@@ -1473,6 +1478,19 @@ class AnnotationCanvas(QLabel):
             return
         self._last_placed_sticker_index = None
 
+        if self._tool == Tool.TEXT:
+            # Clicking an existing text with the Text tool edits it, as in
+            # Illustrator, instead of grabbing or creating another one.
+            text_index = self._find_item_at(image_point)
+            if text_index is not None and self._items[text_index].kind == Tool.TEXT:
+                self._preview_start = None
+                self._preview_end = None
+                self._last_point = None
+                self._preview_points = []
+                self._start_inline_text_edit(text_index, is_new=False, select_all=True)
+                event.accept()
+                return
+
         if self._tool == Tool.SELECT:
             # A tool switch can leave a preview coordinate behind; the select
             # path must start from a clean state.
@@ -2434,6 +2452,13 @@ class AnnotationCanvas(QLabel):
         self._mark_dirty()
         self._refresh()
         return True
+
+    def finish_inline_text_edit(self) -> bool:
+        """Commit the text being edited, if any. Used before closing."""
+
+        if self._inline_text_editor is None:
+            return False
+        return self._finish_inline_text_edit(accept=True)
 
     def contextMenuEvent(self, event: QContextMenuEvent) -> None:  # noqa: N802
         if self._inline_text_editor is not None:

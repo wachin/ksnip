@@ -131,5 +131,64 @@ class SpellCheckerTest(unittest.TestCase):
             self.assertTrue(all(result.correct for result in results.values()))
 
 
+class SuggestionsAreLazyTest(unittest.TestCase):
+    """Checking a word must not pay for its suggestions.
+
+    With Spylls one ``suggest()`` call costs more than a second, and the
+    highlighter asks about every word while the user types.
+    """
+
+    def _checker_with(self, stub) -> SpellChecker:
+        import threading
+
+        checker = object.__new__(SpellChecker)
+        checker._lock = threading.RLock()
+        checker._cache = {}
+        checker._suggestions = {}
+        checker._backend = "toolkit"
+        checker._locale = "es_ES"
+        checker._service = stub
+        checker._hunspell = None
+        checker._dictionary_names = ()
+        return checker
+
+    def test_checking_a_word_does_not_ask_for_suggestions(self):
+        calls: list[tuple[str, str]] = []
+
+        class Stub:
+            def check_word(self, word, locale=None):
+                calls.append(("check", word))
+                return word == "hola"
+
+            def suggestions(self, word, locale=None):
+                calls.append(("suggest", word))
+                return ["hola", "hola"]
+
+        checker = self._checker_with(Stub())
+        result = checker.result_for_word("hoola")
+
+        self.assertFalse(result.correct)
+        self.assertEqual(result.suggestions, ())
+        self.assertEqual(calls, [("check", "hoola")])
+
+    def test_suggestions_are_computed_on_demand_and_cached(self):
+        calls: list[tuple[str, str]] = []
+
+        class Stub:
+            def check_word(self, word, locale=None):
+                return False
+
+            def suggestions(self, word, locale=None):
+                calls.append(("suggest", word))
+                return ["hola"]
+
+        checker = self._checker_with(Stub())
+        checker.result_for_word("hoola")
+
+        self.assertEqual(checker.suggestions("hoola"), ("hola",))
+        self.assertEqual(checker.suggestions("hoola"), ("hola",))
+        self.assertEqual(calls, [("suggest", "hoola")])
+
+
 if __name__ == "__main__":
     unittest.main()

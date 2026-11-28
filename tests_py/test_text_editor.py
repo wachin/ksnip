@@ -47,6 +47,34 @@ class InlineTextEditorFocusTest(unittest.TestCase):
         self._focus_out(Qt.FocusReason.PopupFocusReason)
         self.assertEqual(self.accepted, [])
 
+    def test_escape_finishes_and_keeps_the_text(self):
+        """Illustrator semantics: Escape confirms, it does not throw work away."""
+
+        from PyQt6.QtGui import QKeyEvent
+
+        self.editor.setPlainText("no lo pierdas")
+        self.editor.keyPressEvent(
+            QKeyEvent(
+                QEvent.Type.KeyPress, Qt.Key.Key_Escape, Qt.KeyboardModifier.NoModifier
+            )
+        )
+        self.assertEqual(self.accepted, [True])
+        self.assertEqual(self.canceled, [])
+
+    def test_shift_escape_is_the_way_to_cancel(self):
+        from PyQt6.QtGui import QKeyEvent
+
+        self.editor.setPlainText("descartar")
+        self.editor.keyPressEvent(
+            QKeyEvent(
+                QEvent.Type.KeyPress,
+                Qt.Key.Key_Escape,
+                Qt.KeyboardModifier.ShiftModifier,
+            )
+        )
+        self.assertEqual(self.canceled, [True])
+        self.assertEqual(self.accepted, [])
+
 
 class TextToolClickTest(unittest.TestCase):
     def setUp(self):
@@ -101,6 +129,60 @@ class TextToolClickTest(unittest.TestCase):
         self.assertIsNotNone(self.canvas._inline_text_editor)
         rect = self.canvas._items[0]
         self.assertGreaterEqual(rect.end.x() - rect.start.x(), 60)
+
+    def _write_text(self, text: str) -> None:
+        """Create a text item and commit it with Escape."""
+
+        from PyQt6.QtGui import QKeyEvent
+
+        self.canvas.set_tool(Tool.TEXT)
+        self._drag((40, 40), (200, 90))
+        editor = self.canvas._inline_text_editor
+        editor.setPlainText(text)
+        editor.keyPressEvent(
+            QKeyEvent(
+                QEvent.Type.KeyPress, Qt.Key.Key_Escape, Qt.KeyboardModifier.NoModifier
+            )
+        )
+        self.app.processEvents()
+        self.assertIsNone(self.canvas._inline_text_editor)
+
+    def test_clicking_an_existing_text_with_the_text_tool_edits_it(self):
+        """Illustrator edits the text under the pointer instead of grabbing it."""
+
+        self._write_text("Hola")
+        self.assertEqual(len(self.canvas._items), 1)
+
+        from PyQt6.QtCore import QPoint
+        from PyQt6.QtTest import QTest
+
+        self.canvas.set_tool(Tool.TEXT)
+        QTest.mousePress(
+            self.canvas,
+            Qt.MouseButton.LeftButton,
+            Qt.KeyboardModifier.NoModifier,
+            QPoint(120, 60),
+        )
+        self.app.processEvents()
+
+        editor = self.canvas._inline_text_editor
+        self.assertIsNotNone(editor, "clicking the text did not open its editor")
+        self.assertEqual(editor.toPlainText(), "Hola")
+        self.assertFalse(self.canvas._editing_text_is_new)
+        self.assertEqual(len(self.canvas._items), 1, "a second text was created")
+
+    def test_finishing_the_edit_keeps_the_text(self):
+        from PyQt6.QtTest import QTest
+
+        self.canvas.set_tool(Tool.TEXT)
+        self._drag((40, 40), (200, 90))
+        editor = self.canvas._inline_text_editor
+        editor.setPlainText("Adiós")
+        QTest.keyClick(editor, Qt.Key.Key_Escape, Qt.KeyboardModifier.NoModifier)
+        self.app.processEvents()
+
+        self.assertIsNone(self.canvas._inline_text_editor)
+        self.assertEqual(self.canvas._items[0].text, "Adiós")
 
 
 if __name__ == "__main__":
