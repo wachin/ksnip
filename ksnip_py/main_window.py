@@ -62,6 +62,7 @@ from .settings_dialog import SettingsData, SettingsDialog
 from .spellcheck import (
     load_spellcheck_scheme,
     prewarm_spell_checking,
+    refresh_spellcheck_surface,
     reset_spell_checking,
     save_spellcheck_scheme,
 )
@@ -4920,6 +4921,8 @@ class MainWindow(QMainWindow):
             [(name, QColor(fill), QColor(underline)) for name, fill, underline in data.spellcheck_scheme],
             self._settings,
         )
+        # Open editors keep their highlighter: apply the new scheme at once.
+        refresh_spellcheck_surface()
 
         self.capture_delay_toolbar.blockSignals(True)
         self.capture_delay_toolbar.setValue(data.capture_delay_seconds)

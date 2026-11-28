@@ -371,6 +371,12 @@ def reset_spell_checking() -> None:
     linguistics.reset_shared_service()
     checker = shared_spell_checker()
     checker.refresh()
+    refresh_spellcheck_surface()
+
+
+def refresh_spellcheck_surface() -> None:
+    """Reload the scheme and the underline colour in every open editor."""
+
     app = QApplication.instance()
     if app is None:
         return
@@ -408,12 +414,21 @@ class SpellCheckTextEdit(QPlainTextEdit):
         self._spell_checker = checker or shared_spell_checker()
         self._spell_highlighter = SpellCheckHighlighter(self.document(), self._spell_checker)
         self._spellcheck_scheme = load_spellcheck_scheme()
+        self._reference_background = QColor()
+        self._reference_text = QColor()
 
     def refresh_spellcheck(self) -> None:
-        """Reload the colour scheme and repaint every block."""
+        """Reload the colour scheme, re-resolve the underline and repaint."""
 
         self._spellcheck_scheme = load_spellcheck_scheme()
-        self._spell_highlighter.rehighlight()
+        if self._reference_background.isValid():
+            # The scheme decides the underline colour, so the resolved colour has
+            # to be recomputed: set_error_color() already rehighlights.
+            self._spell_highlighter.set_error_color(
+                self._resolve_underline_color(self._reference_background, self._reference_text)
+            )
+        else:
+            self._spell_highlighter.rehighlight()
 
     @staticmethod
     def _complementary_color(color: QColor) -> QColor:
@@ -483,9 +498,13 @@ class SpellCheckTextEdit(QPlainTextEdit):
         )
 
     def set_spellcheck_reference_colors(self, background: QColor, text: QColor) -> None:
+        self._reference_background = QColor(background)
+        self._reference_text = QColor(text)
         self._spell_highlighter.set_error_color(self._resolve_underline_color(background, text))
 
     def set_spellcheck_reference_color(self, color: QColor) -> None:
+        self._reference_background = QColor(color)
+        self._reference_text = QColor()
         self._spell_highlighter.set_error_color(self._resolve_underline_color(color))
 
     def contextMenuEvent(self, event) -> None:  # noqa: N802

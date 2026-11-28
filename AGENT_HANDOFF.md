@@ -233,6 +233,12 @@ registra el nombre para recargarlos al cambiar de tema.
 - **Dictionary Download Manager…** usa `pyqt6_linguistic_tools.svg`, basado en el
   icono del toolkit y redibujado con el estilo del juego (burbuja monocroma con
   el subrayado rojo), en versión clara y oscura.
+- **Esquema de ortografía ("Scheme colors")**: la fila cuya columna *fill* está más
+  cerca del fondo del cuadro aporta el color de subrayado; si ese color no llega a
+  3:1 de contraste con el fondo **y** con el texto, se sustituye por otro visible.
+  Por eso una caja roja con texto blanco subraya en negro (5,3:1 sobre el rojo) y no
+  con el blanco de la fila "Red". Al guardar la configuración el esquema se
+  re-resuelve y se repinta en los editores abiertos (`refresh_spellcheck_surface`).
 - **`_icon_tint_colors()`** devuelve `None` como color habilitado: los iconos
   habilitados conservan sus colores y solo el estado deshabilitado se tiñe. Antes
   el tema claro convertía en silueta los iconos de sistema (Imprimir, Vista
@@ -570,6 +576,9 @@ recoge.
   está vacío.
 - **Sugerencias de Spylls**: `service.suggestions()` cuesta ~0,4-1,6 s por
   palabra. Nunca llamarlo desde el resaltador ni desde `check_words`.
+- **El subrayado del esquema se resuelve una vez**: si cambia el esquema hay que
+  llamar a `refresh_spellcheck()` (o a `refresh_spellcheck_surface()`), que
+  vuelve a resolver el color con `_resolve_underline_color`.
 - **Atributos de enum de Qt**: un nombre inventado (`Qt.CursorStyle`) no falla
   hasta que se ejecuta esa rama, y como ocurre dentro de un slot, PyQt6 aborta.
   Antes de añadir uno nuevo, comprobarlo con `hasattr(Qt, "Nombre")` o con el

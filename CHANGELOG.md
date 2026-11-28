@@ -40,6 +40,9 @@
   recoloured to match the rest of the set.
 * New: `tools/render_icon_sheets.py` renders both icon sets at toolbar size on
   their theme backgrounds, for reviewing new or edited icons.
+* Fixed: Changing **Scheme colors** did not reach a text editor that was already
+  open: the underline colour was resolved once, when the editor opened. Saving the
+  settings now re-resolves it with the new scheme and repaints every open editor.
 * Fixed: Resizing a text box crashed the application with `AttributeError: type
   object 'Qt' has no attribute 'CursorStyle'` as soon as the pointer reached the
   left or right handle of a text item.
