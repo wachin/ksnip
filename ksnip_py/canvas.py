@@ -2806,7 +2806,7 @@ class AnnotationCanvas(QLabel):
             self.setCursor(Qt.CursorShape.SizeVerCursor)
             return
         if handle in {"left", "right"}:
-            self.setCursor(Qt.CursorStyle.SizeHorCursor)
+            self.setCursor(Qt.CursorShape.SizeHorCursor)
             return
         if handle == "rotate":
             self.setCursor(Qt.CursorShape.CrossCursor)

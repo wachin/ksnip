@@ -164,6 +164,32 @@ def migrate_open_directory_default(settings: QSettings) -> bool:
     return True
 
 
+def migrate_text_box_fill(settings: QSettings) -> bool:
+    """Fill new text boxes instead of leaving them transparent.
+
+    The Text tool used to create a border-only box, so white text over a busy
+    screenshot was hard to read. The new default is a red box with white text.
+    Only the old defaults are replaced, so a choice the user made is kept.
+    """
+
+    key = "editor/text_box_fill_v1"
+    if str(settings.value(key, "false")).lower() in {"true", "1", "yes"}:
+        return False
+    stored_mode = settings.value("editor/tool_fill_mode/text")
+    if stored_mode is None or str(stored_mode) == FillMode.BORDER_AND_NO_FILL.value:
+        settings.setValue("editor/tool_fill_mode/text", FillMode.BORDER_AND_FILL.value)
+    stored_color = settings.value("editor/tool_color/text")
+    color = QColor(str(stored_color)) if stored_color is not None else QColor()
+    if not color.isValid() or color == QColor(Qt.GlobalColor.black):
+        settings.setValue(
+            "editor/tool_color/text",
+            QColor(Qt.GlobalColor.red).name(QColor.NameFormat.HexArgb),
+        )
+    settings.setValue(key, True)
+    settings.sync()
+    return True
+
+
 class MainWindow(QMainWindow):
     MAX_RECENT_IMAGES = 10
     _NUMBER_TOOLS = frozenset({Tool.NUMBER, Tool.NUMBER_POINTER, Tool.NUMBER_ARROW})
@@ -189,6 +215,7 @@ class MainWindow(QMainWindow):
         self._editor_visible = True
         migrate_normalized_sticker_scaling(self._settings)
         migrate_open_directory_default(self._settings)
+        migrate_text_box_fill(self._settings)
         self._recent_image_paths = self._load_recent_image_paths()
         self._pin_windows: list[PinWindow] = []
         self._watermark_store = WatermarkStore()
@@ -2293,7 +2320,7 @@ class MainWindow(QMainWindow):
 
     @staticmethod
     def _default_fill_mode_for_tool(tool: Tool) -> FillMode:
-        if tool in {Tool.RECT, Tool.NUMBER, Tool.NUMBER_ARROW, Tool.TEXT_POINTER, Tool.NUMBER_POINTER}:
+        if tool in {Tool.RECT, Tool.NUMBER, Tool.NUMBER_ARROW, Tool.TEXT_POINTER, Tool.NUMBER_POINTER, Tool.TEXT}:
             return FillMode.BORDER_AND_FILL
         if tool == Tool.TEXT_ARROW:
             return FillMode.NO_BORDER_AND_NO_FILL
@@ -2349,7 +2376,8 @@ class MainWindow(QMainWindow):
         if tool == Tool.RECT:
             return QColor(Qt.GlobalColor.gray)
         if tool == Tool.TEXT:
-            return QColor(Qt.GlobalColor.black)
+            # A filled box keeps the white text readable over the screenshot.
+            return QColor(Qt.GlobalColor.red)
         if tool in {Tool.BLUR, Tool.PIXELATE}:
             return QColor(Qt.GlobalColor.white)
         if tool == Tool.DUPLICATE:

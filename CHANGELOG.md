@@ -40,6 +40,13 @@
   recoloured to match the rest of the set.
 * New: `tools/render_icon_sheets.py` renders both icon sets at toolbar size on
   their theme backgrounds, for reviewing new or edited icons.
+* Fixed: Resizing a text box crashed the application with `AttributeError: type
+  object 'Qt' has no attribute 'CursorStyle'` as soon as the pointer reached the
+  left or right handle of a text item.
+* Changed: The **Text** tool creates a **filled red box with white text** by
+  default, so the letters stay readable over the screenshot. The property toolbar
+  still offers the other fill modes, and a fill mode the user picked on purpose is
+  kept (the one-time migration only replaces the old default).
 * Changed: The **Text** tool follows Illustrator now: **Esc finishes the edit and
   keeps the text** (`Shift+Esc` cancels), and clicking an existing text with the
   Text tool edits it instead of grabbing it.
