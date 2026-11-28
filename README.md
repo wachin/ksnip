@@ -554,11 +554,11 @@ no Python interpreter; there, use an external OCR script instead.
 2. Open **Options → Model Manager…**.
 3. Install the components you need:
 
-   | Component | Download | What it enables |
-   | --- | --- | --- |
-   | PaddleOCR Line Models (PP-OCRv5) | ~150 MB | Plain text recognition |
-   | PaddleOCR Structure (PP-StructureV3) | ~1.8 GB | Layout analysis and tables as Markdown/HTML |
-   | PaddleOCR Formula Recognition | ~700 MB | Formulas as LaTeX (optional extra for the structure pipeline) |
+|              Component               | Download |                        What it enables                        |
+| ------------------------------------ | -------- | ------------------------------------------------------------- |
+| PaddleOCR Line Models (PP-OCRv5)     | ~150 MB  | Plain text recognition                                        |
+| PaddleOCR Structure (PP-StructureV3) | ~1.8 GB  | Layout analysis and tables as Markdown/HTML                   |
+| PaddleOCR Formula Recognition        | ~700 MB  | Formulas as LaTeX (optional extra for the structure pipeline) |
 
 4. Open **Settings → OCR Text Recognition**, check **Enable OCR actions**, and
    choose the backend:
@@ -584,14 +584,14 @@ Notes:
 
 Verified on Windows 10 (10.0.19045) with:
 
-| Component | Tested version |
-| --- | --- |
-| Python | 3.11.9, 64-bit |
-| PyQt6 / Qt | 6.10.2 / 6.10.0 |
-| PaddlePaddle | 3.3.1 |
-| PaddleOCR | 3.7.0 |
-| PaddleX | 3.7.2 |
-| Protobuf | 3.20.2 |
+|  Component   | Tested version  |
+| ------------ | --------------- |
+| Python       | 3.11.9, 64-bit  |
+| PyQt6 / Qt   | 6.10.2 / 6.10.0 |
+| PaddlePaddle | 3.3.1           |
+| PaddleOCR    | 3.7.0           |
+| PaddleX      | 3.7.2           |
+| Protobuf     | 3.20.2          |
 
 The steps and screenshots for the same workflow are also in
 [Windows OCR setup](docs/WINDOWS_OCR_SETUP.md).
