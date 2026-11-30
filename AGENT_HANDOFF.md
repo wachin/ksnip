@@ -557,6 +557,8 @@ b3e9305f  fix(window): restore a maximized window from the tray and persist geom
 02dfb6f0  fix(canvas): keep the inline text editor open on Windows
 0520b35d  feat(text): follow Illustrator for confirming and editing text
 980001ab  fix(text): fill new text boxes and fix the resize crash
+cca90b7b  fix(spellcheck): apply Scheme colors changes to open editors
+3dafe76e  feat(annotations): add the full stacking order with new arrange icons
 ```
 
 Los commits posteriores a `45f7dc9f` (el handoff original) no están descritos en
