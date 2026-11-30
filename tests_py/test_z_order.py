@@ -5,7 +5,7 @@ import unittest
 
 os.environ.setdefault("QT_QPA_PLATFORM", "offscreen")
 
-from PyQt6.QtCore import QEvent, QPoint, Qt
+from PyQt6.QtCore import QEvent, QPoint, QRect, Qt
 from PyQt6.QtGui import QColor, QImage
 from PyQt6.QtWidgets import QApplication
 
@@ -201,6 +201,85 @@ class ZOrderTest(unittest.TestCase):
 
         self.assertIsNone(self.canvas._order_reference_mode)
 
+
+
+class SelectionModifiersTest(unittest.TestCase):
+    """Shift and Ctrl both extend the selection, so Reverse becomes available."""
+
+    def setUp(self):
+        self.app = QApplication.instance() or QApplication([])
+        self.canvas = AnnotationCanvas()
+        image = QImage(320, 240, QImage.Format.Format_ARGB32)
+        image.fill(QColor("#ffffff"))
+        self.canvas.set_image(image)
+        self.canvas.resize(320, 240)
+        self.canvas.show()
+        self.app.processEvents()
+        self.addCleanup(self.canvas.close)
+        self.addCleanup(self.canvas.deleteLater)
+        self.items = [_item(0), _item(1)]
+        self.canvas._items = list(self.items)
+        self.canvas.set_tool(Tool.SELECT)
+        self.canvas._refresh()
+
+    def _click(self, item: OverlayItem, modifier: Qt.KeyboardModifier) -> None:
+        from PyQt6.QtTest import QTest
+
+        point = QRect(item.start, item.end).center()
+        QTest.mousePress(self.canvas, Qt.MouseButton.LeftButton, modifier, point)
+        QTest.mouseRelease(self.canvas, Qt.MouseButton.LeftButton, modifier, point)
+        self.app.processEvents()
+
+    def test_shift_click_adds_to_the_selection(self):
+        self._click(self.items[0], Qt.KeyboardModifier.NoModifier)
+        self._click(self.items[1], Qt.KeyboardModifier.ShiftModifier)
+
+        self.assertEqual(self.canvas.selected_item_count(), 2)
+        self.assertTrue(self.canvas.can_reverse_selected_items())
+
+    def test_control_click_still_adds_to_the_selection(self):
+        self._click(self.items[0], Qt.KeyboardModifier.NoModifier)
+        self._click(self.items[1], Qt.KeyboardModifier.ControlModifier)
+
+        self.assertEqual(self.canvas.selected_item_count(), 2)
+
+    def test_shift_click_on_a_selected_item_removes_it(self):
+        self._click(self.items[0], Qt.KeyboardModifier.NoModifier)
+        self._click(self.items[1], Qt.KeyboardModifier.ShiftModifier)
+        self._click(self.items[1], Qt.KeyboardModifier.ShiftModifier)
+
+        self.assertEqual(self.canvas.selected_item_count(), 1)
+
+    def test_shift_selection_enables_reverse_in_the_window(self):
+        from ksnip_py.main_window import MainWindow
+
+        window = MainWindow()
+        self.addCleanup(window.close)
+        window.show()
+        self.app.processEvents()
+
+        canvas = window.current_canvas()
+        if canvas is None:
+            self.skipTest("the window has no canvas")
+        image = QImage(320, 240, QImage.Format.Format_ARGB32)
+        image.fill(QColor("#ffffff"))
+        canvas.set_image(image)
+        canvas._items = [_item(0), _item(1)]
+        canvas.set_tool(Tool.SELECT)
+        canvas._refresh()
+        point = QRect(canvas._items[0].start, canvas._items[0].end).center()
+
+        from PyQt6.QtTest import QTest
+
+        QTest.mousePress(canvas, Qt.MouseButton.LeftButton, Qt.KeyboardModifier.NoModifier, point)
+        QTest.mouseRelease(canvas, Qt.MouseButton.LeftButton, Qt.KeyboardModifier.NoModifier, point)
+        second = QRect(canvas._items[1].start, canvas._items[1].end).center()
+        QTest.mousePress(canvas, Qt.MouseButton.LeftButton, Qt.KeyboardModifier.ShiftModifier, second)
+        QTest.mouseRelease(canvas, Qt.MouseButton.LeftButton, Qt.KeyboardModifier.ShiftModifier, second)
+        self.app.processEvents()
+
+        self.assertEqual(canvas.selected_item_count(), 2)
+        self.assertTrue(window.reverse_order_action.isEnabled())
 
 
 class ArrangeActionsTest(unittest.TestCase):

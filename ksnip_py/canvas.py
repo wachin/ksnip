@@ -1516,7 +1516,12 @@ class AnnotationCanvas(QLabel):
                     return
             previous_selection = list(self._selected_item_indices)
             clicked_index = self._find_item_at(image_point)
-            additive = bool(event.modifiers() & Qt.KeyboardModifier.ControlModifier)
+            # Ctrl and Shift both extend the selection: Ctrl is the ksnip
+            # convention, Shift is what LibreOffice users reach for.
+            additive = bool(
+                event.modifiers()
+                & (Qt.KeyboardModifier.ControlModifier | Qt.KeyboardModifier.ShiftModifier)
+            )
             self._active_handle = None
             if additive and clicked_index is not None:
                 self._toggle_item_selection(clicked_index)

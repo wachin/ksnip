@@ -1225,7 +1225,7 @@ focus.
 | Reset zoom to 100% | `Ctrl+0` |
 | Fit image to the available view | `Ctrl+F` |
 | Zoom with the mouse or touchpad | `Ctrl` + vertical scroll |
-| Add or remove an item from a multiple selection | `Ctrl` + left click |
+| Add or remove an item from a multiple selection | `Ctrl` or `Shift` + left click |
 | Edit a text item | Double-click the selected text item |
 
 ### Arrange (stacking order)

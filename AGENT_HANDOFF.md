@@ -403,6 +403,9 @@ Pruebas: `tests_py/test_z_order.py` (18) cubren pasos, bloques, extremos,
 
 ### 2.11 Barra principal
 
+Selección múltiple: `Ctrl`+clic y `Shift`+clic añaden o quitan un elemento
+(`mousePressEvent`, rama de `Tool.SELECT`). `Reverse Order` exige dos o más.
+
 `_build_toolbar()` crea la barra con `ToolButtonTextBesideIcon`, pero **Guardar,
 Copiar, Deshacer y Rehacer** se dibujan solo con icono: `_make_actions_icon_only()`
 cambia el estilo de esos cuatro botones (no el de la barra) para no perder el

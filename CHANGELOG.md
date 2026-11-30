@@ -64,6 +64,9 @@
   default, so the letters stay readable over the screenshot. The property toolbar
   still offers the other fill modes, and a fill mode the user picked on purpose is
   kept (the one-time migration only replaces the old default).
+* Changed: `Shift`+click also adds or removes an item from a multiple selection,
+  as in LibreOffice; `Ctrl`+click keeps working. That makes it easy to select two
+  items and use **Reverse Order**, which needs two or more.
 * Changed: The main toolbar shows **Save**, **Copy**, **Undo** and **Redo** as
   icons only, which frees room for the rest of the bar; hovering still names them
   and shows their shortcut.
