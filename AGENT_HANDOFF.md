@@ -687,7 +687,6 @@ recoge.
 
 ```text
 AGENT_HANDOFF.md                 este documento (excluido del sdist en MANIFEST.in)
-AGENT_TASK_TEMPLATE.md           plantilla para pedir nuevas acciones a un agente (excluida del sdist)
 ksnip_py/linguistics.py          puente al toolkit (nuevo)
 ksnip_py/spellcheck.py           backend doble (modificado)
 ksnip_py/menu_style.py           gate de atajos, iconos y repliegue (modificado)

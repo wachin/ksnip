@@ -2,5 +2,3 @@
 exclude latest-agent.md
 # Developer handoff notes, also kept out of the release artifacts.
 exclude AGENT_HANDOFF.md
-# Reusable brief for AI agents, kept out of the release artifacts.
-exclude AGENT_TASK_TEMPLATE.md
