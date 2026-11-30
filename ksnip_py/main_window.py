@@ -76,7 +76,7 @@ from .linguistics import (
     toolkit_available,
     toolkit_supported_platform,
 )
-from .menu_style import SolidMenu
+from .menu_style import SolidMenu, apply_large_icon_menu_style
 
 
 class _TintedDisabledIconEngine(QIconEngine):
@@ -523,6 +523,7 @@ class MainWindow(QMainWindow):
         button.setAutoRaise(False)
         button.setFixedSize(30, 30)
         menu = QMenu(button)
+        apply_large_icon_menu_style(menu)
         menu.addAction(self.bring_to_front_action)
         menu.addAction(self.bring_forward_action)
         menu.addAction(self.send_backward_action)

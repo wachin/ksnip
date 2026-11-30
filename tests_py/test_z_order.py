@@ -249,6 +249,33 @@ class ArrangeActionsTest(unittest.TestCase):
         # The button lives in the main toolbar, which is always visible.
         self.assertIn(window.arrange_button, window.main_toolbar.findChildren(type(window.arrange_button)))
 
+    def test_the_drop_down_uses_big_icons_and_tall_rows(self):
+        from PyQt6.QtCore import QSize
+        from PyQt6.QtWidgets import QStyle, QStyleOptionMenuItem
+
+        from ksnip_py.main_window import MainWindow
+
+        window = MainWindow()
+        self.addCleanup(window.close)
+        menu = window.arrange_button.menu()
+
+        self.assertEqual(
+            menu.style().pixelMetric(QStyle.PixelMetric.PM_SmallIconSize), 32
+        )
+        option = QStyleOptionMenuItem()
+        option.text = "Bring To Front"
+        option.menuItemType = QStyleOptionMenuItem.MenuItemType.Normal
+        app_style = QApplication.instance().style()
+        styled = menu.style().sizeFromContents(
+            QStyle.ContentsType.CT_MenuItem, option, QSize(100, 20), menu
+        ).height()
+        plain = app_style.sizeFromContents(
+            QStyle.ContentsType.CT_MenuItem, option, QSize(100, 20), menu
+        ).height()
+        self.assertGreater(
+            styled, plain + 10, "the rows are not taller than a normal menu"
+        )
+
     def test_every_arrange_action_has_an_icon(self):
         from ksnip_py.main_window import MainWindow
 

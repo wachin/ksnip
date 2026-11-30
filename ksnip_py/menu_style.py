@@ -219,6 +219,51 @@ def enabled_shortcut_color(style: QStyle) -> QColor | None:
     return style.enabled_color
 
 
+class LargeIconMenuStyle(QProxyStyle):
+    """Double-height rows and big icons for one menu.
+
+    The arrange icons are 32 px designs; a menu draws them at
+    ``PM_SmallIconSize`` (16 px by default), so they lose all their detail.
+    Only two metrics change, so the theme look, the hover highlight and the
+    disabled painting stay exactly as in every other menu.
+
+    The no-argument ``QProxyStyle`` follows whatever style the application has,
+    including a theme change, and does not take ownership of it. Passing
+    ``QApplication.style()`` instead would transfer ownership and crash when the
+    menu is destroyed.
+    """
+
+    def __init__(
+        self,
+        *,
+        icon_size: int = 32,
+        extra_height: int = 22,
+        extra_width: int = 14,
+    ) -> None:
+        super().__init__()
+        self._icon_size = icon_size
+        self._extra_height = extra_height
+        self._extra_width = extra_width
+
+    def pixelMetric(self, metric, option=None, widget=None):  # noqa: N802
+        if metric == QStyle.PixelMetric.PM_SmallIconSize:
+            return self._icon_size
+        return super().pixelMetric(metric, option, widget)
+
+    def sizeFromContents(self, contents_type, option, size, widget=None):  # noqa: N802
+        result = super().sizeFromContents(contents_type, option, size, widget)
+        if contents_type == QStyle.ContentsType.CT_MenuItem:
+            result.setHeight(result.height() + self._extra_height)
+            result.setWidth(result.width() + self._extra_width)
+        return result
+
+
+def apply_large_icon_menu_style(menu: QMenu) -> None:
+    """Give a menu double-height rows and 32 px icons."""
+
+    menu.setStyle(LargeIconMenuStyle())
+
+
 class SolidMenu(QMenu):
     """QMenu that paints enabled shortcut labels in the enabled text color.
 

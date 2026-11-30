@@ -374,6 +374,13 @@ herramienta de anotación). `_make_arrange_button()` monta un `QToolButton` con
 `menu-organize*.svg` de Colibre son **capturas de pantalla**, no iconos; por eso
 el compuesto se dibujó aparte.
 
+Ese menú usa `LargeIconMenuStyle` (`menu_style.py`): un `QProxyStyle` **sin
+argumentos** que devuelve 32 px para `PM_SmallIconSize` y más alto en
+`CT_MenuItem`; al no llevar base sigue el estilo actual de la aplicación (también
+tras cambiar de tema) y no se adueña de él. Se aplica con
+`apply_large_icon_menu_style()`. Así los iconos pasan de 16 a 32 px y las filas
+de ~24 a ~58 px sin perder el resaltado ni el aspecto de los demás menús.
+
 Atajos: LibreOffice usa `Shift+Ctrl++`, `Ctrl++`, `Ctrl+-` y `Shift+Ctrl+-`, pero
 en ksnip `Ctrl++`/`Ctrl+-` son Zoom in/out, así que se usaron las flechas (el
 conflicto con los atajos del editor de texto es el mismo que ya existe con el
@@ -646,6 +653,10 @@ recoge.
 - **Modo de referencia**: `begin_order_reference()` exige una selección; si el
   usuario pulsa `Esc`, clic derecho o elige otro elemento, el modo se cancela y se
   emite `order_reference_finished`.
+- **`QProxyStyle(base)` toma propiedad de `base`**: pasarle `QApplication.style()`
+  hace que el proxy borre el estilo de la aplicación al destruirse y el proceso
+  muere (pasó al probar el menú grande). Usar `QProxyStyle()` sin argumentos, que
+  sigue el estilo de la aplicación sin adueñarse de él.
 - **Atributos de enum de Qt**: un nombre inventado (`Qt.CursorStyle`) no falla
   hasta que se ejecuta esa rama, y como ocurre dentro de un slot, PyQt6 aborta.
   Antes de añadir uno nuevo, comprobarlo con `hasattr(Qt, "Nombre")` o con el

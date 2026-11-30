@@ -1241,7 +1241,8 @@ focus.
 
 The same commands are in `Edit → Annotation Items`, in the right-click menu of
 any annotation (under **Order**) and in the **Arrange** button at the end of the
-main toolbar, which opens all of them in one drop-down. Stacking order applies to
+main toolbar, which opens all of them in one drop-down with large icons and
+double-height rows. Stacking order applies to
 every annotation: arrows, shapes, text, numbers, stickers and pasted images.
 
 ### Inline text editor shortcuts
