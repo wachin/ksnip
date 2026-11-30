@@ -401,6 +401,15 @@ Pruebas: `tests_py/test_z_order.py` (18) cubren pasos, bloques, extremos,
 "in front of"/"behind", reverse, undo, sucio, el modo de referencia con clic y
 `Esc`, los atajos y que las siete acciones tienen icono.
 
+### 2.11 Barra principal
+
+`_build_toolbar()` crea la barra con `ToolButtonTextBesideIcon`, pero **Guardar,
+Copiar, Deshacer y Rehacer** se dibujan solo con icono: `_make_actions_icon_only()`
+cambia el estilo de esos cuatro botones (no el de la barra) para no perder el
+texto de «New», «Crop» y «Cut». Los tooltips los rellena
+`_refresh_shortcut_tooltips()` con el texto y el atajo, así que un botón sin
+etiqueta sigue explicándose al pasar el ratón.
+
 ## 3. Decisiones que no se deben revertir
 
 1. **Toolkit solo en Windows.** No "arreglar" Linux habilitando el toolkit: la

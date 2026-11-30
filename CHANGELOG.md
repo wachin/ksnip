@@ -64,6 +64,9 @@
   default, so the letters stay readable over the screenshot. The property toolbar
   still offers the other fill modes, and a fill mode the user picked on purpose is
   kept (the one-time migration only replaces the old default).
+* Changed: The main toolbar shows **Save**, **Copy**, **Undo** and **Redo** as
+  icons only, which frees room for the rest of the bar; hovering still names them
+  and shows their shortcut.
 * Changed: The **Text** tool follows Illustrator now: **Esc finishes the edit and
   keeps the text** (`Shift+Esc` cancels), and clicking an existing text with the
   Text tool edits it instead of grabbing it.

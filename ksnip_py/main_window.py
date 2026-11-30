@@ -512,6 +512,18 @@ class MainWindow(QMainWindow):
         self._tool_group_buttons[group_name] = main_button
         return host
 
+    def _make_actions_icon_only(self, toolbar: QToolBar, *actions: QAction) -> None:
+        """Hide the label of some actions while the toolbar keeps text elsewhere.
+
+        Qt sets the button style per toolbar; changing it on the individual
+        buttons keeps the capture button and Crop/Cut labelled.
+        """
+
+        for action in actions:
+            button = toolbar.widgetForAction(action)
+            if isinstance(button, QToolButton):
+                button.setToolButtonStyle(Qt.ToolButtonStyle.ToolButtonIconOnly)
+
     def _make_arrange_button(self) -> QToolButton:
         """Toolbar drop-down with every stacking-order command."""
 
@@ -1292,6 +1304,15 @@ class MainWindow(QMainWindow):
         toolbar.addAction(self.redo_action)
         toolbar.addAction(self.crop_action)
         toolbar.addAction(self.cut_action)
+        # Save, Copy, Undo and Redo are universally recognised: an icon is enough
+        # and the toolbar gains room for the rest. Their tooltips still name them.
+        self._make_actions_icon_only(
+            toolbar,
+            self.save_action,
+            self.copy_action,
+            self.undo_action,
+            self.redo_action,
+        )
         toolbar.addSeparator()
         toolbar.addWidget(self._make_icon_label("clock", self.tr("Capture delay")))
 
