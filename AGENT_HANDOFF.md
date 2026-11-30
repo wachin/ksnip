@@ -413,6 +413,27 @@ texto de «New», «Crop» y «Cut». Los tooltips los rellena
 `_refresh_shortcut_tooltips()` con el texto y el atajo, así que un botón sin
 etiqueta sigue explicándose al pasar el ratón.
 
+### 2.12 Color de las figuras y rendimiento del lienzo
+
+- El color de un Rectángulo o Elipse es `item.color` (el `fill_color` existe pero
+  no se pinta: `_brush_for_item()` usa `item.color`). Al dibujar, la figura queda
+  seleccionada; `_apply_selected_color()` aplicaba el color solo con la
+  herramienta Selección, así que cambiar de color "no hacía nada". Ahora aplica
+  también si `selection_matches_tool()` (la selección es del tipo de la
+  herramienta activa).
+- Paleta (`color_picker.py`): los 8 colores sólidos y los 4 translúcidos (alfa 100)
+  son el diseño heredado de ksnip/KColorPicker y las pruebas lo fijan. Lo que
+  estaba mal era el dibujo: el damero se pintaba como 2×2 cuadrantes gigantes y
+  parecía un color roto. Ahora es un damero fino (celdas de ~1/4 del ancho) y el
+  botón de color personalizado usa un icono de cuatro cuadrantes en vez de "…"
+  (que según la fuente salía como un cuadro vacío).
+- Rendimiento: `_refresh()` reescalaba **toda** la imagen en cada movimiento del
+  ratón. Ahora `_display_cache_pixmap` guarda el fondo ya escalado (clave: cacheKey
+  de la imagen, efecto y zoom) y cada repintado solo lo copia y dibuja los
+  elementos: 4,9 ms → 1,7 ms por cuadro en 1366×705. Se probó además agrupar los
+  repintados con un `QTimer(0)`, pero rompía la prueba de "sin estelas" de la
+  rotación (el pixmap mostrado quedaba un turno por detrás), así que se descartó.
+
 ## 3. Decisiones que no se deben revertir
 
 1. **Toolkit solo en Windows.** No "arreglar" Linux habilitando el toolkit: la

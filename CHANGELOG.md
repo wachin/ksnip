@@ -64,6 +64,16 @@
   default, so the letters stay readable over the screenshot. The property toolbar
   still offers the other fill modes, and a fill mode the user picked on purpose is
   kept (the one-time migration only replaces the old default).
+* Fixed: Changing the colour while the Rectangle or Ellipse tool is active now
+  repaints the shape that was just drawn (it stays selected, but the colour was
+  only applied in Select mode, so nothing seemed to happen).
+* Fixed: The palette's translucent swatches were drawn as a two-by-two patchwork
+  and read as damaged colours; they use a fine checkerboard now, and the custom
+  colour button shows a colour swatch instead of an ellipsis that some fonts
+  rendered as an empty box.
+* Changed: Repainting during a drag reuses the scaled screenshot instead of
+  scaling it again on every mouse move (measured 4.9 ms → 1.7 ms per frame for a
+  1366×705 image).
 * Changed: `Shift`+click also adds or removes an item from a multiple selection,
   as in LibreOffice; `Ctrl`+click keeps working. That makes it easy to select two
   items and use **Reverse Order**, which needs two or more.

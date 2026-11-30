@@ -87,7 +87,10 @@ class ColorPaletteMenu(QMenu):
             self._layout.addWidget(button, index // 4, index % 4)
             self._buttons.append(button)
         custom = QToolButton(self._host)
-        custom.setText("…")
+        # A drawn swatch instead of "…": the ellipsis rendered as an empty box
+        # with some fonts and looked like a broken colour.
+        custom.setIcon(self._custom_icon(QSize(23, 23)))
+        custom.setIconSize(QSize(23, 23))
         custom.setToolTip(self.tr("Custom color"))
         custom.setFixedSize(25, 25)
         custom.clicked.connect(self._choose_custom)
@@ -110,6 +113,30 @@ class ColorPaletteMenu(QMenu):
             self._choose(color)
 
     @staticmethod
+    def _custom_icon(size: QSize) -> QIcon:
+        """Four colour quadrants, the usual "pick any colour" swatch."""
+
+        pixmap = QPixmap(size)
+        pixmap.fill(Qt.GlobalColor.transparent)
+        painter = QPainter(pixmap)
+        half_width = size.width() // 2
+        half_height = size.height() // 2
+        painter.fillRect(0, 0, half_width, half_height, QColor("#e03131"))
+        painter.fillRect(half_width, 0, size.width() - half_width, half_height, QColor("#f08c00"))
+        painter.fillRect(0, half_height, half_width, size.height() - half_height, QColor("#1c7ed6"))
+        painter.fillRect(
+            half_width,
+            half_height,
+            size.width() - half_width,
+            size.height() - half_height,
+            QColor("#2f9e44"),
+        )
+        painter.setPen(QColor(0, 0, 0, 70))
+        painter.drawRect(0, 0, size.width() - 1, size.height() - 1)
+        painter.end()
+        return QIcon(pixmap)
+
+    @staticmethod
     def _color_icon(color: QColor, size: QSize) -> QIcon:
         pixmap = QPixmap(size)
         pixmap.fill(Qt.GlobalColor.transparent)
@@ -117,8 +144,14 @@ class ColorPaletteMenu(QMenu):
         half_width = size.width() // 2
         half_height = size.height() // 2
         painter.fillRect(0, 0, size.width(), size.height(), QColor(Qt.GlobalColor.white))
-        painter.fillRect(0, 0, half_width, half_height, QColor(Qt.GlobalColor.gray))
-        painter.fillRect(half_width, half_height, size.width() - half_width, size.height() - half_height, QColor(Qt.GlobalColor.gray))
+        # A fine checkerboard: two huge squares looked like a patchwork and
+        # made translucent colours read as damaged.
+        cell = max(3, size.width() // 4)
+        light = QColor("#e9ecef")
+        for row in range(0, size.height(), cell):
+            for column in range(0, size.width(), cell):
+                if (row // cell + column // cell) % 2:
+                    painter.fillRect(column, row, cell, cell, light)
         painter.fillRect(0, 0, size.width(), size.height(), color)
         painter.setPen(QColor(Qt.GlobalColor.gray))
         painter.drawRect(0, 0, size.width() - 1, size.height() - 1)

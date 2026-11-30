@@ -655,6 +655,9 @@ class AnnotationCanvas(QLabel):
         self._effect_cache_key: tuple[int, str] | None = None
         self._effect_cache_image = QImage()
         self._effect_cache_offset = QPoint()
+        self._display_cache_key: tuple[int, str, int] | None = None
+        self._display_cache_pixmap = QPixmap()
+        self._display_cache_offset = QPoint()
         self._items: list[OverlayItem] = []
         self._preview_start: QPoint | None = None
         self._preview_end: QPoint | None = None
@@ -744,6 +747,9 @@ class AnnotationCanvas(QLabel):
         self._effect_cache_key = None
         self._effect_cache_image = QImage()
         self._effect_cache_offset = QPoint()
+        self._display_cache_key = None
+        self._display_cache_pixmap = QPixmap()
+        self._display_cache_offset = QPoint()
         self._refresh()
         self.zoom_changed.emit(self._zoom_percent)
 
@@ -1823,16 +1829,24 @@ class AnnotationCanvas(QLabel):
             self.resize(self.sizeHint())
             return
 
-        background, effect_offset = self._render_effected_background()
         zoom_factor = self._zoom_percent / 100.0
-        display_width = max(1, round(background.width() * zoom_factor))
-        display_height = max(1, round(background.height() * zoom_factor))
-        display = QPixmap.fromImage(background).scaled(
-            display_width,
-            display_height,
-            Qt.AspectRatioMode.IgnoreAspectRatio,
-            Qt.TransformationMode.SmoothTransformation,
-        )
+        # Scaling the whole screenshot is the expensive part of a repaint, and a
+        # drag calls this on every mouse move: keep the background ready.
+        cache_key = (self._image.cacheKey(), self._image_effect, self._zoom_percent)
+        if cache_key != self._display_cache_key or self._display_cache_pixmap.isNull():
+            background, effect_offset = self._render_effected_background()
+            display_width = max(1, round(background.width() * zoom_factor))
+            display_height = max(1, round(background.height() * zoom_factor))
+            self._display_cache_pixmap = QPixmap.fromImage(background).scaled(
+                display_width,
+                display_height,
+                Qt.AspectRatioMode.IgnoreAspectRatio,
+                Qt.TransformationMode.SmoothTransformation,
+            )
+            self._display_cache_offset = QPoint(effect_offset)
+            self._display_cache_key = cache_key
+        effect_offset = self._display_cache_offset
+        display = QPixmap(self._display_cache_pixmap)
 
         sx = zoom_factor
         sy = zoom_factor
@@ -1916,7 +1930,8 @@ class AnnotationCanvas(QLabel):
         painter.end()
 
         self.setPixmap(display)
-        self.resize(display.size())
+        if self.size() != display.size():
+            self.resize(display.size())
         if self._inline_text_editor is not None and self._editing_text_index is not None and 0 <= self._editing_text_index < len(self._items):
             self._sync_inline_text_editor_style(self._items[self._editing_text_index])
             self._sync_inline_text_editor_geometry()
@@ -2673,6 +2688,17 @@ class AnnotationCanvas(QLabel):
         self._mark_dirty()
         self._refresh()
         return True
+
+    def selection_matches_tool(self) -> bool:
+        """True when every selected item is of the active tool's kind."""
+
+        if not self.has_selected_item():
+            return False
+        return all(
+            self._items[index].kind == self._tool
+            for index in self._selected_item_indices
+            if 0 <= index < len(self._items)
+        )
 
     def apply_color_to_selected_item(self, color: QColor) -> bool:
         if not self.has_selected_item():

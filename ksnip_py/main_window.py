@@ -2618,7 +2618,11 @@ class MainWindow(QMainWindow):
         canvas = self.current_canvas()
         if canvas is None or not color.isValid():
             return
-        if canvas.tool() == Tool.SELECT and canvas.apply_color_to_selected_item(color):
+        # A shape that was just drawn stays selected while its tool is active:
+        # changing the colour has to reach it without switching to Select first.
+        if (
+            canvas.tool() == Tool.SELECT or canvas.selection_matches_tool()
+        ) and canvas.apply_color_to_selected_item(color):
             self.status_label.setText(self.tr("Updated selected item color"))
         else:
             canvas.set_color(color)
