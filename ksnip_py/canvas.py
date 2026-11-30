@@ -615,6 +615,7 @@ class AnnotationCanvas(QLabel):
     changed = pyqtSignal()
     zoom_changed = pyqtSignal(int)
     select_tool_requested = pyqtSignal()
+    order_reference_finished = pyqtSignal()
 
     def __init__(self) -> None:
         super().__init__()
@@ -671,6 +672,7 @@ class AnnotationCanvas(QLabel):
         self._redo_stack: list[CanvasSnapshot] = []
         self._zoom_percent = 100
         self._inline_text_editor: InlineTextEditor | None = None
+        self._order_reference_mode: str | None = None
         self._editing_text_index: int | None = None
         self._editing_text_original: str | None = None
         self._editing_text_is_new = False
@@ -1449,6 +1451,10 @@ class AnnotationCanvas(QLabel):
         super().wheelEvent(event)
 
     def keyPressEvent(self, event) -> None:  # noqa: N802
+        if self._order_reference_mode is not None and event.key() == Qt.Key.Key_Escape:
+            self.cancel_order_reference()
+            event.accept()
+            return
         if self.has_image() and self._tool == Tool.CROP:
             if event.key() in {Qt.Key.Key_Return, Qt.Key.Key_Enter}:
                 self.apply_crop_selection()
@@ -1461,6 +1467,9 @@ class AnnotationCanvas(QLabel):
         super().keyPressEvent(event)
 
     def mousePressEvent(self, event: QMouseEvent) -> None:  # noqa: N802
+        if self._order_reference_mode is not None:
+            self._handle_order_reference_press(event)
+            return
         if self._inline_text_editor is not None:
             if not self._inline_text_editor.geometry().contains(event.position().toPoint()):
                 self._finish_inline_text_edit(accept=True)
@@ -1587,6 +1596,26 @@ class AnnotationCanvas(QLabel):
         self._last_point = image_point
         self._preview_points = [QPoint(image_point)] if self._tool in (Tool.PEN, Tool.MARKER_PEN) else []
         self._clear_selection()
+
+    def _handle_order_reference_press(self, event: QMouseEvent) -> None:
+        if event.button() != Qt.MouseButton.LeftButton:
+            self.cancel_order_reference()
+            event.accept()
+            return
+        point = self._map_to_image(event.position().toPoint())
+        index = self._find_item_at(point) if point is not None else None
+        mode = self._order_reference_mode
+        self._order_reference_mode = None
+        self.setCursor(Qt.CursorShape.ArrowCursor)
+        placed = False
+        if index is not None:
+            placed = (
+                self.place_selected_items_in_front_of(index)
+                if mode == "front"
+                else self.place_selected_items_behind(index)
+            )
+        self.order_reference_finished.emit()
+        event.accept()
 
     def mouseMoveEvent(self, event: QMouseEvent) -> None:  # noqa: N802
         if self._inline_text_editor is not None:
@@ -2432,6 +2461,109 @@ class AnnotationCanvas(QLabel):
     def can_send_selected_item_to_back(self) -> bool:
         return self.has_selected_item() and min(self._selected_item_indices) > 0
 
+    def bring_selected_item_forward(self) -> bool:
+        return self._shift_selected_order(1)
+
+    def send_selected_item_backward(self) -> bool:
+        return self._shift_selected_order(-1)
+
+    def _shift_selected_order(self, direction: int) -> bool:
+        """Move the selected items one step up (+1) or down (-1) in the stack."""
+
+        indices = sorted(self._selected_item_indices)
+        if not indices:
+            return False
+        if direction > 0 and indices[-1] >= len(self._items) - 1:
+            return False
+        if direction < 0 and indices[0] <= 0:
+            return False
+        self._push_undo_state()
+        if direction > 0:
+            # From the top, so the items never step on each other.
+            for index in reversed(indices):
+                self._items[index], self._items[index + 1] = self._items[index + 1], self._items[index]
+        else:
+            for index in indices:
+                self._items[index], self._items[index - 1] = self._items[index - 1], self._items[index]
+        self._selected_item_indices = [index + direction for index in indices]
+        self._primary_selected_item_index = self._selected_item_indices[-1]
+        self._drag_start = None
+        self._active_handle = None
+        self._mark_dirty()
+        self._refresh()
+        return True
+
+    def can_bring_selected_item_forward(self) -> bool:
+        return self.has_selected_item() and max(self._selected_item_indices) < len(self._items) - 1
+
+    def can_send_selected_item_backward(self) -> bool:
+        return self.has_selected_item() and min(self._selected_item_indices) > 0
+
+    def reverse_selected_items(self) -> bool:
+        """Invert the relative order of the selected items."""
+
+        indices = sorted(self._selected_item_indices)
+        if len(indices) < 2:
+            return False
+        self._push_undo_state()
+        reversed_items = [self._items[index] for index in indices][::-1]
+        for index, item in zip(indices, reversed_items):
+            self._items[index] = item
+        self._selected_item_indices = indices
+        self._primary_selected_item_index = indices[-1]
+        self._drag_start = None
+        self._active_handle = None
+        self._mark_dirty()
+        self._refresh()
+        return True
+
+    def can_reverse_selected_items(self) -> bool:
+        return len(self._selected_item_indices) >= 2
+
+    def begin_order_reference(self, mode: str) -> bool:
+        """Wait for a click on the reference object for "in front of"/"behind"."""
+
+        if mode not in ("front", "behind") or not self.has_selected_item():
+            return False
+        self._order_reference_mode = mode
+        self.setCursor(Qt.CursorShape.CrossCursor)
+        return True
+
+    def cancel_order_reference(self) -> bool:
+        if self._order_reference_mode is None:
+            return False
+        self._order_reference_mode = None
+        self.setCursor(Qt.CursorShape.ArrowCursor)
+        self.order_reference_finished.emit()
+        return True
+
+    def place_selected_items_in_front_of(self, reference_index: int) -> bool:
+        return self._place_selected_relative_to(reference_index, in_front=True)
+
+    def place_selected_items_behind(self, reference_index: int) -> bool:
+        return self._place_selected_relative_to(reference_index, in_front=False)
+
+    def _place_selected_relative_to(self, reference_index: int, *, in_front: bool) -> bool:
+        indices = sorted(self._selected_item_indices)
+        if not indices or not 0 <= reference_index < len(self._items):
+            return False
+        if reference_index in indices:
+            return False
+        self._push_undo_state()
+        selected_set = set(indices)
+        selected = [self._items[index] for index in indices]
+        remaining = [item for index, item in enumerate(self._items) if index not in selected_set]
+        position = [index for index in range(len(self._items)) if index not in selected_set].index(reference_index)
+        insert_at = position + 1 if in_front else position
+        self._items = remaining[:insert_at] + selected + remaining[insert_at:]
+        self._selected_item_indices = list(range(insert_at, insert_at + len(selected)))
+        self._primary_selected_item_index = self._selected_item_indices[-1]
+        self._drag_start = None
+        self._active_handle = None
+        self._mark_dirty()
+        self._refresh()
+        return True
+
     def edit_selected_text(self, parent=None) -> bool:
         item = self._primary_selected_item()
         if not self.has_single_selected_item() or item is None or not self._is_text_like(item.kind):
@@ -2477,13 +2609,37 @@ class AnnotationCanvas(QLabel):
             return
         self._select_single_item(clicked_index)
         item = self._primary_selected_item()
-        if item is None or item.kind != Tool.TEXT:
-            super().contextMenuEvent(event)
-            return
         menu = QMenu(self)
-        edit_action = QAction(self.tr("Edit text"), menu)
-        edit_action.triggered.connect(lambda: self.edit_selected_text(self))
-        menu.addAction(edit_action)
+        if item is not None and item.kind == Tool.TEXT:
+            edit_action = QAction(self.tr("Edit text"), menu)
+            edit_action.triggered.connect(lambda: self.edit_selected_text(self))
+            menu.addAction(edit_action)
+            menu.addSeparator()
+        if item is not None:
+            order_menu = menu.addMenu(self.tr("Order"))
+            entries = (
+                (self.tr("Bring to front"), self.bring_selected_item_to_front, self.can_bring_selected_item_to_front()),
+                (self.tr("Bring forward"), self.bring_selected_item_forward, self.can_bring_selected_item_forward()),
+                (self.tr("Send backward"), self.send_selected_item_backward, self.can_send_selected_item_backward()),
+                (self.tr("Send to back"), self.send_selected_item_to_back, self.can_send_selected_item_to_back()),
+            )
+            for label, slot, enabled in entries:
+                action = QAction(label, order_menu)
+                action.setEnabled(enabled)
+                action.triggered.connect(lambda checked=False, call=slot: call())
+                order_menu.addAction(action)
+            order_menu.addSeparator()
+            front_action = QAction(self.tr("In front of object..."), order_menu)
+            front_action.triggered.connect(lambda: self.begin_order_reference("front"))
+            order_menu.addAction(front_action)
+            behind_action = QAction(self.tr("Behind object..."), order_menu)
+            behind_action.triggered.connect(lambda: self.begin_order_reference("behind"))
+            order_menu.addAction(behind_action)
+            order_menu.addSeparator()
+            reverse_action = QAction(self.tr("Reverse order"), order_menu)
+            reverse_action.setEnabled(self.can_reverse_selected_items())
+            reverse_action.triggered.connect(self.reverse_selected_items)
+            order_menu.addAction(reverse_action)
         menu.exec(event.globalPos())
 
     def apply_font_family_to_selected_text(self, family: str) -> bool:
@@ -2774,6 +2930,9 @@ class AnnotationCanvas(QLabel):
         painter.restore()
 
     def _update_cursor_for_point(self, point: QPoint | None) -> None:
+        if self._order_reference_mode is not None:
+            self.setCursor(Qt.CursorShape.CrossCursor)
+            return
         if self._tool == Tool.CROP:
             if point is None or self._crop_rect is None:
                 self.setCursor(Qt.CursorShape.ArrowCursor)

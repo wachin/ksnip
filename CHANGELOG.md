@@ -43,6 +43,13 @@
 * Fixed: Changing **Scheme colors** did not reach a text editor that was already
   open: the underline colour was resolved once, when the editor opened. Saving the
   settings now re-resolves it with the new scheme and repaints every open editor.
+* Added: Stacking order for every annotation, with LibreOffice-style commands:
+  **Bring to front** (`Ctrl+Shift+Up`), **Bring forward** (`Ctrl+Up`), **Send
+  backward** (`Ctrl+Down`), **Send to back** (`Ctrl+Shift+Down`), **In front of
+  object** and **Behind object** (click the reference object), and **Reverse
+  order** (two or more items selected). They live in `Edit → Annotation Items`
+  and in the right-click **Order** menu, and each one has its own icon in both
+  themes.
 * Fixed: Resizing a text box crashed the application with `AttributeError: type
   object 'Qt' has no attribute 'CursorStyle'` as soon as the pointer reached the
   left or right handle of a text item.

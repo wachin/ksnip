@@ -1228,12 +1228,27 @@ focus.
 | Add or remove an item from a multiple selection | `Ctrl` + left click |
 | Edit a text item | Double-click the selected text item |
 
+### Arrange (stacking order)
+
+| Action | Shortcut |
+| --- | --- |
+| Bring to front | `Ctrl+Shift+Up` |
+| Bring forward | `Ctrl+Up` |
+| Send backward | `Ctrl+Down` |
+| Send to back | `Ctrl+Shift+Down` |
+| In front of object / Behind object | Pick the reference object with a click |
+| Reverse order | Needs two or more items selected |
+
+The same commands are in `Edit → Annotation Items` and in the right-click menu
+of any annotation, under **Order**. Stacking order applies to every annotation:
+arrows, shapes, text, numbers, stickers and pasted images.
+
 ### Inline text editor shortcuts
 
 | Action | Shortcut |
 | --- | --- |
-| Accept the text | `Ctrl+Enter` |
-| Cancel a new edit | `Esc` |
+| Accept the text | `Ctrl+Enter` or `Esc` |
+| Cancel a new edit | `Shift+Esc` |
 | Insert a line break | `Enter` or `Shift+Enter` |
 | Undo while editing | `Ctrl+Z` |
 | Redo while editing | `Ctrl+Shift+Z` |
@@ -1254,8 +1269,10 @@ The canvas supports zoom levels from 10% to 800%:
 1. Select `Text`.
 2. Drag a rectangle on the screenshot.
 3. Type directly in the inline editor.
-4. Press `Ctrl+Enter` to accept or `Esc` to cancel a new text item.
+4. Press `Ctrl+Enter` or `Esc` to accept (like Illustrator); `Shift+Esc` cancels.
 5. Double-click an existing text item, or use `Edit text`, to edit it again.
+6. New text items are a red box with white letters; change the fill mode and the
+   colours in the property toolbar when you need another look.
 
 Spell checking underlines misspelled words and offers replacement suggestions in
 the context menu. On Linux and macOS it uses the `hunspell` program and the

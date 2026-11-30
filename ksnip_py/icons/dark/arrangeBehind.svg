@@ -1,0 +1,5 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" width="24" height="24">
+  <title>Behind object</title>
+  <circle cx="15" cy="15" r="5" fill="none" stroke="#e6e6e6" stroke-width="1.7"/>
+  <rect x="4" y="4" width="10" height="10" rx="2" fill="#e6e6e6"/>
+</svg>

@@ -1,0 +1,245 @@
+from __future__ import annotations
+
+import os
+import unittest
+
+os.environ.setdefault("QT_QPA_PLATFORM", "offscreen")
+
+from PyQt6.QtCore import QEvent, QPoint, Qt
+from PyQt6.QtGui import QColor, QImage
+from PyQt6.QtWidgets import QApplication
+
+from ksnip_py.canvas import AnnotationCanvas, OverlayItem, Tool
+
+
+def _item(name: int) -> OverlayItem:
+    return OverlayItem(
+        Tool.RECT,
+        QPoint(20 + name * 60, 20),
+        QPoint(60 + name * 60, 60),
+        QColor("#ff0000"),
+        2,
+    )
+
+
+class ZOrderTest(unittest.TestCase):
+    def setUp(self):
+        self.app = QApplication.instance() or QApplication([])
+        self.canvas = AnnotationCanvas()
+        image = QImage(320, 240, QImage.Format.Format_ARGB32)
+        image.fill(QColor("#ffffff"))
+        self.canvas.set_image(image)
+        self.canvas.resize(320, 240)
+        self.canvas.show()
+        self.app.processEvents()
+        self.addCleanup(self.canvas.close)
+        self.addCleanup(self.canvas.deleteLater)
+        self.items = [_item(index) for index in range(4)]
+        self.canvas._items = list(self.items)
+        self.canvas._refresh()
+
+    def _order(self) -> list[OverlayItem]:
+        return list(self.canvas._items)
+
+    def _select(self, *indices: int) -> None:
+        self.canvas._selected_item_indices = list(indices)
+        self.canvas._primary_selected_item_index = indices[-1] if indices else None
+
+    def test_bring_forward_moves_one_step(self):
+        self._select(0)
+
+        self.assertTrue(self.canvas.bring_selected_item_forward())
+
+        self.assertEqual(
+            self._order(), [self.items[1], self.items[0], self.items[2], self.items[3]]
+        )
+        self.assertEqual(self.canvas._selected_item_indices, [1])
+
+    def test_bring_forward_at_the_top_does_nothing(self):
+        self._select(3)
+
+        self.assertFalse(self.canvas.bring_selected_item_forward())
+        self.assertEqual(self._order(), self.items)
+
+    def test_send_backward_moves_one_step(self):
+        self._select(2)
+
+        self.assertTrue(self.canvas.send_selected_item_backward())
+
+        self.assertEqual(
+            self._order(), [self.items[0], self.items[2], self.items[1], self.items[3]]
+        )
+        self.assertEqual(self.canvas._selected_item_indices, [1])
+
+    def test_send_backward_at_the_bottom_does_nothing(self):
+        self._select(0)
+
+        self.assertFalse(self.canvas.send_selected_item_backward())
+
+    def test_a_block_moves_forward_keeping_its_order(self):
+        self._select(1, 2)
+
+        self.assertTrue(self.canvas.bring_selected_item_forward())
+
+        self.assertEqual(
+            self._order(), [self.items[0], self.items[3], self.items[1], self.items[2]]
+        )
+        self.assertEqual(self.canvas._selected_item_indices, [2, 3])
+
+    def test_a_block_moves_backward_keeping_its_order(self):
+        self._select(1, 2)
+
+        self.assertTrue(self.canvas.send_selected_item_backward())
+
+        self.assertEqual(
+            self._order(), [self.items[1], self.items[2], self.items[0], self.items[3]]
+        )
+        self.assertEqual(self.canvas._selected_item_indices, [0, 1])
+
+    def test_front_and_back_still_work(self):
+        self._select(0)
+        self.assertTrue(self.canvas.bring_selected_item_to_front())
+        self.assertEqual(self._order()[-1], self.items[0])
+
+        self.assertTrue(self.canvas.send_selected_item_to_back())
+        self.assertEqual(self._order()[0], self.items[0])
+
+    def test_place_in_front_of_a_reference(self):
+        self._select(0)
+
+        self.assertTrue(self.canvas.place_selected_items_in_front_of(1))
+
+        self.assertEqual(
+            self._order(), [self.items[1], self.items[0], self.items[2], self.items[3]]
+        )
+        self.assertEqual(self.canvas._selected_item_indices, [1])
+
+    def test_place_behind_a_reference(self):
+        self._select(3)
+
+        self.assertTrue(self.canvas.place_selected_items_behind(1))
+
+        self.assertEqual(
+            self._order(), [self.items[0], self.items[3], self.items[1], self.items[2]]
+        )
+        self.assertEqual(self.canvas._selected_item_indices, [1])
+
+    def test_a_selection_cannot_be_placed_relative_to_itself(self):
+        self._select(1, 2)
+
+        self.assertFalse(self.canvas.place_selected_items_in_front_of(2))
+        self.assertEqual(self._order(), self.items)
+
+    def test_reverse_needs_two_items(self):
+        self._select(1)
+
+        self.assertFalse(self.canvas.can_reverse_selected_items())
+        self.assertFalse(self.canvas.reverse_selected_items())
+
+    def test_reverse_inverts_the_selected_items(self):
+        self._select(0, 2)
+
+        self.assertTrue(self.canvas.reverse_selected_items())
+
+        self.assertEqual(
+            self._order(), [self.items[2], self.items[1], self.items[0], self.items[3]]
+        )
+
+    def test_undo_restores_the_previous_order(self):
+        self._select(0)
+        self.canvas.bring_selected_item_forward()
+
+        self.canvas.undo()
+
+        self.assertEqual(self._order(), self.items)
+
+    def test_moving_marks_the_canvas_dirty(self):
+        self.canvas.state.dirty = False
+        self._select(0)
+
+        self.canvas.bring_selected_item_forward()
+
+        self.assertTrue(self.canvas.state.dirty)
+
+    def test_reference_mode_waits_for_a_click(self):
+        self._select(0)
+
+        self.assertTrue(self.canvas.begin_order_reference("front"))
+        self.assertEqual(self.canvas._order_reference_mode, "front")
+
+        finished = []
+        self.canvas.order_reference_finished.connect(lambda: finished.append(True))
+
+        from PyQt6.QtTest import QTest
+
+        # The second item sits at x 80..120; click inside it.
+        QTest.mousePress(
+            self.canvas,
+            Qt.MouseButton.LeftButton,
+            Qt.KeyboardModifier.NoModifier,
+            QPoint(100, 40),
+        )
+        self.app.processEvents()
+
+        self.assertIsNone(self.canvas._order_reference_mode)
+        self.assertTrue(finished)
+        # The clicked item is the reference: the selection goes right above it.
+        order = self._order()
+        self.assertEqual(order.index(self.items[0]), order.index(self.items[1]) + 1)
+
+    def test_escape_cancels_the_reference_mode(self):
+        self._select(0)
+        self.canvas.begin_order_reference("behind")
+
+        from PyQt6.QtGui import QKeyEvent
+
+        self.canvas.keyPressEvent(
+            QKeyEvent(
+                QEvent.Type.KeyPress, Qt.Key.Key_Escape, Qt.KeyboardModifier.NoModifier
+            )
+        )
+
+        self.assertIsNone(self.canvas._order_reference_mode)
+
+
+
+class ArrangeActionsTest(unittest.TestCase):
+    def setUp(self):
+        self.app = QApplication.instance() or QApplication([])
+
+    def test_the_actions_have_the_expected_shortcuts(self):
+        from ksnip_py.main_window import MainWindow
+
+        window = MainWindow()
+        self.addCleanup(window.close)
+
+        self.assertEqual(
+            window.bring_to_front_action.shortcut().toString(), "Ctrl+Shift+Up"
+        )
+        self.assertEqual(window.bring_forward_action.shortcut().toString(), "Ctrl+Up")
+        self.assertEqual(window.send_backward_action.shortcut().toString(), "Ctrl+Down")
+        self.assertEqual(
+            window.send_to_back_action.shortcut().toString(), "Ctrl+Shift+Down"
+        )
+
+    def test_every_arrange_action_has_an_icon(self):
+        from ksnip_py.main_window import MainWindow
+
+        window = MainWindow()
+        self.addCleanup(window.close)
+
+        for name in (
+            "bring_to_front_action",
+            "bring_forward_action",
+            "send_backward_action",
+            "send_to_back_action",
+            "in_front_of_action",
+            "behind_object_action",
+            "reverse_order_action",
+        ):
+            action = getattr(window, name)
+            self.assertFalse(action.icon().isNull(), f"{name} has no icon")
+
+
+if __name__ == "__main__":
+    unittest.main()

@@ -341,6 +341,47 @@ sobre los tiradores, los valores por defecto y la migración de la caja; las de
 `Esc`, clic y cursor **fallan** con el código anterior. `tests_py/test_linguistics.py`
 añade que revisar una palabra no pide sugerencias y que estas se cachean.
 
+### 2.10 Orden de apilado (`canvas.py`, iconos `arrange*`)
+
+Modelo: `self._items` es una lista y **el índice mayor se dibuja encima**; no hay
+campo `z_order`. Todas las anotaciones (flechas, formas, texto, números, stickers,
+imágenes pegadas) comparten esa lista.
+
+Operaciones:
+
+- `bring_selected_item_forward()` / `send_selected_item_backward()`: mueven el
+  bloque seleccionado un paso. Para subir se procesa de arriba abajo y para bajar
+  de abajo arriba, así los elementos no se pisan entre sí.
+- `bring_selected_item_to_front()` / `send_selected_item_to_back()`: ya existían.
+- `place_selected_items_in_front_of(i)` / `place_selected_items_behind(i)`:
+  reconstruyen la lista alrededor del elemento de referencia.
+- `reverse_selected_items()`: invierte el orden relativo; requiere 2 o más.
+- Modo de referencia: `begin_order_reference("front"|"behind")` pone el cursor en
+  cruz y espera un clic; `_handle_order_reference_press()` coloca la selección y
+  emite `order_reference_finished`; `Esc` o un clic derecho llaman a
+  `cancel_order_reference()`.
+
+Interfaz: acciones con atajos `Ctrl+Shift+Up` (al frente), `Ctrl+Up` (adelante),
+`Ctrl+Down` (atrás) y `Ctrl+Shift+Down` (al fondo), en
+`Editar → Elementos de anotación` y en el submenú **Order** del clic derecho.
+Los estados habilitados se calculan en `_update_actions()` con los `can_*`.
+
+Atajos: LibreOffice usa `Shift+Ctrl++`, `Ctrl++`, `Ctrl+-` y `Shift+Ctrl+-`, pero
+en ksnip `Ctrl++`/`Ctrl+-` son Zoom in/out, así que se usaron las flechas (el
+conflicto con los atajos del editor de texto es el mismo que ya existe con el
+zoom).
+
+Iconos: siete por tema en `icons/{light,dark}/arrange{ToFront,Forward,Backward,
+ToBack,InFrontOf,Behind,Reverse}.svg`. Se **redibujaron** con el lenguaje de
+Colibre (cuadrado sólido = el objeto; flecha con una o dos puntas = un paso o
+hasta el extremo; sólido delante / contorno detrás para "in front of"/"behind";
+dos flechas en ciclo para "reverse") sin copiar ningún SVG de LibreOffice, para no
+depender de su licencia. Validados a 16, 24 y 32 px en ambos temas.
+
+Pruebas: `tests_py/test_z_order.py` (18) cubren pasos, bloques, extremos,
+"in front of"/"behind", reverse, undo, sucio, el modo de referencia con clic y
+`Esc`, los atajos y que las siete acciones tienen icono.
+
 ## 3. Decisiones que no se deben revertir
 
 1. **Toolkit solo en Windows.** No "arreglar" Linux habilitando el toolkit: la
@@ -383,6 +424,12 @@ añade que revisar una palabra no pide sugerencias y que estas se cachean.
 15. **Verificar los nombres de enum de Qt antes de usarlos.** `Qt.CursorStyle`
     no existe (es `Qt.CursorShape`) y el error solo aparece al pasar el ratón,
     dentro de un slot, donde PyQt6 aborta el proceso.
+16. **El orden de apilado es la posición en `_items`.** No añadir un campo
+    `z_order`: duplicaría la fuente de verdad.
+17. **Los atajos de Arrange no pueden ser `Ctrl++`/`Ctrl+-`**: ahí viven Zoom
+    in/out. Si se cambian, comprobar antes el resto de atajos.
+18. **Los iconos `arrange*` son propios**, inspirados en Colibre pero redibujados:
+    no sustituirlos por los SVG originales de LibreOffice (licencia MPL-2.0).
 
 ## 4. Comportamiento esperado por plataforma
 
@@ -471,7 +518,11 @@ añade que revisar una palabra no pide sugerencias y que estas se cachean.
 - **Caja de texto**: con los valores nuevos, la imagen compuesta da 26.843
   píxeles rojos en el recuadro y 861 casi blancos (el texto), y el cursor sobre
   los tiradores laterales responde `SizeHorCursor` sin excepción.
-- **Suites**: `pytest tests_py` → **315 passed** y 18 fallos preexistentes de
+- **Orden de apilado**: en la app real, "Bring Forward" sobre el primer elemento
+  lo intercambia con el segundo; "Bring To Front", "Send Backward" y "Reverse"
+  (con dos seleccionados) dejan el orden esperado; el submenú muestra las siete
+  entradas con icono y atajo, y las imposibles salen deshabilitadas.
+- **Suites**: `pytest tests_py` → **336 passed** y 18 fallos preexistentes de
   plataforma Windows (ver sección 8). Toolkit: 325 passed y 2 fallos
   preexistentes (`test_owned_bundle_removal_refuses_symbolic_links`,
   `test_thesaurus_validator_checks_count_offsets_and_lookup`).
@@ -579,6 +630,12 @@ recoge.
 - **El subrayado del esquema se resuelve una vez**: si cambia el esquema hay que
   llamar a `refresh_spellcheck()` (o a `refresh_spellcheck_surface()`), que
   vuelve a resolver el color con `_resolve_underline_color`.
+- **Menú de orden**: los `QAction` nuevos se habilitan en `_update_actions()`, que
+  corre con la señal `changed` del canvas. Si se cambia la selección por código,
+  hay que llamar a `_update_actions()` o la acción sigue deshabilitada.
+- **Modo de referencia**: `begin_order_reference()` exige una selección; si el
+  usuario pulsa `Esc`, clic derecho o elige otro elemento, el modo se cancela y se
+  emite `order_reference_finished`.
 - **Atributos de enum de Qt**: un nombre inventado (`Qt.CursorStyle`) no falla
   hasta que se ejecuta esa rama, y como ocurre dentro de un slot, PyQt6 aborta.
   Antes de añadir uno nuevo, comprobarlo con `hasattr(Qt, "Nombre")` o con el
@@ -611,7 +668,9 @@ tests_py/test_app_icons.py       pruebas de iconos (nuevo)
 tests_py/test_model_manager_folders.py  pruebas del botón Open folder (nuevo)
 tests_py/test_capture_geometry.py  geometría, bandeja y maximizado (reescrito)
 tests_py/test_text_editor.py     foco del editor y creación de texto (nuevo)
-ksnip_py/canvas.py               guarda de foco del editor (modificado)
+tests_py/test_z_order.py         orden de apilado y atajos (nuevo)
+ksnip_py/canvas.py               guarda de foco, texto y orden de apilado (modificado)
+ksnip_py/icons/*/arrange*.svg    siete iconos de orden por tema (nuevos)
 tools/make_ocr_table_sample.py   generador del libro (nuevo)
 tools/render_icon_sheets.py      hojas de contactos de iconos (nuevo)
 docs/SPELLCHECK.md               documentación de ortografía (nuevo)

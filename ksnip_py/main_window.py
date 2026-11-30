@@ -239,6 +239,7 @@ class MainWindow(QMainWindow):
         self._allow_quit = False
         self._restoring_from_tray = False
         self._tray_restore_state = Qt.WindowState.WindowNoState
+        self._order_reference_message_active = False
         self._capture_delay_override_seconds: int | None = None
         self._capture_cursor_override: bool | None = None
         self._last_capture_used_portal = False
@@ -1112,11 +1113,30 @@ class MainWindow(QMainWindow):
         self.edit_text_action = QAction(self._themed_icon("document-edit", "text"), self.tr("Edit Text..."), self)
         self.edit_text_action.triggered.connect(self.edit_selected_text)
 
-        self.bring_to_front_action = QAction(self._themed_icon("object-raise", "action"), self.tr("Bring To Front"), self)
+        self.bring_to_front_action = QAction(self._load_icon("arrangeToFront"), self.tr("Bring To Front"), self)
+        self.bring_to_front_action.setShortcut(QKeySequence("Ctrl+Shift+Up"))
         self.bring_to_front_action.triggered.connect(self.bring_selected_item_to_front)
 
-        self.send_to_back_action = QAction(self._themed_icon("object-lower", "action"), self.tr("Send To Back"), self)
+        self.bring_forward_action = QAction(self._load_icon("arrangeForward"), self.tr("Bring Forward"), self)
+        self.bring_forward_action.setShortcut(QKeySequence("Ctrl+Up"))
+        self.bring_forward_action.triggered.connect(self.bring_selected_item_forward)
+
+        self.send_backward_action = QAction(self._load_icon("arrangeBackward"), self.tr("Send Backward"), self)
+        self.send_backward_action.setShortcut(QKeySequence("Ctrl+Down"))
+        self.send_backward_action.triggered.connect(self.send_selected_item_backward)
+
+        self.send_to_back_action = QAction(self._load_icon("arrangeToBack"), self.tr("Send To Back"), self)
+        self.send_to_back_action.setShortcut(QKeySequence("Ctrl+Shift+Down"))
         self.send_to_back_action.triggered.connect(self.send_selected_item_to_back)
+
+        self.in_front_of_action = QAction(self._load_icon("arrangeInFrontOf"), self.tr("In Front of Object..."), self)
+        self.in_front_of_action.triggered.connect(lambda: self._begin_order_reference("front"))
+
+        self.behind_object_action = QAction(self._load_icon("arrangeBehind"), self.tr("Behind Object..."), self)
+        self.behind_object_action.triggered.connect(lambda: self._begin_order_reference("behind"))
+
+        self.reverse_order_action = QAction(self._load_icon("arrangeReverse"), self.tr("Reverse Order"), self)
+        self.reverse_order_action.triggered.connect(self.reverse_selected_items)
 
         self.rotate_action = QAction(self._load_icon("rotate"), self.tr("Rotate"), self)
         self.rotate_action.triggered.connect(self.rotate_image)
@@ -1789,7 +1809,14 @@ class MainWindow(QMainWindow):
         annotation_edit_menu.addAction(self.edit_text_action)
         annotation_edit_menu.addSeparator()
         annotation_edit_menu.addAction(self.bring_to_front_action)
+        annotation_edit_menu.addAction(self.bring_forward_action)
+        annotation_edit_menu.addAction(self.send_backward_action)
         annotation_edit_menu.addAction(self.send_to_back_action)
+        annotation_edit_menu.addSeparator()
+        annotation_edit_menu.addAction(self.in_front_of_action)
+        annotation_edit_menu.addAction(self.behind_object_action)
+        annotation_edit_menu.addSeparator()
+        annotation_edit_menu.addAction(self.reverse_order_action)
 
         view_menu = self._top_menu(self.tr("&View"))
         view_menu.addAction(self.open_directory_action)
@@ -2208,6 +2235,7 @@ class MainWindow(QMainWindow):
         canvas.changed.connect(self._sync_item_controls)
         canvas.zoom_changed.connect(self._sync_zoom_controls)
         canvas.select_tool_requested.connect(lambda: self.set_tool(Tool.SELECT))
+        canvas.order_reference_finished.connect(self._finish_order_reference)
         canvas.set_pen_width(self.stroke_width.value())
         initial_font = self._stored_font_for_tool(self._current_tool())
         canvas.set_font_family(initial_font.family())
@@ -3769,6 +3797,30 @@ class MainWindow(QMainWindow):
         if canvas.send_selected_item_to_back():
             self._sync_tab_title()
             self._update_actions()
+
+    def bring_selected_item_forward(self) -> None:
+        canvas = self.current_canvas()
+        if canvas is None:
+            return
+        if canvas.bring_selected_item_forward():
+            self._sync_tab_title()
+            self._update_actions()
+
+    def send_selected_item_backward(self) -> None:
+        canvas = self.current_canvas()
+        if canvas is None:
+            return
+        if canvas.send_selected_item_backward():
+            self._sync_tab_title()
+            self._update_actions()
+
+    def reverse_selected_items(self) -> None:
+        canvas = self.current_canvas()
+        if canvas is None:
+            return
+        if canvas.reverse_selected_items():
+            self._sync_tab_title()
+            self._update_actions()
             self.status_label.setText(self.tr("Sent selected item to back"))
 
     def rotate_image(self) -> None:
@@ -3937,6 +3989,24 @@ class MainWindow(QMainWindow):
         # A dictionary installed now has to work without restarting the app.
         reset_spell_checking()
         self.status_label.setText(self.tr("Dictionaries updated"))
+
+    def _begin_order_reference(self, mode: str) -> None:
+        canvas = self.current_canvas()
+        if canvas is None or not canvas.begin_order_reference(mode):
+            return
+        message = (
+            self.tr("Click the object to place the selected item in front of it.")
+            if mode == "front"
+            else self.tr("Click the object to place the selected item behind it.")
+        )
+        self._order_reference_message_active = True
+        self.status_label.setText(message)
+
+    def _finish_order_reference(self) -> None:
+        if self._order_reference_message_active:
+            self.status_label.clear()
+            self._order_reference_message_active = False
+        self._update_actions()
 
     def show_from_tray(self) -> None:
         # A window hidden while minimized still carries the minimized flag.
@@ -4480,7 +4550,12 @@ class MainWindow(QMainWindow):
         self.duplicate_action.setEnabled(has_selected_item)
         self.edit_text_action.setEnabled(can_edit_text)
         self.bring_to_front_action.setEnabled(canvas is not None and canvas.can_bring_selected_item_to_front())
+        self.bring_forward_action.setEnabled(canvas is not None and canvas.can_bring_selected_item_forward())
+        self.send_backward_action.setEnabled(canvas is not None and canvas.can_send_selected_item_backward())
         self.send_to_back_action.setEnabled(canvas is not None and canvas.can_send_selected_item_to_back())
+        self.in_front_of_action.setEnabled(has_selected_item)
+        self.behind_object_action.setEnabled(has_selected_item)
+        self.reverse_order_action.setEnabled(canvas is not None and canvas.can_reverse_selected_items())
         self.rotate_action.setEnabled(has_image)
         self.scale_action.setEnabled(has_image)
         self.crop_action.setEnabled(has_image)
