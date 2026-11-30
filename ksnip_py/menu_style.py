@@ -219,23 +219,37 @@ def enabled_shortcut_color(style: QStyle) -> QColor | None:
     return style.enabled_color
 
 
-LARGE_ICON_MENU_STYLE = (
-    # icon-size and ::icon fix a square icon box, so the pixmap is never
-    # stretched to the row height. Changing only PM_SmallIconSize (a
-    # QProxyStyle) lets the native Windows styles draw the icon into a
-    # non-square rect: it came out tall and deformed on some displays.
-    "QMenu { icon-size: 32px; }"
-    "QMenu::icon { width: 32px; height: 32px; }"
-    "QMenu::item { padding: 8px 26px 8px 54px; }"
-    "QMenu::item:selected { background-color: palette(highlight); color: palette(highlighted-text); }"
-    "QMenu::separator { height: 1px; background: palette(mid); margin: 6px 16px; }"
-)
+def large_icon_menu_style(icon_size: int = 32, padding: int = 8) -> str:
+    """Style sheet for a menu with square icons of ``icon_size`` and roomy rows.
+
+    ``icon-size`` and ``::icon`` fix a square icon box, so the pixmap is never
+    stretched to the row height. Changing only ``PM_SmallIconSize`` (a
+    ``QProxyStyle``) lets the native Windows styles draw the icon into a
+    non-square rect: it came out tall and deformed on some displays.
+
+    The row height is ``icon_size + 2 * padding`` (32 + 16 = 48 by default); the
+    left margin reserves ``icon_size + 22`` px for the icon column.
+    """
+
+    left = icon_size + 22
+    return (
+        f"QMenu {{ icon-size: {icon_size}px; }}"
+        f"QMenu::icon {{ width: {icon_size}px; height: {icon_size}px; }}"
+        f"QMenu::item {{ padding: {padding}px 26px {padding}px {left}px; }}"
+        "QMenu::item:selected { background-color: palette(highlight); color: palette(highlighted-text); }"
+        "QMenu::separator { height: 1px; background: palette(mid); margin: 6px 16px; }"
+    )
 
 
-def apply_large_icon_menu_style(menu: QMenu) -> None:
-    """Give a menu tall rows and 24 px icons, independent of the base style."""
+LARGE_ICON_MENU_STYLE = large_icon_menu_style()
 
-    menu.setStyleSheet(LARGE_ICON_MENU_STYLE)
+
+def apply_large_icon_menu_style(
+    menu: QMenu, *, icon_size: int = 32, padding: int = 8
+) -> None:
+    """Give a menu big square icons and tall rows, independent of the style."""
+
+    menu.setStyleSheet(large_icon_menu_style(icon_size, padding))
 
 
 class SolidMenu(QMenu):

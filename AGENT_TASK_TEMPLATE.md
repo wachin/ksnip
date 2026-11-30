@@ -71,6 +71,101 @@ El botón **Arrange** de la barra principal es el modelo a seguir:
 
 ---
 
+## PARTE 1B — Receta genérica: solo iconos más grandes y más espacio
+
+Esta parte es para cuando **ya tienes los iconos** (de cualquier origen) y lo
+único que quieres es que se vean **más grandes y con más aire**, sin añadir
+acciones nuevas. Vale para cualquier menú, cualquier barra y cualquier juego de
+iconos.
+
+### Caso A — Un menú o un desplegable
+
+```python
+from .menu_style import apply_large_icon_menu_style
+
+# icon_size = tamaño del icono en px; padding = aire arriba/abajo de cada fila
+apply_large_icon_menu_style(mi_menu, icon_size=32, padding=8)
+```
+
+La fila queda de `icon_size + 2 * padding` y el hueco de la izquierda se reserva
+solo. El estilo fija `QMenu::icon` como caja **cuadrada**: es lo que impide que el
+icono se estire al alto de la fila.
+
+| Icono | padding | Alto de fila | Cuándo usarlo |
+| --- | --- | --- | --- |
+| 24 px | 6 | 36 px | Discreto: un poco más grande que el menú normal (16 px) |
+| 28 px | 8 | 44 px | Intermedio |
+| **32 px** | **8** | **48 px** | El doble del normal; es el valor del botón Arrange |
+| 40 px | 10 | 60 px | Iconos muy detallados o pantallas grandes |
+
+Si necesitas el texto del CSS sin aplicarlo (por ejemplo para una hoja global del
+tema), usa `large_icon_menu_style(icon_size, padding)`.
+
+### Caso B — Una barra de herramientas
+
+```python
+self._configure_toolbar(mi_barra, icon_size=28, style=Qt.ToolButtonStyle.ToolButtonIconOnly)
+```
+
+Eso cambia el tamaño que la barra pide a los `QAction`. Los botones hechos a mano
+con `_make_action_button()` tienen `setFixedSize(30, 30)`; si subes el icono por
+encima de ~24 px, acompáñalo:
+
+```python
+button.setIconSize(QSize(28, 28))
+button.setFixedSize(34, 34)
+```
+
+Tamaños que usa hoy la aplicación: barra principal `20`, propiedades `16`,
+herramientas izquierda `24`, controles `20`.
+
+### Caso C — Un botón suelto con su menú
+
+1. Crea el `QToolButton` con `setIconSize(QSize(n, n))` y
+   `setFixedSize(n + 6, n + 6)`.
+2. Si lleva menú: `setPopupMode(QToolButton.ToolButtonPopupMode.InstantPopup)` y
+   `apply_large_icon_menu_style(menu, ...)` para las filas.
+3. Modelo ya hecho: `_make_arrange_button()` en `main_window.py`.
+
+### Caso D — Los iconos vienen de otro sitio (otro tema, otro programa)
+
+1. Guárdalos **redibujados o adaptados**, no copiados si su licencia no es
+   compatible (Colibre/LibreOffice es MPL-2.0: se toma como referencia).
+2. Un archivo por tema y **mismo nombre**: `icons/light/<id>.svg` y
+   `icons/dark/<id>.svg`, con `<title>`.
+3. Colores del juego: `#4d4d4d` (claro) y `#e6e6e6` (oscuro); si el icono es de
+   marca, conserva su color en ambos temas.
+4. Valida a **16, 24 y 32 px** sobre fondo claro y oscuro y **mira la imagen**:
+
+   ```powershell
+   python tools/render_icon_sheets.py --output C:\temp --size 32
+   ```
+
+5. Comprueba que `pytest tests_py/test_app_icons.py -q` pasa: exige el mismo juego
+   de nombres en los dos temas y que cada SVG dibuje algo.
+
+### Lo que no hay que hacer en este caso
+
+- **No** cambiar solo `PM_SmallIconSize` con un `QProxyStyle` y subir el alto de
+  fila: los estilos nativos de Windows acaban pidiendo el mapa de bits con la
+  altura de la fila y el icono sale estirado (nos pasó: 3,5× y deformado).
+- **No** poner la hoja de estilos en `QApplication` ni en `QMenu` global: afecta a
+  todos los menús (incluidos los contextuales del sistema) y rompe el tema.
+- **No** fijar colores a mano en el CSS para un solo tema: usa
+  `palette(highlight)`, `palette(mid)`, etc.
+- **No** escalar el `pixmap` a un `QSize` no cuadrado (`QIcon.pixmap(QSize(w, h))`
+  deforma el SVG).
+
+### Comprobación rápida de este caso
+
+- [ ] El icono se ve **cuadrado** (no más alto que ancho) en el menú/barra.
+- [ ] Se distingue a 16 px si es un menú normal, o al tamaño elegido si es grande.
+- [ ] Nada se sale del botón ni del menú.
+- [ ] Probado en tema claro, oscuro y `system` (los tres).
+- [ ] Sin cambios globales de estilo: el resto de menús se ve igual que antes.
+
+---
+
 ## PARTE 2 — Instrucciones para el agente
 
 Eres un agente trabajando en el repositorio `ksnip` (ksnip_py, PyQt6). Debes
@@ -124,7 +219,8 @@ implementar la ficha de la Parte 1 sin romper nada de lo existente.
    - barra: `toolbar.addAction(...)` o `toolbar.addWidget(...)`;
    - menú desplegable: un método `_make_<nombre>_button()` que devuelve un
      `QToolButton` con `setPopupMode(InstantPopup)` y su `QMenu`; si lleva iconos
-     grandes, `apply_large_icon_menu_style(menu)`;
+     grandes, `apply_large_icon_menu_style(menu, icon_size=32, padding=8)` (ver la
+     Parte 1B para otros tamaños);
    - clic derecho: en `AnnotationCanvas.contextMenuEvent()`, dentro del submenú
      que corresponda.
 3. Actualiza `_update_actions()` con `action.setEnabled(canvas.can_<accion>())`.
@@ -195,7 +291,8 @@ implementar la ficha de la Parte 1 sin romper nada de lo existente.
 2. **No agrandar iconos de menú solo con `PM_SmallIconSize`.** Con filas altas,
    algunos estilos nativos de Windows piden el mapa de bits con la altura de la
    fila y el SVG sale estirado. Para iconos grandes, fijar `QMenu::icon` con una
-   hoja de estilos (`LARGE_ICON_MENU_STYLE`).
+   hoja de estilos: `apply_large_icon_menu_style(menu, icon_size=..., padding=...)`
+   o `large_icon_menu_style(...)` si solo quieres el texto del CSS (Parte 1B).
 3. **Los dos temas deben tener el mismo juego de nombres.** `test_app_icons.py` lo
    comprueba; un icono nuevo va en `light/` **y** `dark/`.
 4. **`_update_actions()` corre con la señal `changed` del lienzo.** Si cambias la
@@ -223,7 +320,7 @@ implementar la ficha de la Parte 1 sin romper nada de lo existente.
 | Barra principal y de propiedades | `_build_toolbar()` en `main_window.py` |
 | Botón desplegable de ejemplo | `_make_arrange_button()` |
 | Lógica del lienzo | `ksnip_py/canvas.py` |
-| Estilo de menús y menú grande | `ksnip_py/menu_style.py` |
+| Estilo de menús y menú grande | `ksnip_py/menu_style.py` (`large_icon_menu_style`, `apply_large_icon_menu_style`) |
 | Iconos | `ksnip_py/icons/{light,dark}/` |
 | Pruebas | `tests_py/` |
 | Hojas de contactos de iconos | `tools/render_icon_sheets.py` |

@@ -273,6 +273,18 @@ class ArrangeActionsTest(unittest.TestCase):
         )
         self.assertIsNotNone(plain)
 
+    def test_the_menu_style_accepts_a_custom_size(self):
+        from PyQt6.QtWidgets import QMenu
+
+        from ksnip_py.menu_style import apply_large_icon_menu_style
+
+        menu = QMenu()
+        apply_large_icon_menu_style(menu, icon_size=40, padding=10)
+
+        self.assertIn("icon-size: 40px", menu.styleSheet())
+        self.assertIn("height: 40px", menu.styleSheet())
+        self.assertIn("padding: 10px", menu.styleSheet())
+
     def test_every_arrange_action_has_an_icon(self):
         from ksnip_py.main_window import MainWindow
 
