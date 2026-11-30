@@ -222,6 +222,33 @@ class ArrangeActionsTest(unittest.TestCase):
             window.send_to_back_action.shortcut().toString(), "Ctrl+Shift+Down"
         )
 
+    def test_the_toolbar_button_offers_every_command(self):
+        from ksnip_py.main_window import MainWindow
+
+        window = MainWindow()
+        self.addCleanup(window.close)
+
+        button = window.arrange_button
+        self.assertFalse(button.icon().isNull(), "the Arrange button has no icon")
+        self.assertIs(button.menu(), window.arrange_button.menu())
+        labels = [
+            action.text() for action in button.menu().actions() if not action.isSeparator()
+        ]
+        self.assertEqual(
+            labels,
+            [
+                "Bring To Front",
+                "Bring Forward",
+                "Send Backward",
+                "Send To Back",
+                "In Front of Object...",
+                "Behind Object...",
+                "Reverse Order",
+            ],
+        )
+        # The button lives in the main toolbar, which is always visible.
+        self.assertIn(window.arrange_button, window.main_toolbar.findChildren(type(window.arrange_button)))
+
     def test_every_arrange_action_has_an_icon(self):
         from ksnip_py.main_window import MainWindow
 

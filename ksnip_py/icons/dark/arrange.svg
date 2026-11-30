@@ -1,0 +1,6 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 32 32" width="32" height="32">
+  <title>Arrange the stacking order</title>
+  <rect x="16.2" y="1.2" width="14.6" height="14.6" rx="2.9" fill="none" stroke="#e6e6e6" stroke-width="2"/>
+  <rect x="1.2" y="16.2" width="14.6" height="14.6" rx="2.9" fill="none" stroke="#e6e6e6" stroke-width="2"/>
+  <rect x="8.7" y="8.7" width="14.6" height="14.6" rx="2.9" fill="#e6e6e6"/>
+</svg>

@@ -512,6 +512,32 @@ class MainWindow(QMainWindow):
         self._tool_group_buttons[group_name] = main_button
         return host
 
+    def _make_arrange_button(self) -> QToolButton:
+        """Toolbar drop-down with every stacking-order command."""
+
+        button = QToolButton(self)
+        button.setIcon(self._load_icon("arrange"))
+        button.setIconSize(QSize(20, 20))
+        button.setToolButtonStyle(Qt.ToolButtonStyle.ToolButtonIconOnly)
+        button.setPopupMode(QToolButton.ToolButtonPopupMode.InstantPopup)
+        button.setAutoRaise(False)
+        button.setFixedSize(30, 30)
+        menu = QMenu(button)
+        menu.addAction(self.bring_to_front_action)
+        menu.addAction(self.bring_forward_action)
+        menu.addAction(self.send_backward_action)
+        menu.addAction(self.send_to_back_action)
+        menu.addSeparator()
+        menu.addAction(self.in_front_of_action)
+        menu.addAction(self.behind_object_action)
+        menu.addSeparator()
+        menu.addAction(self.reverse_order_action)
+        button.setMenu(menu)
+        button.setToolTip(
+            self.tr("Arrange the selected annotation: Bring to front, forward, backward and to back")
+        )
+        return button
+
     def _make_action_button(self, action: QAction, parent: QWidget | None = None, *, enabled: bool = True) -> QToolButton:
         button = QToolButton(parent or self)
         button.setDefaultAction(action)
@@ -1295,6 +1321,10 @@ class MainWindow(QMainWindow):
         self.capture_cursor_toggle.toggled.connect(self._set_capture_include_cursor)
         self._sync_capture_cursor_toolbar()
         toolbar.addWidget(cursor_host)
+
+        toolbar.addSeparator()
+        self.arrange_button = self._make_arrange_button()
+        toolbar.addWidget(self.arrange_button)
 
         properties_toolbar = QToolBar("Properties", self)
         properties_toolbar.setMovable(False)

@@ -366,6 +366,14 @@ Interfaz: acciones con atajos `Ctrl+Shift+Up` (al frente), `Ctrl+Up` (adelante),
 `Editar → Elementos de anotación` y en el submenú **Order** del clic derecho.
 Los estados habilitados se calculan en `_update_actions()` con los `can_*`.
 
+Además hay un **botón Arrange** al final de la barra principal
+(`main_toolbar`, siempre visible; la de propiedades se oculta cuando no hay
+herramienta de anotación). `_make_arrange_button()` monta un `QToolButton` con
+`InstantPopup` y el icono compuesto `arrange.svg` (tres cuadrados apilados,
+24 px de diseño pero viewBox 32 como los del autor). Nota: los
+`menu-organize*.svg` de Colibre son **capturas de pantalla**, no iconos; por eso
+el compuesto se dibujó aparte.
+
 Atajos: LibreOffice usa `Shift+Ctrl++`, `Ctrl++`, `Ctrl+-` y `Shift+Ctrl+-`, pero
 en ksnip `Ctrl++`/`Ctrl+-` son Zoom in/out, así que se usaron las flechas (el
 conflicto con los atajos del editor de texto es el mismo que ya existe con el

@@ -43,6 +43,9 @@
 * Fixed: Changing **Scheme colors** did not reach a text editor that was already
   open: the underline colour was resolved once, when the editor opened. Saving the
   settings now re-resolves it with the new scheme and repaints every open editor.
+* Added: An **Arrange** button in the main toolbar with the composite stacking
+  icon; clicking it opens every order command in one menu, like LibreOffice's
+  Arrange drop-down.
 * Added: Stacking order for every annotation, with LibreOffice-style commands:
   **Bring to front** (`Ctrl+Shift+Up`), **Bring forward** (`Ctrl+Up`), **Send
   backward** (`Ctrl+Down`), **Send to back** (`Ctrl+Shift+Down`), **In front of
