@@ -374,12 +374,16 @@ herramienta de anotación). `_make_arrange_button()` monta un `QToolButton` con
 `menu-organize*.svg` de Colibre son **capturas de pantalla**, no iconos; por eso
 el compuesto se dibujó aparte.
 
-Ese menú usa `LargeIconMenuStyle` (`menu_style.py`): un `QProxyStyle` **sin
-argumentos** que devuelve 32 px para `PM_SmallIconSize` y más alto en
-`CT_MenuItem`; al no llevar base sigue el estilo actual de la aplicación (también
-tras cambiar de tema) y no se adueña de él. Se aplica con
-`apply_large_icon_menu_style()`. Así los iconos pasan de 16 a 32 px y las filas
-de ~24 a ~58 px sin perder el resaltado ni el aspecto de los demás menús.
+Ese menú usa `LARGE_ICON_MENU_STYLE` + `apply_large_icon_menu_style()`
+(`menu_style.py`): una hoja de estilos que fija `QMenu::icon` a **32×32 px** y da
+padding a `QMenu::item` (filas de ~48 px, el doble que las ~24 normales). La caja
+del icono es cuadrada por construcción, así que ningún estilo puede estirar el
+pixmap al alto de la fila.
+
+Primero se probó un `QProxyStyle` que devolvía 32 px en `PM_SmallIconSize` y
+crecía `CT_MenuItem`. Funcionaba aquí, pero en el equipo del autor los iconos
+salían ~3,5× y deformados: con la fila más alta, algunos estilos nativos piden el
+pixmap con la altura de la fila y estiran el SVG. La hoja de estilos lo impide.
 
 Atajos: LibreOffice usa `Shift+Ctrl++`, `Ctrl++`, `Ctrl+-` y `Shift+Ctrl+-`, pero
 en ksnip `Ctrl++`/`Ctrl+-` son Zoom in/out, así que se usaron las flechas (el
@@ -655,8 +659,12 @@ recoge.
   emite `order_reference_finished`.
 - **`QProxyStyle(base)` toma propiedad de `base`**: pasarle `QApplication.style()`
   hace que el proxy borre el estilo de la aplicación al destruirse y el proceso
-  muere (pasó al probar el menú grande). Usar `QProxyStyle()` sin argumentos, que
-  sigue el estilo de la aplicación sin adueñarse de él.
+  muere (pasó al probar el menú grande). Si alguna vez se usa un proxy, debe ser
+  `QProxyStyle()` sin argumentos.
+- **Agrandar iconos de menú cambiando solo `PM_SmallIconSize` no es seguro**: con
+  filas altas, algunos estilos nativos (Windows) piden el pixmap con la altura de
+  la fila y deforman el SVG. Para iconos grandes, fijar `QMenu::icon` con hoja de
+  estilos.
 - **Atributos de enum de Qt**: un nombre inventado (`Qt.CursorStyle`) no falla
   hasta que se ejecuta esa rama, y como ocurre dentro de un slot, PyQt6 aborta.
   Antes de añadir uno nuevo, comprobarlo con `hasattr(Qt, "Nombre")` o con el

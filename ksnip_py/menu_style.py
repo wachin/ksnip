@@ -219,49 +219,23 @@ def enabled_shortcut_color(style: QStyle) -> QColor | None:
     return style.enabled_color
 
 
-class LargeIconMenuStyle(QProxyStyle):
-    """Double-height rows and big icons for one menu.
-
-    The arrange icons are 32 px designs; a menu draws them at
-    ``PM_SmallIconSize`` (16 px by default), so they lose all their detail.
-    Only two metrics change, so the theme look, the hover highlight and the
-    disabled painting stay exactly as in every other menu.
-
-    The no-argument ``QProxyStyle`` follows whatever style the application has,
-    including a theme change, and does not take ownership of it. Passing
-    ``QApplication.style()`` instead would transfer ownership and crash when the
-    menu is destroyed.
-    """
-
-    def __init__(
-        self,
-        *,
-        icon_size: int = 32,
-        extra_height: int = 22,
-        extra_width: int = 14,
-    ) -> None:
-        super().__init__()
-        self._icon_size = icon_size
-        self._extra_height = extra_height
-        self._extra_width = extra_width
-
-    def pixelMetric(self, metric, option=None, widget=None):  # noqa: N802
-        if metric == QStyle.PixelMetric.PM_SmallIconSize:
-            return self._icon_size
-        return super().pixelMetric(metric, option, widget)
-
-    def sizeFromContents(self, contents_type, option, size, widget=None):  # noqa: N802
-        result = super().sizeFromContents(contents_type, option, size, widget)
-        if contents_type == QStyle.ContentsType.CT_MenuItem:
-            result.setHeight(result.height() + self._extra_height)
-            result.setWidth(result.width() + self._extra_width)
-        return result
+LARGE_ICON_MENU_STYLE = (
+    # icon-size and ::icon fix a square icon box, so the pixmap is never
+    # stretched to the row height. Changing only PM_SmallIconSize (a
+    # QProxyStyle) lets the native Windows styles draw the icon into a
+    # non-square rect: it came out tall and deformed on some displays.
+    "QMenu { icon-size: 32px; }"
+    "QMenu::icon { width: 32px; height: 32px; }"
+    "QMenu::item { padding: 8px 26px 8px 54px; }"
+    "QMenu::item:selected { background-color: palette(highlight); color: palette(highlighted-text); }"
+    "QMenu::separator { height: 1px; background: palette(mid); margin: 6px 16px; }"
+)
 
 
 def apply_large_icon_menu_style(menu: QMenu) -> None:
-    """Give a menu double-height rows and 32 px icons."""
+    """Give a menu tall rows and 24 px icons, independent of the base style."""
 
-    menu.setStyle(LargeIconMenuStyle())
+    menu.setStyleSheet(LARGE_ICON_MENU_STYLE)
 
 
 class SolidMenu(QMenu):

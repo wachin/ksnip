@@ -44,7 +44,9 @@
   open: the underline colour was resolved once, when the editor opened. Saving the
   settings now re-resolves it with the new scheme and repaints every open editor.
 * Changed: The Arrange drop-down draws its icons at 32 px with double-height
-  rows, so the stacked-squares glyphs can be told apart at a glance.
+  rows, so the stacked-squares glyphs can be told apart at a glance. The icon box
+  is fixed with style sheets: growing only the style metric let the native
+  Windows styles stretch the glyphs to the row height.
 * Added: An **Arrange** button in the main toolbar with the composite stacking
   icon; clicking it opens every order command in one menu, like LibreOffice's
   Arrange drop-down.
