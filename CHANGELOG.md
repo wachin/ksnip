@@ -76,6 +76,12 @@
   tail tip to point it anywhere; the three variants are picked from the button
   drop-down and are also applied to the selected callout. Each callout keeps its
   own shape, stroke and fill, and is saved in `.ksnip` projects and SVG exports.
+* Added: The Callout tool shows its silhouette (bubble outline plus the two sides
+  of the tail) while dragging, so the shape and where the tail will point are
+  visible before releasing, like the Rectangle tool.
+* Fixed: The callout tail handle can be grabbed with the Callout tool still active;
+  before, clicking the tip missed the item (it is a polygon vertex) and started a
+  new callout instead of moving the tail.
 * Fixed: Switching tools rebuilt the properties bar with `clear()` + `addWidget()`
   on every change, which made it flicker and left ghost strips behind the menus.
   The groups are now added once and only their visibility changes.

@@ -7,6 +7,7 @@ os.environ.setdefault("QT_QPA_PLATFORM", "offscreen")
 
 from PyQt6.QtCore import QPoint, QRect, Qt
 from PyQt6.QtGui import QColor, QImage
+from PyQt6.QtTest import QTest
 from PyQt6.QtWidgets import QApplication
 
 from ksnip_py.canvas import (
@@ -40,6 +41,64 @@ class CalloutCanvasTest(unittest.TestCase):
         )
         item.callout_style = style
         return item
+
+    def test_dragging_shows_the_callout_silhouette(self):
+        self.canvas.set_tool(Tool.CALLOUT)
+        self.canvas.set_callout_style("rectangular")
+
+        QTest.mousePress(
+            self.canvas, Qt.MouseButton.LeftButton, Qt.KeyboardModifier.NoModifier, QPoint(60, 60)
+        )
+        QTest.mouseMove(self.canvas, QPoint(260, 150))
+
+        shown = self.canvas.pixmap().toImage()
+        # The preview draws the bubble outline and the sides of the tail.
+        self.assertNotEqual(shown.pixelColor(160, 60).name(), "#e9e9e9")
+        self.assertNotEqual(shown.pixelColor(160, 175).name(), "#e9e9e9")
+        QTest.mouseRelease(
+            self.canvas, Qt.MouseButton.LeftButton, Qt.KeyboardModifier.NoModifier, QPoint(260, 150)
+        )
+        self.assertEqual(len(self.canvas._items), 1)
+
+    def test_the_tail_handle_is_draggable_with_the_callout_tool(self):
+        self.canvas.set_tool(Tool.CALLOUT)
+        item = self.canvas._build_drag_item(
+            Tool.CALLOUT, QPoint(60, 60), QPoint(260, 150), QRect(60, 60, 200, 90)
+        )
+        self.canvas._items = [item]
+        self.canvas._select_single_item(0)
+        self.canvas._refresh()
+        tail = item.callout_tail_point()
+
+        QTest.mousePress(
+            self.canvas, Qt.MouseButton.LeftButton, Qt.KeyboardModifier.NoModifier, tail
+        )
+        self.assertEqual(self.canvas._active_handle, "tail")
+        QTest.mouseMove(self.canvas, QPoint(tail.x() + 40, tail.y() + 30))
+        QTest.mouseRelease(
+            self.canvas,
+            Qt.MouseButton.LeftButton,
+            Qt.KeyboardModifier.NoModifier,
+            QPoint(tail.x() + 40, tail.y() + 30),
+        )
+
+        self.assertEqual(item.callout_tail_point(), QPoint(tail.x() + 40, tail.y() + 30))
+
+    def test_pressing_inside_the_bubble_still_edits_the_text(self):
+        self.canvas.set_tool(Tool.CALLOUT)
+        item = self.canvas._build_drag_item(
+            Tool.CALLOUT, QPoint(60, 60), QPoint(260, 150), QRect(60, 60, 200, 90)
+        )
+        self.canvas._items = [item]
+        self.canvas._select_single_item(0)
+        self.canvas._refresh()
+
+        QTest.mousePress(
+            self.canvas, Qt.MouseButton.LeftButton, Qt.KeyboardModifier.NoModifier, QPoint(160, 105)
+        )
+
+        self.assertIsNotNone(self.canvas._inline_text_editor)
+        self.canvas._finish_inline_text_edit(accept=False)
 
     def test_the_editor_lets_the_bubble_show_through(self):
         item = self._callout("round")

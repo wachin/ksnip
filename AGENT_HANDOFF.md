@@ -589,6 +589,15 @@ variante activa y el menú ofrece las tres formas.
   suelto. Solo depende de PyQt6: no importa nada de ksnip, así que se puede copiar a
   otro proyecto. El canvas solo envuelve: `OverlayItem.callout_bubble()` construye
   el objeto y `_draw_callout()` delega en `paint()`.
+- **Vista previa al arrastrar**: `_refresh()` dibuja la silueta del callout
+  (contorno del bocadillo según el estilo + los dos lados de la cola, sin la base)
+  con el mismo bolígrafo que el resto de herramientas. Hay que incluir
+  `Tool.CALLOUT` en la **lista externa** del bloque de vista previa; si solo se
+  añade al `elif` interno no se dibuja nada.
+- **El tirador de la cola se agarra con la herramienta Callout activa**: la punta
+  es un vértice del polígono de la cola y `_find_item_at()` no la ve, así que la
+  pulsación comprueba los tiradores del elemento seleccionado **antes** de abrir el
+  editor de texto; si no, se empezaba a dibujar otro callout.
 - **El bocadillo crece al escribir**: `_autosize_inline_text_item()` llama a
   `_fit_callout_to_text()`, que usa `fit_text(minimum=<rect dibujado>)`: crece en
   ancho hasta 520 px y luego en alto, y **nunca** se hace menor que lo dibujado.

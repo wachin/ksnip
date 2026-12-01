@@ -1598,6 +1598,23 @@ class AnnotationCanvas(QLabel):
             return
         self._last_placed_sticker_index = None
 
+        if self._tool == Tool.CALLOUT and self.has_single_selected_item():
+            # The tail tip is a vertex of the tail polygon, where _find_item_at
+            # cannot see the item: check the handles first so the tail (and the
+            # corners) can be dragged without switching to Select.
+            primary_index = self._primary_selected_index()
+            if primary_index is not None and self._items[primary_index].kind == Tool.CALLOUT:
+                handle = self._find_handle_at(self._items[primary_index], image_point)
+                if handle is not None:
+                    self._preview_start = None
+                    self._preview_end = None
+                    self._last_point = None
+                    self._preview_points = []
+                    self._begin_handle_drag(self._items[primary_index], handle, image_point)
+                    self._refresh()
+                    event.accept()
+                    return
+
         if self._tool in (Tool.TEXT, Tool.CALLOUT):
             # Clicking an existing text with the Text tool edits it, as in
             # Illustrator, instead of grabbing or creating another one.
@@ -2039,6 +2056,7 @@ class AnnotationCanvas(QLabel):
             Tool.TEXT_ARROW,
             Tool.NUMBER_POINTER,
             Tool.NUMBER_ARROW,
+            Tool.CALLOUT,
             Tool.BLUR,
             Tool.PIXELATE,
             Tool.CROP,
@@ -2086,7 +2104,23 @@ class AnnotationCanvas(QLabel):
                     self._peek_next_number_value(),
                 )
                 self._draw_item_preview(painter, preview_item, sx, sy, selected=False)
-            elif self._tool in (Tool.RECT, Tool.CALLOUT, Tool.CROP, Tool.CUT, Tool.BLUR, Tool.PIXELATE, Tool.TEXT, Tool.TEXT_POINTER, Tool.MARKER_RECT):
+            elif self._tool == Tool.CALLOUT:
+                preview_bubble = CalloutBubble(
+                    rect.normalized(),
+                    QPoint(
+                        rect.center().x(),
+                        rect.bottom() + max(24, rect.height() // 3),
+                    ),
+                    callout_style(self._callout_style),
+                )
+                painter.setBrush(Qt.BrushStyle.NoBrush)
+                preview_tail = preview_bubble.tail_polygon()
+                # Only the two sides of the tail: its base sits inside the bubble.
+                painter.drawPolyline(
+                    QPolygon([preview_tail[0], preview_tail[2], preview_tail[1]])
+                )
+                painter.drawPath(preview_bubble.bubble_path())
+            elif self._tool in (Tool.RECT, Tool.CROP, Tool.CUT, Tool.BLUR, Tool.PIXELATE, Tool.TEXT, Tool.TEXT_POINTER, Tool.MARKER_RECT):
                 painter.drawRect(rect)
             elif self._tool in (Tool.ELLIPSE, Tool.MARKER_ELLIPSE):
                 painter.drawEllipse(rect)
