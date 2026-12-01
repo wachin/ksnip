@@ -76,6 +76,16 @@
   tail tip to point it anywhere; the three variants are picked from the button
   drop-down and are also applied to the selected callout. Each callout keeps its
   own shape, stroke and fill, and is saved in `.ksnip` projects and SVG exports.
+* Added: The `Build packages` workflow now publishes the release itself (on a `v*`
+  tag, or with a manual run that names the tag): the Debian package, the AppImage,
+  the macOS archive, the Windows portable ZIP and the Windows installer are
+  flattened into one folder, a single `SHA256SUMS.txt` is written from that folder
+  (bare file names, so `sha256sum -c` works) and everything is attached to the
+  release. Build jobs no longer require hand-made releases, and a manual run with
+  an empty tag only builds.
+* Added: `tests_py/test_ci_release.py` guards the pattern: flat download, bare
+  names, one checksum file, distinct executable names per platform and that no
+  build job writes its own checksum.
 * Added: Mirror horizontally / Mirror vertically buttons in the main toolbar (and in
   the Edit and right-click menus). They flip the selected annotations around the
   selection centre, or the whole screenshot when nothing is selected, and have their

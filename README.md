@@ -1530,9 +1530,10 @@ time.
 ### Release artifacts (built via GitHub Actions)
 
 The `Build packages` workflow runs on `workflow_dispatch` and on `v*` tags. It
-builds the following artifacts and uploads them to the workflow run; it does
-**not** create a GitHub release or write to the repository. Download the
-artifacts from the run page and attach them to a release by hand.
+builds the following artifacts. For a `v*` tag, or for a manual run that names the
+tag in its `tag` input, it also publishes them in the GitHub release of that tag
+together with a single `SHA256SUMS.txt`. A manual run with an empty `tag` only
+builds and leaves the artifacts in the workflow run.
 
 | Platform | Artifact |
 | --- | --- |
@@ -1541,6 +1542,30 @@ artifacts from the run page and attach them to a release by hand.
 | macOS (Intel) | `ksnip-pyqt6-<version>-macOS-x86_64.zip` |
 | Windows 10/11 | `ksnip-pyqt6-<version>-Windows-x64-portable.zip` |
 | Windows 10/11 | `ksnip-pyqt6-<version>-Windows-x64-setup.exe` |
+
+The release job downloads every artifact with `merge-multiple: true`, so all the
+files end up in **one flat folder**, and writes the checksums from that folder with
+`sha256sum -- * | tee SHA256SUMS.txt`. The build jobs never upload a
+`SHA256SUMS.txt` of their own: when the artifacts are flattened, those files would
+overwrite each other and each one would describe only its own platform. A test
+(`tests_py/test_ci_release.py`) fails if that pattern is changed.
+
+To publish, push a `v*` tag, or open **Actions → Build packages → Run workflow** and
+type the tag in the `tag` field (for example `v0.2.2`); leaving it empty only builds.
+
+To verify a download, put the executables and `SHA256SUMS.txt` in the same folder
+and run:
+
+```console
+$ sha256sum -c SHA256SUMS.txt
+ksnip-pyqt6-0.2.2-x86_64.AppImage: OK
+ksnip-pyqt6_0.2.2-32_all.deb: OK
+...
+```
+
+On Windows use `Get-FileHash .\file -Algorithm SHA256` or
+`certutil -hashfile .\file SHA256` and compare the value with the line of that file
+in `SHA256SUMS.txt`.
 
 The Windows jobs scan the packaged `.exe` with Microsoft Defender before upload.
 A clean scan of the installer or the ZIP is not evidence that the `.exe` inside

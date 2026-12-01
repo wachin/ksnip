@@ -550,7 +550,32 @@ Detalles que conviene recordar:
 - El grosor del trazo no se escala al redimensionar un grupo; el texto y las
   cabezas de flecha sí.
 
-### 2.17 Mirroring (Flip) — 2026-12-01
+### 2.18 Release workflow (single flat SHA256SUMS.txt) — 2026-12-01
+
+- `.github/workflows/build.yml` builds the `.deb`, the AppImage, the macOS ZIP, the
+  Windows portable ZIP (Nuitka) and the Windows installer (NSIS), and now has a
+  `release` job (`needs:` all five) that runs on a `v*` tag or on a manual run whose
+  `tag` input is set (empty input = build only).
+- The release job downloads every artifact with `actions/download-artifact@v4`
+  (`path: artifacts`, `merge-multiple: true`), writes
+  `sha256sum -- * | tee SHA256SUMS.txt` with `working-directory: artifacts` and
+  publishes `files: artifacts/*` with `softprops/action-gh-release@v2`.
+- **Never** write or upload a `SHA256SUMS.txt` from a build job: flattening would
+  overwrite the copies and each one would describe only one platform.
+- The executable names are distinct on purpose, so flattening cannot overwrite:
+  `ksnip-pyqt6_<version>_all.deb`, `ksnip-pyqt6-<v>-x86_64.AppImage`,
+  `ksnip-pyqt6-<v>-macOS-<arch>.zip`, `ksnip-pyqt6-<v>-Windows-x64-portable.zip`,
+  `ksnip-pyqt6-<v>-Windows-x64-setup.exe`. A test asserts these patterns.
+- `tests_py/test_ci_release.py` (8 tests) checks the workflow strings, the flat
+  download, the job `needs`, the tag-only condition, the manual tag input, the
+  distinct names, and runs the real `sha256sum -- * | tee SHA256SUMS.txt` pipeline in
+  a temporary folder (finds Git's `sha256sum`/`bash` on Windows), verifying that the
+  names are bare and that `sha256sum -c` passes.
+- Background: `8vo/checksums-github-actions/entrada.md` (VectorCraft / repo2txt
+  pattern). Manual run example: *Actions → Build packages → Run workflow* with
+  `tag: v0.2.3` publishes that release.
+
+## 2.17 Mirroring (Flip) — 2026-12-01
 
 - `AnnotationCanvas.mirror_selected_items("horizontal" | "vertical")` flips the
   selection about the centre of the union of `_mirror_bounds()` (the callout tail is
