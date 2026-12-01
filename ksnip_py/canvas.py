@@ -2938,6 +2938,57 @@ class AnnotationCanvas(QLabel):
             if 0 <= index < len(self._items)
         )
 
+    def mirror_selected_items(self, direction: str) -> bool:
+        """Mirror the selected items about the centre of the selection."""
+
+        if direction not in {"horizontal", "vertical"}:
+            return False
+        indices = [index for index in self._selected_item_indices if 0 <= index < len(self._items)]
+        if not indices:
+            return False
+        horizontal = direction == "horizontal"
+        bounds = None
+        for index in indices:
+            item_bounds = self._mirror_bounds(self._items[index])
+            bounds = item_bounds if bounds is None else bounds.united(item_bounds)
+        center = bounds.center()
+        self._push_undo_state()
+        for index in indices:
+            self._mirror_item(self._items[index], horizontal, center)
+        self._mark_dirty()
+        self._refresh()
+        return True
+
+    def _mirror_bounds(self, item: OverlayItem) -> QRect:
+        bounds = self._rotated_item_bounds(item)
+        if item.kind == Tool.CALLOUT:
+            # The tail is part of the object: include it so the shape flips in
+            # place instead of sending the tip far away.
+            bounds = bounds.united(QRect(item.callout_tail_point(), QSize(1, 1)))
+        return bounds
+
+    @staticmethod
+    def _mirror_point(point: QPoint, horizontal: bool, center: QPoint) -> QPoint:
+        if horizontal:
+            return QPoint(2 * center.x() - point.x(), point.y())
+        return QPoint(point.x(), 2 * center.y() - point.y())
+
+    def _mirror_item(self, item: OverlayItem, horizontal: bool, center: QPoint) -> None:
+        item.start = self._mirror_point(item.start, horizontal, center)
+        item.end = self._mirror_point(item.end, horizontal, center)
+        if item.points:
+            item.points = [
+                self._mirror_point(point, horizontal, center) for point in item.points
+            ]
+        if item.tail is not None:
+            item.tail = self._mirror_point(item.tail, horizontal, center)
+        if item.rotation % 360:
+            item.rotation = (
+                (-item.rotation) % 360 if horizontal else (180 - item.rotation) % 360
+            )
+        if item.image is not None and not item.image.isNull():
+            item.image = item.image.mirrored(horizontal, not horizontal)
+
     def apply_color_to_selected_item(self, color: QColor) -> bool:
         if not self.has_selected_item():
             return False

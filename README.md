@@ -1246,6 +1246,25 @@ main toolbar, which opens all of them in one drop-down with large icons and
 double-height rows. Stacking order applies to
 every annotation: arrows, shapes, text, numbers, stickers and pasted images.
 
+### Mirroring
+
+The two buttons before **Arrange** in the main toolbar mirror the selection, like
+LibreOffice Draw's *Mirror* commands:
+
+| Button | What it does |
+| --- | --- |
+| Mirror horizontally | Flips the selected annotations left-to-right around the selection centre |
+| Mirror vertically | Flips the selected annotations top-to-bottom around the selection centre |
+
+Arrows and lines reverse their direction, pen strokes and pasted images flip their
+content, and a callout's tail moves to the opposite side of the bubble. The command
+is also in `Edit` and in the right-click menu of a selected item. With nothing
+selected the whole screenshot is flipped, which is the same operation as the
+**Flip** option of the Rotate dialog.
+
+The **Crop** button shows only its icon to leave room for these two: rest the cursor
+on it and its name appears in the tooltip.
+
 ### Inline text editor shortcuts
 
 | Action | Shortcut |

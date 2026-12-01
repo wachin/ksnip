@@ -550,7 +550,27 @@ Detalles que conviene recordar:
 - El grosor del trazo no se escala al redimensionar un grupo; el texto y las
   cabezas de flecha sí.
 
-### 2.16 Callouts (bocadillos)
+### 2.17 Mirroring (Flip) — 2026-12-01
+
+- `AnnotationCanvas.mirror_selected_items("horizontal" | "vertical")` flips the
+  selection about the centre of the union of `_mirror_bounds()` (the callout tail is
+  part of the bounds, so the shape flips in place). It mirrors `start`, `end`,
+  `points`, the `tail`, the raster of image items (`QImage.mirrored`) and adjusts the
+  rotation. One undo snapshot, `_mark_dirty()` once.
+- `MainWindow.mirror_selected_items()` mirrors the selection and falls back to
+  `canvas.flip_image()` when nothing is selected, with a status message.
+- Actions `mirror_horizontal_action` / `mirror_vertical_action`
+  (`mirrorHorizontal` / `mirrorVertical` icons in `icons/{light,dark}`), icon-only at
+  the end of the main toolbar and in the Edit menu; the crop action is icon-only too
+  now (`_make_actions_icon_only`), its tooltip keeps the name.
+- The icons are drawn from scratch (two triangles and a dashed axis); do not copy the
+  LibreOffice SVGs (MPL-2.0), only the idea of the LibreOffice *Mirror* commands.
+- New strings translated in `ksnip_py_es.ts/.qm`: Voltear horizontalmente / Voltear
+  verticalmente / Anotaciones seleccionadas volteadas.
+- Tests: `tests_py/test_mirror.py` (arrows, pens, callout tails, image pixels, group
+  mirror, toolbar buttons, icon-only crop, selection vs image).
+
+## 2.16 Callouts (bocadillos)
 
 La herramienta **Callout** (`Tool.CALLOUT`, atajo `Q`) vive en la barra izquierda
 como un grupo con desplegable, igual que Arrange: el botón principal muestra la

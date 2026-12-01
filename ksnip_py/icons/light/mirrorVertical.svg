@@ -1,0 +1,7 @@
+<?xml version="1.0" encoding="UTF-8" standalone="no"?>
+<svg xmlns="http://www.w3.org/2000/svg" width="32" height="32" viewBox="0 0 32 32" version="1.1">
+  <title>Mirror vertically</title>
+  <path d="M3 16 H29" fill="none" stroke="#4d4d4d" stroke-width="2" stroke-dasharray="3 3" stroke-linecap="round"/>
+  <path d="M8 4 L16 13 L24 4 Z" fill="#4d4d4d"/>
+  <path d="M8 28 L16 19 L24 28 Z" fill="#4d4d4d"/>
+</svg>

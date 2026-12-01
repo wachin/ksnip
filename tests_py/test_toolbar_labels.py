@@ -12,7 +12,7 @@ from ksnip_py.main_window import MainWindow
 
 
 class ToolbarLabelsTest(unittest.TestCase):
-    """Save, Copy, Undo and Redo show only an icon; the text lives in the tooltip."""
+    """Save, Copy, Undo, Redo, Crop and the mirror buttons are icon-only (tooltip)."""
 
     def setUp(self):
         self.app = QApplication.instance() or QApplication([])
@@ -35,14 +35,22 @@ class ToolbarLabelsTest(unittest.TestCase):
                 f"{name} still shows its text",
             )
 
-    def test_the_other_actions_keep_their_text(self):
-        for name in ("crop_action", "cut_action"):
-            button = self._button(name)
-            self.assertEqual(
-                button.toolButtonStyle(),
-                Qt.ToolButtonStyle.ToolButtonTextBesideIcon,
-                f"{name} lost its text",
-            )
+    def test_cut_keeps_its_text(self):
+        button = self._button("cut_action")
+        self.assertEqual(
+            button.toolButtonStyle(),
+            Qt.ToolButtonStyle.ToolButtonTextBesideIcon,
+            "cut_action lost its text",
+        )
+
+    def test_the_crop_button_is_icon_only_and_keeps_its_name_in_the_tooltip(self):
+        button = self._button("crop_action")
+        self.assertEqual(
+            button.toolButtonStyle(),
+            Qt.ToolButtonStyle.ToolButtonIconOnly,
+            "crop_action still shows its text and steals room from the mirror buttons",
+        )
+        self.assertTrue(button.toolTip().startswith("Crop"), button.toolTip())
 
     def test_the_icon_only_buttons_explain_themselves_on_hover(self):
         for name, label in (

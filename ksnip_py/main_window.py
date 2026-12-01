@@ -1340,6 +1340,26 @@ class MainWindow(QMainWindow):
         self.rotate_action = QAction(self._load_icon("rotate"), self.tr("Rotate"), self)
         self.rotate_action.triggered.connect(self.rotate_image)
 
+        self.mirror_horizontal_action = QAction(
+            self._load_icon("mirrorHorizontal"), self.tr("Mirror horizontally"), self
+        )
+        self.mirror_horizontal_action.setToolTip(
+            self.tr("Mirror the selected annotations horizontally (or the image)")
+        )
+        self.mirror_horizontal_action.triggered.connect(
+            lambda: self.mirror_selected_items("horizontal")
+        )
+
+        self.mirror_vertical_action = QAction(
+            self._load_icon("mirrorVertical"), self.tr("Mirror vertically"), self
+        )
+        self.mirror_vertical_action.setToolTip(
+            self.tr("Mirror the selected annotations vertically (or the image)")
+        )
+        self.mirror_vertical_action.triggered.connect(
+            lambda: self.mirror_selected_items("vertical")
+        )
+
         self.scale_action = QAction(self._load_icon("scale"), self.tr("Scale"), self)
         self.scale_action.triggered.connect(self.scale_image)
 
@@ -1472,6 +1492,7 @@ class MainWindow(QMainWindow):
             self.copy_action,
             self.undo_action,
             self.redo_action,
+            self.crop_action,
         )
         toolbar.addSeparator()
         toolbar.addWidget(self._make_icon_label("clock", self.tr("Capture delay")))
@@ -1505,6 +1526,11 @@ class MainWindow(QMainWindow):
         toolbar.addWidget(cursor_host)
 
         toolbar.addSeparator()
+        toolbar.addAction(self.mirror_horizontal_action)
+        toolbar.addAction(self.mirror_vertical_action)
+        self._make_actions_icon_only(
+            toolbar, self.mirror_horizontal_action, self.mirror_vertical_action
+        )
         self.arrange_button = self._make_arrange_button()
         toolbar.addWidget(self.arrange_button)
 
@@ -2042,6 +2068,8 @@ class MainWindow(QMainWindow):
         edit_menu.addAction(self.cut_action)
         edit_menu.addAction(self.scale_action)
         edit_menu.addAction(self.rotate_action)
+        edit_menu.addAction(self.mirror_horizontal_action)
+        edit_menu.addAction(self.mirror_vertical_action)
         effects_menu = edit_menu.addMenu(self._load_icon("effect"), self.tr("Effects"))
         effects_menu.addAction(self.no_effect_action)
         effects_menu.addAction(self.drop_shadow_effect_action)
@@ -4099,6 +4127,23 @@ class MainWindow(QMainWindow):
             self._update_actions()
             self.status_label.setText(self.tr("Sent selected item to back"))
 
+    def mirror_selected_items(self, direction: str) -> None:
+        canvas = self.current_canvas()
+        if canvas is None or not canvas.has_image():
+            return
+        if canvas.mirror_selected_items(direction):
+            self._sync_tab_title()
+            self._update_actions()
+            self.status_label.setText(self.tr("Mirrored selected items"))
+            return
+        if canvas.flip_image(direction):
+            self._sync_tab_title()
+            self._update_actions()
+            side = self.tr("Horizontal") if direction == "horizontal" else self.tr("Vertical")
+            self.status_label.setText(
+                self.tr("Flipped image: %1").replace("%1", side)
+            )
+
     def rotate_image(self) -> None:
         canvas = self.current_canvas()
         if canvas is None or not canvas.has_image():
@@ -4853,6 +4898,8 @@ class MainWindow(QMainWindow):
                     self.tr("%1 elements selected").replace("%1", str(selection_count))
                 )
         self.rotate_action.setEnabled(has_image)
+        self.mirror_horizontal_action.setEnabled(has_image)
+        self.mirror_vertical_action.setEnabled(has_image)
         self.scale_action.setEnabled(has_image)
         self.crop_action.setEnabled(has_image)
         self.cut_action.setEnabled(has_image)

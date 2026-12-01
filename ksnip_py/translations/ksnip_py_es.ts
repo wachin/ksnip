@@ -1538,6 +1538,26 @@ La primera ejecución carga varios modelos y puede tardar de 1 a 3 minutos en CP
       <source>Cloud Callout</source>
       <translation>Globo de nube</translation>
     </message>
+    <message>
+      <source>Mirror horizontally</source>
+      <translation>Voltear horizontalmente</translation>
+    </message>
+    <message>
+      <source>Mirror vertically</source>
+      <translation>Voltear verticalmente</translation>
+    </message>
+    <message>
+      <source>Mirror the selected annotations horizontally (or the image)</source>
+      <translation>Voltea horizontalmente las anotaciones seleccionadas (o la imagen)</translation>
+    </message>
+    <message>
+      <source>Mirror the selected annotations vertically (or the image)</source>
+      <translation>Voltea verticalmente las anotaciones seleccionadas (o la imagen)</translation>
+    </message>
+    <message>
+      <source>Mirrored selected items</source>
+      <translation>Anotaciones seleccionadas volteadas</translation>
+    </message>
 </context>
   <context>
     <name>ModelCard</name>

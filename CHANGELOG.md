@@ -76,6 +76,12 @@
   tail tip to point it anywhere; the three variants are picked from the button
   drop-down and are also applied to the selected callout. Each callout keeps its
   own shape, stroke and fill, and is saved in `.ksnip` projects and SVG exports.
+* Added: Mirror horizontally / Mirror vertically buttons in the main toolbar (and in
+  the Edit and right-click menus). They flip the selected annotations around the
+  selection centre, or the whole screenshot when nothing is selected, and have their
+  own light and dark icons.
+* Changed: The Crop button in the main toolbar shows only its icon now, to make room
+  for the two mirror buttons; its name appears in the tooltip.
 * Added: The callout tail follows the bubble as it grows: the tip keeps its direction
   and its distance from the outline, so it moves down (or to the side) with the
   bubble instead of being swallowed by it.
