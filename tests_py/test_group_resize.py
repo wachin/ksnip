@@ -170,6 +170,35 @@ class GroupResizeTest(unittest.TestCase):
         self.assertEqual(self.canvas.selected_item_count(), 2)
         self.assertIsNotNone(self.canvas.selection_bounds())
 
+    def test_a_drag_notifies_once_when_it_finishes(self):
+        """Moving must not run the whole UI refresh on every mouse move."""
+
+        from PyQt6.QtTest import QTest
+
+        self.canvas._select_single_item(0)
+        events: list[int] = []
+        self.canvas.changed.connect(lambda: events.append(1))
+        start = QRect(self.rect.start, self.rect.end).center()
+        QTest.mousePress(
+            self.canvas, Qt.MouseButton.LeftButton, Qt.KeyboardModifier.NoModifier, start
+        )
+        events.clear()
+
+        for step in range(4):
+            QTest.mouseMove(
+                self.canvas, QPoint(start.x() + step * 5, start.y() + step * 3)
+            )
+
+        self.assertEqual(events, [], "a move refreshed the whole interface")
+        QTest.mouseRelease(
+            self.canvas,
+            Qt.MouseButton.LeftButton,
+            Qt.KeyboardModifier.NoModifier,
+            QPoint(start.x() + 20, start.y() + 12),
+        )
+        self.assertEqual(len(events), 1)
+        self.assertNotEqual(self.rect.start, QPoint(40, 40))
+
     def test_a_single_selection_has_no_group_box(self):
         self.canvas._select_single_item(0)
 

@@ -673,6 +673,7 @@ class AnnotationCanvas(QLabel):
         self._group_resize_handle: str | None = None
         self._group_resize_bounds: QRect | None = None
         self._group_resize_items: list[tuple[int, OverlayItem]] = []
+        self._drag_changed = False
         self._rotate_start_angle: float = 0.0
         self._rotate_start_rotation: int = 0
         self._drag_undo_snapshot: CanvasSnapshot | None = None
@@ -1341,9 +1342,17 @@ class AnnotationCanvas(QLabel):
         self._refresh()
         return True
 
-    def _mark_dirty(self) -> None:
+    def _mark_dirty(self, *, notify: bool = True) -> None:
+        """Mark the document dirty.
+
+        ``notify`` can be turned off while a drag is in progress: the interface
+        only needs to hear about the change once, when the drag ends, instead of
+        running the whole action/control refresh on every mouse move.
+        """
+
         self.state.dirty = True
-        self.changed.emit()
+        if notify:
+            self.changed.emit()
 
     def _push_undo_state(self) -> None:
         if self._image.isNull():
@@ -1700,7 +1709,8 @@ class AnnotationCanvas(QLabel):
                                     image_point, self._rotation_center(item), -item.rotation
                                 )
                             self._resize_item(item, self._active_handle, local_point)
-                        self._mark_dirty()
+                        self._drag_changed = True
+                        self._mark_dirty(notify=False)
                 else:
                     delta = image_point - self._drag_start
                     if delta.manhattanLength() > 0:
@@ -1708,7 +1718,8 @@ class AnnotationCanvas(QLabel):
                         for index in self._selected_item_indices:
                             self._items[index].move_by(delta)
                         self._drag_start = image_point
-                        self._mark_dirty()
+                        self._drag_changed = True
+                        self._mark_dirty(notify=False)
                 self._refresh()
                 self._update_cursor_for_point(image_point)
                 return
@@ -1733,6 +1744,7 @@ class AnnotationCanvas(QLabel):
             return
         if self._group_resize_handle is not None:
             self._finish_group_resize()
+            self._notify_drag_finished()
             self._refresh()
             event.accept()
             return
@@ -1749,6 +1761,7 @@ class AnnotationCanvas(QLabel):
                 self._active_handle = None
                 self._drag_undo_snapshot = None
                 self.setCursor(Qt.CursorShape.ArrowCursor)
+                self._notify_drag_finished()
                 self._refresh()
             return
 
@@ -1757,6 +1770,7 @@ class AnnotationCanvas(QLabel):
             self._active_handle = None
             self._drag_undo_snapshot = None
             self.setCursor(Qt.CursorShape.ArrowCursor)
+            self._notify_drag_finished()
             self._refresh()
             return
 
@@ -3181,6 +3195,11 @@ class AnnotationCanvas(QLabel):
         self._active_handle = None
         self._arm_drag_undo()
 
+    def _notify_drag_finished(self) -> None:
+        if self._drag_changed:
+            self._drag_changed = False
+            self.changed.emit()
+
     def _finish_group_resize(self) -> None:
         self._group_resize_handle = None
         self._group_resize_bounds = None
@@ -3248,7 +3267,8 @@ class AnnotationCanvas(QLabel):
                 item.arrow_head_size = max(1, round(original_item.arrow_head_size * scale))
             if original_item.font_point_size and not original_item.fixed_size:
                 item.font_point_size = max(6, round(original_item.font_point_size * scale))
-        self._mark_dirty()
+        self._drag_changed = True
+        self._mark_dirty(notify=False)
         return True
 
     def _draw_group_selection(self, painter: QPainter, sx: float, sy: float, offset: QPoint) -> None:

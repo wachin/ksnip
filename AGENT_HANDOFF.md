@@ -433,6 +433,12 @@ etiqueta sigue explicándose al pasar el ratón.
   elementos: 4,9 ms → 1,7 ms por cuadro en 1366×705. Se probó además agrupar los
   repintados con un `QTimer(0)`, pero rompía la prueba de "sin estelas" de la
   rotación (el pixmap mostrado quedaba un turno por detrás), así que se descartó.
+- **Arrastrar era lentísimo (303 ms por paso) aunque el repintado costara 2 ms**:
+  `_mark_dirty()` emite `changed` y `changed` está conectado a `_update_actions`,
+  `_sync_tab_title` y `_sync_item_controls`, que reconstruyen media interfaz. Ahora
+  `_mark_dirty(notify=False)` se usa durante el arrastre y `_notify_drag_finished()`
+  emite `changed` una sola vez al soltar (rama de SELECT y de herramientas de
+  dibujo). Medido: 303 ms → 2,5 ms por paso.
 
 ### 2.13 Selección múltiple y redimensionado en grupo
 

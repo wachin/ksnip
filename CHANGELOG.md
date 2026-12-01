@@ -71,6 +71,10 @@
   and read as damaged colours; they use a fine checkerboard now, and the custom
   colour button shows a colour swatch instead of an ellipsis that some fonts
   rendered as an empty box.
+* Fixed: Dragging an annotation ran the whole interface refresh on **every**
+  mouse move (`changed` was emitted by `_mark_dirty()`), which cost ~300 ms per
+  step. The signal is now emitted once, when the drag ends: moving and resizing
+  went from 303 ms to 2.5 ms per step.
 * Changed: Repainting during a drag reuses the scaled screenshot instead of
   scaling it again on every mouse move (measured 4.9 ms → 1.7 ms per frame for a
   1366×705 image).
