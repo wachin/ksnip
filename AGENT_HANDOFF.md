@@ -513,6 +513,36 @@ activo lleva una **insignia de check dibujada sobre el icono**
 2× para que no se vea borroso en pantallas HiDPI. El icono del botón sigue siendo el
 del modo (`_sync_fill_mode_button()`); al cambiar de tema se rehacen las insignias.
 
+### 2.15 Sesión de mejoras: color, rendimiento, selección, barras y relleno
+
+Resumen de lo hecho después de §2.14, con los commits que lo contienen.
+
+| Tema | Qué se arregló | Commit |
+| --- | --- | --- |
+| Color de figuras | Cambiar el color con Rectángulo/Elipse activa ahora repinta la figura recién dibujada (antes solo se aplicaba con la flecha) | `d37bd908` |
+| Paleta de colores | Los 4 translúcidos se pintaban como un damero 2×2 (parecían colores rotos): ahora es un damero fino. El botón de color personalizado ya no muestra "…" sino un swatch de cuatro cuadrantes | `d37bd908` |
+| Repintado | `_display_cache_pixmap` guarda el fondo escalado (imagen + efecto + zoom): 4,9 → 1,7 ms por cuadro en 1366×705 | `d37bd908` |
+| Arrastre | `_mark_dirty(notify=False)` durante el gesto y un solo `changed` al soltar: **303 → 2,5–4,5 ms por paso** | `a7caba3c` |
+| Repintado con muchos elementos | A 100 % de zoom no se clona cada elemento: con 30 anotaciones, 9,0 → 5,5 ms | `0fd736b5` |
+| Selección múltiple | Caja única con 8 tiradores, cada elemento conserva su marco (estilo Inkscape), `Shift` en esquina mantiene proporción, un solo `Ctrl+Z` | `8e1a8f3c` |
+| `Shift`+clic | También con las herramientas de dibujo (antes solo con la flecha, así que la caja no llegaba a aparecer mientras se dibujaba); los tiradores del grupo funcionan con cualquier herramienta | `267b16be` |
+| Barra de propiedades | Iconos de 22 px y controles de 28 px (`_PROPERTY_ICON_SIZE`, `_PROPERTY_CONTROL_HEIGHT`): 38 px de alto, igual que la principal | `eebbaf78` |
+| Modo de relleno | Desplegable con los iconos `fillType_*` y marca de check dibujada sobre el icono activo | `d862abca` |
+| Interlineado de menús | Filas de 40 px (`padding=4`) en el menú de relleno y en el de Arrange, sin tocar iconos (32 px) ni fuente | `f27e772c`, `5ea33f08` |
+| Relleno en más herramientas | Rectángulo, Elipse, Número y Texto con flecha usan el mismo desplegable (2 o 3 opciones según la herramienta) | `e4f8bd8b` |
+
+Detalles que conviene recordar:
+
+- El color de una figura es `item.color`; el relleno se pinta con él y `fill_color`
+  no se usa al dibujar.
+- Un `QMenu` con hoja de estilo **no pinta la columna de check**; la marca del modo
+  activo va dibujada sobre el icono (ver §2.14).
+- La caja de selección múltiple se calcula sobre la geometría real
+  (`_item_geometry_rect()`), no sobre `bounds()`, para que el lado opuesto no derive
+  al escalar.
+- El grosor del trazo no se escala al redimensionar un grupo; el texto y las
+  cabezas de flecha sí.
+
 ## 3. Decisiones que no se deben revertir
 
 1. **Toolkit solo en Windows.** No "arreglar" Linux habilitando el toolkit: la
@@ -653,10 +683,13 @@ del modo (`_sync_fill_mode_button()`); al cambiar de tema se rehacen las insigni
   lo intercambia con el segundo; "Bring To Front", "Send Backward" y "Reverse"
   (con dos seleccionados) dejan el orden esperado; el submenú muestra las siete
   entradas con icono y atajo, y las imposibles salen deshabilitadas.
-- **Suites**: `pytest tests_py` → **336 passed** y 18 fallos preexistentes de
+- **Suites**: `pytest tests_py` → **372 passed** y 18 fallos preexistentes de
   plataforma Windows (ver sección 8). Toolkit: 325 passed y 2 fallos
   preexistentes (`test_owned_bundle_removal_refuses_symbolic_links`,
   `test_thesaurus_validator_checks_count_offsets_and_lookup`).
+- **Arrastre y repintado** (sesión §2.15): medidas con la app real en 1366×705;
+  303 ms por paso antes del arreglo de `changed`, 2,5–4,5 ms después; 9,0 → 5,5 ms
+  por cuadro con 30 anotaciones; el smoke test sigue saliendo con código 0.
 - **Paddle en Python 3.11**: `docs/WINDOWS_OCR_SETUP.md` pide Python 3.12, pero
   en esta máquina `paddlepaddle==3.3.1` + `paddleocr==3.7.0` funcionan con
   **3.11.9**. No es un error de la documentación (3.12 es lo probado), pero no
@@ -690,6 +723,27 @@ b3e9305f  fix(window): restore a maximized window from the tray and persist geom
 980001ab  fix(text): fill new text boxes and fix the resize crash
 cca90b7b  fix(spellcheck): apply Scheme colors changes to open editors
 3dafe76e  feat(annotations): add the full stacking order with new arrange icons
+fe291891  docs: list the stacking order commit in the handoff
+4dda4e98  style(icons): redraw the arrange icons to show the stacking order directly
+7e626107  feat(toolbar): add an Arrange drop-down button
+5b72f6ab  feat(toolbar): enlarge the Arrange drop-down rows and icons
+0fe2edc7  fix(menu): keep the Arrange icons square instead of stretching them
+0633daa1  docs: add a reusable brief for AI agents
+143af818  docs(agent): add a generic recipe for bigger icons and more spacing
+e84dfc31  feat(toolbar): show Save, Copy, Undo and Redo as icons only
+50786007  docs: remove the agent brief now that it lives outside the repository
+f0a84d89  feat(canvas): let Shift extend the multiple selection
+d37bd908  fix(shapes): apply the colour to the shape being drawn and speed up repaints
+8e1a8f3c  feat(canvas): resize a multiple selection as one group
+267b16be  fix(canvas): let Shift+click select with a drawing tool
+a7caba3c  perf(canvas): notify the UI once per drag instead of on every mouse move
+0fd736b5  perf(canvas): draw items directly at 100% zoom
+eebbaf78  style(toolbar): match the properties bar icon size to the main toolbar
+d862abca  feat(text): pick the text fill mode from a drop-down
+f27e772c  style(text): tighten the rows of the fill mode menu
+5ea33f08  style(arrange): use the same tight rows as the Text fill mode menu
+e4f8bd8b  feat(properties): fill mode drop-down for the shapes and the numbers
+90cd2305  docs(handoff): the fill mode drop-down now covers the shapes and numbers
 ```
 
 Los commits posteriores a `45f7dc9f` (el handoff original) no están descritos en
@@ -786,10 +840,23 @@ recoge.
   vez de repetirla. No lanzar la precarga desde `set_tool`: competía con el tecleo
   por el GIL y lo hacía más lento (287 ms/carácter medidos).
 
+- **Un `QMenu` con hoja de estilo no dibuja su columna de check**: ni
+  `QMenu::indicator { image: ... }` ni `subcontrol-position` lo arreglan (probado).
+  Para marcar la opción activa hay que dibujar la insignia sobre el icono
+  (`_fill_mode_action_icon()`).
+- **`changed` no se emite por cada movimiento del ratón**: `_mark_dirty(notify=False)`
+  durante el arrastre y `_notify_drag_finished()` al soltar. Emitirlo en cada paso
+  dispara `_update_actions()` + `_sync_item_controls()` y cuesta ~300 ms por paso.
+- **La caja de la selección múltiple usa la geometría real**, no `bounds()`, que
+  añade el margen del trazo; con `bounds()` el lado opuesto se desplaza al escalar.
+
 ## 10. Mapa de archivos nuevos
 
 ```text
 AGENT_HANDOFF.md                 este documento (excluido del sdist en MANIFEST.in)
+tests_py/test_shape_color.py     color de figuras y paleta (nuevo)
+tests_py/test_group_resize.py    caja y redimensionado del grupo (nuevo)
+tests_py/test_fill_mode_menu.py  desplegable de modo de relleno (nuevo)
 ksnip_py/linguistics.py          puente al toolkit (nuevo)
 ksnip_py/spellcheck.py           backend doble (modificado)
 ksnip_py/menu_style.py           gate de atajos, iconos y repliegue (modificado)
