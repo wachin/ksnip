@@ -590,6 +590,32 @@ Detalles que conviene recordar:
   fails if one is missing. The tag was moved to the fix commit and re-pushed
   (`git push --force origin v0.3.0`) because no release had been published yet.
 
+## 2.19 Windows build ships the linguistic toolkit — 2026-12-01
+
+- The 0.3.0 Windows portable ZIP and installer lacked `pyqt6-linguistic-tools`
+  because the app only looked for the submodule under `libs/`, which a packaged
+  build does not contain. `Options > Dictionary Download Manager…` stayed disabled.
+- `ksnip_py/linguistics.py` now tries `import pyqt6_linguistic_tools` first and only
+  falls back to `libs/pyqt6-linguistic-tools` (plus its bootstrap) in a checkout, so
+  the same code works installed or vendored.
+- `packaging/scripts/build-windows-portable.ps1` installs the submodule with
+  `python -m pip install --no-deps --force-reinstall` and passes
+  `--include-package=pyqt6_linguistic_tools`, `--include-package=spylls`,
+  `--include-package=pythes` and `--include-package-data=pyqt6_linguistic_tools`
+  (the last one ships `data/dictionaries.json`, the icons and the `.qm` files: the
+  toolkit reads them through `importlib.resources`). The job also checks out the
+  submodules recursively.
+- `--smoke-test` prints `linguistic toolkit available (ok); dictionary manager
+  enabled: True`, and the build **fails** when that line is missing, so a release
+  cannot ship without the manager again.
+- Published `v0.3.1` (tag `5d4eef47`). Verified by downloading the published
+  portable ZIP and running `ksnip-pyqt6.exe --smoke-test`: the toolkit imports and
+  the action is enabled.
+- Local trap: this machine's `pytest-qt` fails at startup with
+  `DLL load failed while importing QtCore` (PyQt6 6.9.0 with PyQt6-Qt6 6.9.2); run
+  the suite with `PYTEST_DISABLE_PLUGIN_AUTOLOAD=1` here. CI does not install
+  `pytest-qt`, so it is unaffected.
+
 ## 2.17 Mirroring (Flip) — 2026-12-01
 
 - `AnnotationCanvas.mirror_selected_items("horizontal" | "vertical")` flips the
