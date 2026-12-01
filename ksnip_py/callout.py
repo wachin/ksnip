@@ -54,10 +54,13 @@ from PyQt6.QtGui import (
 CALLOUT_TEXT_PADDING = 10
 CALLOUT_TEXT_MIN_PADDING = 8
 CALLOUT_MAX_TEXT_WIDTH = 520
-CALLOUT_CLOUD_BUMPS = 6
-CALLOUT_CLOUD_RADIUS_RATIO = 0.3
+CALLOUT_CLOUD_BUMPS = 9
+CALLOUT_CLOUD_RADIUS_RATIO = 0.24
 CALLOUT_TAIL_INSET_RATIO = 0.12
 CALLOUT_TAIL_HALF_RATIO = 0.16
+CALLOUT_THOUGHT_RADIUS_RATIO = 0.14
+CALLOUT_THOUGHT_FRACTIONS = (0.24, 0.56, 0.87)
+CALLOUT_THOUGHT_SCALES = (1.0, 0.7, 0.46)
 
 
 class CalloutStyle(str, Enum):
@@ -101,8 +104,24 @@ class CalloutBubble:
     def tail_point(self) -> QPoint:
         return QPoint(self.tail)
 
-    def inner_rect(self, pen_width: int = 2) -> QRect:
+    def text_margins(self, pen_width: int = 2) -> tuple[int, int]:
+        """Padding that keeps the text inside this particular shape."""
+
         pad_x, pad_y = text_margins(pen_width)
+        bubble = self.bubble_rect()
+        if self.style is CalloutStyle.CLOUD:
+            return (
+                max(pad_x, round(bubble.width() * 0.16)),
+                max(pad_y, round(bubble.height() * 0.18)),
+            )
+        if self.style is CalloutStyle.ROUND:
+            radius = min(18.0, bubble.width() / 3.5, bubble.height() / 3.5)
+            extra = round(radius * 0.55) + 4
+            return max(pad_x, extra), max(pad_y, extra)
+        return pad_x, pad_y
+
+    def inner_rect(self, pen_width: int = 2) -> QRect:
+        pad_x, pad_y = self.text_margins(pen_width)
         return self.bubble_rect().adjusted(pad_x, pad_y, -pad_x, -pad_y)
 
     def move_to(self, top_left: QPoint) -> None:
@@ -139,18 +158,20 @@ class CalloutBubble:
             core = QPainterPath()
             core.addEllipse(
                 QRectF(bubble).adjusted(
-                    radius * 0.2, radius * 0.2, -radius * 0.2, -radius * 0.2
+                    radius * 0.35, radius * 0.35, -radius * 0.35, -radius * 0.35
                 )
             )
             path = path.united(core)
             for index in range(CALLOUT_CLOUD_BUMPS):
                 angle = 2 * pi * index / CALLOUT_CLOUD_BUMPS
+                # Slight variation so the outline looks like a cloud, not a flower.
+                bump = radius * (1.0 + 0.14 * sin(index * 2.1))
                 center = QPointF(
                     center_x + ring_x * cos(angle),
                     center_y + ring_y * sin(angle),
                 )
                 circle = QPainterPath()
-                circle.addEllipse(center, radius, radius)
+                circle.addEllipse(center, bump, bump)
                 path = path.united(circle)
             return path
         if self.style is CalloutStyle.ROUND:
@@ -159,6 +180,29 @@ class CalloutBubble:
             return path
         path.addRect(QRectF(bubble))
         return path
+
+    def tail_circles(self) -> list[tuple[QPoint, int]]:
+        """Thought bubbles that trail the cloud towards its tail tip."""
+
+        if self.style is not CalloutStyle.CLOUD:
+            return []
+        bubble = self.bubble_rect()
+        tail = self.tail_point()
+        edge = self.edge_point(tail)
+        dx = tail.x() - edge.x()
+        dy = tail.y() - edge.y()
+        length = max(1.0, hypot(dx, dy))
+        base_radius = min(bubble.width(), bubble.height()) * CALLOUT_THOUGHT_RADIUS_RATIO
+        circles = []
+        for fraction, scale in zip(CALLOUT_THOUGHT_FRACTIONS, CALLOUT_THOUGHT_SCALES):
+            radius = max(2, round(min(base_radius * scale, length * 0.22)))
+            circles.append(
+                (
+                    QPoint(round(edge.x() + dx * fraction), round(edge.y() + dy * fraction)),
+                    radius,
+                )
+            )
+        return circles
 
     def tail_polygon(self) -> QPolygon:
         bubble = self.bubble_rect()
@@ -199,7 +243,7 @@ class CalloutBubble:
         metrics = QFontMetrics(font)
         content = text or " "
         base = QRect(minimum) if minimum is not None else self.bubble_rect()
-        pad_x, pad_y = text_margins(pen_width)
+        pad_x, pad_y = self.text_margins(pen_width)
         longest = max(
             (metrics.horizontalAdvance(line) for line in content.splitlines()),
             default=0,
@@ -240,9 +284,13 @@ class CalloutBubble:
 
     # ── hit testing ───────────────────────────────────────────────────
     def hit_test(self, point: QPoint) -> bool:
-        if self.bubble_rect().contains(point):
+        if self.style is CalloutStyle.CLOUD:
+            for center, radius in self.tail_circles():
+                if hypot(point.x() - center.x(), point.y() - center.y()) <= radius + 2:
+                    return True
+        elif self.tail_polygon().containsPoint(point, Qt.FillRule.WindingFill):
             return True
-        return self.tail_polygon().containsPoint(point, Qt.FillRule.WindingFill)
+        return self.bubble_path().contains(QPointF(point))
 
     # ── painting ──────────────────────────────────────────────────────
     def paint(
@@ -276,7 +324,11 @@ class CalloutBubble:
                         Qt.PenJoinStyle.RoundJoin,
                     )
                 )
-            painter.drawPolygon(self.tail_polygon())
+            if self.style is CalloutStyle.CLOUD:
+                for center, radius in self.tail_circles():
+                    painter.drawEllipse(center, radius, radius)
+            else:
+                painter.drawPolygon(self.tail_polygon())
             painter.drawPath(self.bubble_path())
             if text:
                 painter.setFont(font)

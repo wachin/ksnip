@@ -192,18 +192,34 @@ def export_svg(path: str, canvas) -> None:
                     }
                 )
                 ET.SubElement(parent, f"{{{SVG_NS}}}rect", shape_attrs)
-            polygon = callout.callout_tail_polygon()
-            ET.SubElement(
-                parent,
-                f"{{{SVG_NS}}}polygon",
-                {
-                    **common,
-                    "stroke": stroke if has_border else "none",
-                    "stroke-width": str(width),
-                    "fill": stroke if has_fill else "none",
-                    "points": " ".join(f"{point.x()},{point.y()}" for point in polygon),
-                },
-            )
+            if style == "cloud":
+                for center, radius in callout.callout_bubble().tail_circles():
+                    ET.SubElement(
+                        parent,
+                        f"{{{SVG_NS}}}circle",
+                        {
+                            **common,
+                            "stroke": stroke if has_border else "none",
+                            "stroke-width": str(width),
+                            "fill": stroke if has_fill else "none",
+                            "cx": str(center.x()),
+                            "cy": str(center.y()),
+                            "r": str(radius),
+                        },
+                    )
+            else:
+                polygon = callout.callout_tail_polygon()
+                ET.SubElement(
+                    parent,
+                    f"{{{SVG_NS}}}polygon",
+                    {
+                        **common,
+                        "stroke": stroke if has_border else "none",
+                        "stroke-width": str(width),
+                        "fill": stroke if has_fill else "none",
+                        "points": " ".join(f"{point.x()},{point.y()}" for point in polygon),
+                    },
+                )
             text_attrs = {
                 **common,
                 "x": str(bubble.x() + bubble.width() / 2),

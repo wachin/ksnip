@@ -126,6 +126,43 @@ class CalloutModuleTest(unittest.TestCase):
         self.assertTrue(self.bubble.hit_test(centroid))
         self.assertFalse(self.bubble.hit_test(QPoint(320, 20)))
 
+        self.bubble.style = CalloutStyle.CLOUD
+        circle, _radius = self.bubble.tail_circles()[0]
+        self.assertTrue(self.bubble.hit_test(circle))
+
+    def test_the_cloud_tail_is_a_row_of_thought_bubbles(self):
+        self.bubble.style = CalloutStyle.CLOUD
+        self.bubble.tail = QPoint(60, 250)
+
+        circles = self.bubble.tail_circles()
+
+        self.assertEqual(len(circles), 3)
+        radii = [radius for _center, radius in circles]
+        self.assertEqual(radii, sorted(radii, reverse=True))
+        self.assertEqual(self.bubble.tail_point(), QPoint(60, 250))
+        # The last bubble sits near the tip, the first one near the cloud.
+        self.assertLess(circles[0][1], 40)
+
+    def test_each_shape_has_its_own_text_area(self):
+        self.bubble.style = CalloutStyle.RECTANGULAR
+        rect_margins = self.bubble.text_margins(2)
+        self.bubble.style = CalloutStyle.ROUND
+        round_margins = self.bubble.text_margins(2)
+        self.bubble.style = CalloutStyle.CLOUD
+        cloud_margins = self.bubble.text_margins(2)
+
+        self.assertLess(rect_margins[0], round_margins[0])
+        self.assertLess(round_margins[0], cloud_margins[0])
+        self.assertLess(rect_margins[1], cloud_margins[1])
+
+    def test_the_cloud_grows_when_the_text_needs_more_height(self):
+        self.bubble.style = CalloutStyle.CLOUD
+        original = QRect(self.bubble.rect)
+
+        grown = self.bubble.fit_text(self.font, "palabra " * 60, minimum=original)
+
+        self.assertGreater(grown.height(), original.height())
+
     def test_the_one_call_helper_paints(self):
         image = QImage(320, 300, QImage.Format.Format_ARGB32)
         image.fill(QColor("#9db3c7"))

@@ -2114,11 +2114,15 @@ class AnnotationCanvas(QLabel):
                     callout_style(self._callout_style),
                 )
                 painter.setBrush(Qt.BrushStyle.NoBrush)
-                preview_tail = preview_bubble.tail_polygon()
-                # Only the two sides of the tail: its base sits inside the bubble.
-                painter.drawPolyline(
-                    QPolygon([preview_tail[0], preview_tail[2], preview_tail[1]])
-                )
+                if preview_bubble.style is CalloutStyle.CLOUD:
+                    for center, radius in preview_bubble.tail_circles():
+                        painter.drawEllipse(center, radius, radius)
+                else:
+                    preview_tail = preview_bubble.tail_polygon()
+                    # Only the two sides: the base sits inside the bubble.
+                    painter.drawPolyline(
+                        QPolygon([preview_tail[0], preview_tail[2], preview_tail[1]])
+                    )
                 painter.drawPath(preview_bubble.bubble_path())
             elif self._tool in (Tool.RECT, Tool.CROP, Tool.CUT, Tool.BLUR, Tool.PIXELATE, Tool.TEXT, Tool.TEXT_POINTER, Tool.MARKER_RECT):
                 painter.drawRect(rect)
@@ -2446,9 +2450,7 @@ class AnnotationCanvas(QLabel):
                 ):
                     return index
             elif item.kind == Tool.CALLOUT:
-                if item.callout_bubble_rect().contains(p):
-                    return index
-                if item.callout_tail_polygon().containsPoint(p, Qt.FillRule.WindingFill):
+                if item.callout_bubble().hit_test(p):
                     return index
             elif item.bounds().contains(p):
                 return index
@@ -3738,7 +3740,7 @@ class AnnotationCanvas(QLabel):
     def _callout_editor_rect(self, item: OverlayItem) -> QRect:
         display = self._item_display_rect(item)
         scale = self._zoom_percent / 100.0
-        pad_x, pad_y = text_margins(item.pen_width)
+        pad_x, pad_y = item.callout_bubble().text_margins(item.pen_width)
         pad_x = max(4, int(pad_x * scale))
         pad_y = max(4, int(pad_y * scale))
         inner = display.adjusted(pad_x, pad_y, -pad_x, -pad_y)

@@ -153,7 +153,7 @@ class CalloutCanvasTest(unittest.TestCase):
         self.assertEqual(MainWindow._default_color_for_tool(Tool.CALLOUT).name(), "#000000")
 
     def test_the_tail_base_sits_inside_the_bubble(self):
-        item = self._callout("cloud")
+        item = self._callout("rectangular")
 
         polygon = item.callout_tail_polygon()
 

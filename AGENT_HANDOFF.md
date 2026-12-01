@@ -589,6 +589,20 @@ variante activa y el menú ofrece las tres formas.
   suelto. Solo depende de PyQt6: no importa nada de ksnip, así que se puede copiar a
   otro proyecto. El canvas solo envuelve: `OverlayItem.callout_bubble()` construye
   el objeto y `_draw_callout()` delega en `paint()`.
+- **La nube es un globo de pensamiento**: `CalloutBubble.bubble_path()` une 9
+  círculos de radio variado alrededor del rectángulo (bordes redondeados de verdad)
+  y `tail_circles()` devuelve las tres burbujitas que van del borde al tip, cada vez
+  más pequeñas (radios 1.0 / 0.7 / 0.46 del máximo, acotados a la longitud de la
+  cola). `paint()` dibuja las burbujitas antes de la nube para que se fundan con el
+  borde; la vista previa y el export SVG las dibujan también (círculos, no polígono).
+- **Área de texto por forma**: `CalloutBubble.text_margins()` añade margen extra en
+  la nube (16 % del ancho, 18 % del alto) y en el redondeado (según el radio), y
+  `inner_rect()`, `required_size()` y `fit_text()` usan esa misma área: el texto se
+  queda dentro de la forma, se envuelve con el ancho real disponible y el bocadillo
+  crece en alto cuando no entra. El editor en línea usa los mismos márgenes
+  (`_callout_editor_rect()`).
+- **El icono `calloutCloud.svg`** se redibujó con la nube de bultos y las tres
+  burbujitas, para que la barra muestre la misma forma que se dibuja.
 - **Vista previa al arrastrar**: `_refresh()` dibuja la silueta del callout
   (contorno del bocadillo según el estilo + los dos lados de la cola, sin la base)
   con el mismo bolígrafo que el resto de herramientas. Hay que incluir

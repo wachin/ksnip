@@ -76,6 +76,13 @@
   tail tip to point it anywhere; the three variants are picked from the button
   drop-down and are also applied to the selected callout. Each callout keeps its
   own shape, stroke and fill, and is saved in `.ksnip` projects and SVG exports.
+* Changed: The cloud callout now looks like a comic thought bubble: rounded bumps
+  around the cloud and a trail of three shrinking circles instead of the triangular
+  tail. The toolbar icon was redrawn to match.
+* Changed: The text area follows the shape: the cloud and the round callout inset
+  the text so it stays inside the bumps and the rounded corners, and the fitting and
+  the growth use that same area, so the space is used as much as the shape allows
+  and the bubble still grows in height when the text does not fit.
 * Added: The Callout tool shows its silhouette (bubble outline plus the two sides
   of the tail) while dragging, so the shape and where the tail will point are
   visible before releasing, like the Rectangle tool.
