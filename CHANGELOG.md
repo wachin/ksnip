@@ -71,6 +71,8 @@
   and read as damaged colours; they use a fine checkerboard now, and the custom
   colour button shows a colour swatch instead of an ellipsis that some fonts
   rendered as an empty box.
+* Changed: The Text fill mode menu uses tighter rows (40 px instead of 48 px);
+  the 32 px icons and the font stay the same.
 * Added: The Text tool's fill mode is a drop-down like Arrange: Border and Fill,
   Border and No Fill, No Border and No Fill, with their `fillType_*` icons. The
   button shows the active mode, the menu marks it with a check, and choosing a mode

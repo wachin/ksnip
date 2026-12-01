@@ -46,8 +46,10 @@ class TextFillModeMenuTest(unittest.TestCase):
         )
         self.assertTrue(all(action.isCheckable() for action in menu.actions()))
         self.assertTrue(all(not action.icon().isNull() for action in menu.actions()))
-        # Large icons, like the Arrange drop-down.
+        # Large icons, like the Arrange drop-down, but tighter rows.
         self.assertIn("QMenu::icon", menu.styleSheet())
+        self.assertIn("padding: 4px 26px 4px", menu.styleSheet())
+        self.assertIn("height: 32px", menu.styleSheet())
 
     def test_the_check_follows_the_active_mode(self):
         menu = self.window.fill_mode_button.menu()

@@ -1481,7 +1481,9 @@ class MainWindow(QMainWindow):
         self.fill_mode_button.setFixedSize(self._PROPERTY_CONTROL_HEIGHT, self._PROPERTY_CONTROL_HEIGHT)
         self.fill_mode_button.clicked.connect(self._cycle_fill_mode)
         self.fill_mode_menu = QMenu(self.fill_mode_button)
-        apply_large_icon_menu_style(self.fill_mode_menu)
+        # Tighter rows than the Arrange menu: only the vertical padding drops,
+        # so the 32 px icons and the font stay as they are.
+        apply_large_icon_menu_style(self.fill_mode_menu, padding=4)
         self.fill_mode_menu_group = QActionGroup(self.fill_mode_menu)
         self.fill_mode_menu_group.setExclusive(True)
         self.fill_mode_menu_actions: dict[FillMode, QAction] = {}
