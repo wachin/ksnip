@@ -154,6 +154,27 @@ class CalloutCanvasTest(unittest.TestCase):
         self.assertEqual(editor.verticalScrollBar().value(), 0)
         self.canvas._finish_inline_text_edit(accept=False)
 
+    def test_the_context_menu_offers_editing_the_callout(self):
+        item = self._callout("rectangular")
+        item.text = "Hola"
+        self.canvas._items = [item]
+        self.canvas._select_single_item(0)
+        self.canvas._refresh()
+
+        menu = self.canvas._build_item_context_menu(item)
+        labels = [action.text() for action in menu.actions() if not action.isSeparator()]
+        self.assertIn("Edit text", labels)
+        self.assertIn("Order", labels)
+
+        edit_action = next(action for action in menu.actions() if action.text() == "Edit text")
+        edit_action.trigger()
+        QApplication.processEvents()
+        QApplication.processEvents()
+
+        self.assertIsNotNone(self.canvas._inline_text_editor)
+        self.assertEqual(self.canvas._inline_text_editor.toPlainText(), "Hola")
+        self.canvas._finish_inline_text_edit(accept=False)
+
     def test_the_editor_lets_the_bubble_show_through(self):
         item = self._callout("round")
         self.canvas._items = [item]

@@ -76,6 +76,9 @@
   tail tip to point it anywhere; the three variants are picked from the button
   drop-down and are also applied to the selected callout. Each callout keeps its
   own shape, stroke and fill, and is saved in `.ksnip` projects and SVG exports.
+* Added: The right-click menu of a callout offers "Edit text" ("Editar texto")
+  again, opening the editor with its current text. It also appears for the text
+  pointer and text arrow, which are edited in the text dialog.
 * Fixed: A small callout could jump to 240 px wide while typing (the width cap had
   a hard floor), which left the cloud flat and deformed. The growth is now capped at
   1.6x the width the user drew, the cloud keeps a minimum height of half its width so

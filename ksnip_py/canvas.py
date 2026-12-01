@@ -2849,10 +2849,18 @@ class AnnotationCanvas(QLabel):
             return
         self._select_single_item(clicked_index)
         item = self._primary_selected_item()
+        menu = self._build_item_context_menu(item)
+        menu.exec(event.globalPos())
+
+    def _build_item_context_menu(self, item: OverlayItem | None) -> QMenu:
         menu = QMenu(self)
-        if item is not None and item.kind == Tool.TEXT:
+        if item is not None and self._is_text_like(item.kind):
+            # Text and callouts are edited in place; the menu must be closed
+            # first, so the editor is opened on the next event-loop turn.
             edit_action = QAction(self.tr("Edit text"), menu)
-            edit_action.triggered.connect(lambda: self.edit_selected_text(self))
+            edit_action.triggered.connect(
+                lambda: QTimer.singleShot(0, lambda: self.edit_selected_text(self))
+            )
             menu.addAction(edit_action)
             menu.addSeparator()
         if item is not None:
@@ -2880,7 +2888,7 @@ class AnnotationCanvas(QLabel):
             reverse_action.setEnabled(self.can_reverse_selected_items())
             reverse_action.triggered.connect(self.reverse_selected_items)
             order_menu.addAction(reverse_action)
-        menu.exec(event.globalPos())
+        return menu
 
     def apply_font_family_to_selected_text(self, family: str) -> bool:
         item = self._primary_selected_item()

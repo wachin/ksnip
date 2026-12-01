@@ -612,6 +612,11 @@ variante activa y el menú ofrece las tres formas.
   antes de `accepted`; `_finish_callout_edit_and_select()` cierra la edición y, si el
   elemento era un callout, emite `select_tool_requested` para poder moverlo.
   `Shift+Esc` sigue cancelando.
+- **Menú contextual con "Editar texto"**: `contextMenuEvent()` selecciona el
+  elemento y delega en `_build_item_context_menu(item)` (separable para las
+  pruebas). El "Editar texto" aparece para **cualquier elemento de texto**, incluido
+  el callout, y la edición se lanza con `QTimer.singleShot(0, ...)` para que el menú
+  se cierre antes de abrir el editor (si no, el editor nace sin foco).
 - **El punto de soltada es la punta de la cola**:
   `_callout_geometry_from_drag(start, end)` reparte el arrastre entre bocadillo y
   cola. El último tramo (26 % de la diagonal, acotado a 28–130 px y como máximo la
