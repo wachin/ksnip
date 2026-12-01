@@ -76,6 +76,11 @@
   tail tip to point it anywhere; the three variants are picked from the button
   drop-down and are also applied to the selected callout. Each callout keeps its
   own shape, stroke and fill, and is saved in `.ksnip` projects and SVG exports.
+* Fixed: While typing in a growing callout the first lines could disappear: the
+  editor had a few pixels of vertical overflow and Qt scrolled it. The editor now
+  keeps the top visible whenever the text fits, with a bit more vertical room.
+* Added: Escape finishes the callout text and switches to the Select tool, so the
+  bubble can be moved right away (Shift+Escape still cancels the edit).
 * Added: When dragging to create a callout, the release point is the tail tip: the
   last stretch of the drag (about a quarter of it, clamped) becomes the tail, so
   releasing over the character's mouth leaves the tail pointing exactly there. The

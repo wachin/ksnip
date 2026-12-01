@@ -56,6 +56,7 @@ class InlineTextEditor(SpellCheckTextEdit):
     canceled = pyqtSignal()
     undo_requested = pyqtSignal()
     redo_requested = pyqtSignal()
+    escaped = pyqtSignal()
 
     def __init__(self, parent=None) -> None:
         super().__init__(parent)
@@ -77,6 +78,9 @@ class InlineTextEditor(SpellCheckTextEdit):
             if event.modifiers() & Qt.KeyboardModifier.ShiftModifier:
                 self._emit_canceled()
             else:
+                # Let the canvas know this was Escape (it returns to Select for
+                # callouts), then accept the text as usual.
+                self.escaped.emit()
                 self._emit_accepted()
             return
         super().keyPressEvent(event)
@@ -3737,6 +3741,21 @@ class AnnotationCanvas(QLabel):
         item.start = fitted.topLeft()
         item.end = fitted.bottomRight()
 
+    def _keep_editor_at_the_top(self) -> None:
+        """Avoid the few pixels of scroll that hid the first line while typing."""
+
+        editor = self._inline_text_editor
+        if editor is None:
+            return
+        bar = editor.verticalScrollBar()
+        if bar is None:
+            return
+        line_height = max(12, editor.fontMetrics().lineSpacing())
+        if bar.maximum() > line_height:
+            editor.ensureCursorVisible()
+        else:
+            bar.setValue(0)
+
     def _callout_editor_rect(self, item: OverlayItem) -> QRect:
         display = self._item_display_rect(item)
         scale = self._zoom_percent / 100.0
@@ -3752,7 +3771,7 @@ class AnnotationCanvas(QLabel):
         )
         height = min(
             inner.height(),
-            max(metrics.lineSpacing() + 6, wrapped.height() + 8),
+            max(metrics.lineSpacing() + 10, wrapped.height() + 14),
         )
         return QRect(
             inner.left(),
@@ -3816,6 +3835,7 @@ class AnnotationCanvas(QLabel):
         item = self._items[self._editing_text_index]
         if item.kind == Tool.CALLOUT:
             self._inline_text_editor.setGeometry(self._callout_editor_rect(item))
+            self._keep_editor_at_the_top()
             return
         rect = self._item_display_rect(item).adjusted(2, 2, -2, -2)
         self._inline_text_editor.setGeometry(rect)
@@ -3880,6 +3900,18 @@ class AnnotationCanvas(QLabel):
             f"color: {self._color_to_css(text_color)};"
         )
 
+    def _finish_callout_edit_and_select(self) -> None:
+        index = self._editing_text_index
+        is_callout = (
+            index is not None
+            and 0 <= index < len(self._items)
+            and self._items[index].kind == Tool.CALLOUT
+        )
+        finished = self._finish_inline_text_edit(accept=True)
+        if is_callout and finished:
+            # Escape leaves the callout ready to be dragged with Select.
+            self.select_tool_requested.emit()
+
     def _sync_callout_editor_style(self, item: OverlayItem) -> None:
         editor = self._inline_text_editor
         if editor is None:
@@ -3940,6 +3972,7 @@ class AnnotationCanvas(QLabel):
         self._sync_inline_text_editor_geometry()
         editor.accepted.connect(lambda: self._finish_inline_text_edit(accept=True))
         editor.canceled.connect(lambda: self._finish_inline_text_edit(accept=False))
+        editor.escaped.connect(self._finish_callout_edit_and_select)
         editor.undo_requested.connect(self.undo)
         editor.redo_requested.connect(self.redo)
         editor.show()

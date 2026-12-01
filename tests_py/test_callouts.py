@@ -5,8 +5,8 @@ import unittest
 
 os.environ.setdefault("QT_QPA_PLATFORM", "offscreen")
 
-from PyQt6.QtCore import QPoint, QRect, Qt
-from PyQt6.QtGui import QColor, QImage
+from PyQt6.QtCore import QEvent, QPoint, QRect, Qt
+from PyQt6.QtGui import QColor, QImage, QKeyEvent
 from PyQt6.QtTest import QTest
 from PyQt6.QtWidgets import QApplication
 
@@ -132,6 +132,19 @@ class CalloutCanvasTest(unittest.TestCase):
         )
 
         self.assertIsNotNone(self.canvas._inline_text_editor)
+        self.canvas._finish_inline_text_edit(accept=False)
+
+    def test_the_editor_keeps_the_first_line_visible_while_growing(self):
+        item = self._callout("rectangular")
+        self.canvas._items = [item]
+        self.canvas._select_single_item(0)
+        self.canvas._refresh()
+
+        self.assertTrue(self.canvas._start_inline_text_edit(0, is_new=True))
+        editor = self.canvas._inline_text_editor
+        for step in range(1, 5):
+            editor.setPlainText("palabra " * (20 * step))
+            self.assertEqual(editor.verticalScrollBar().value(), 0)
         self.canvas._finish_inline_text_edit(accept=False)
 
     def test_the_editor_lets_the_bubble_show_through(self):
@@ -343,6 +356,30 @@ class CalloutWindowTest(unittest.TestCase):
             ],
             "calloutCloud",
         )
+
+    def test_escape_returns_to_select_so_the_callout_can_be_moved(self):
+        item = OverlayItem(
+            Tool.CALLOUT, QPoint(60, 60), QPoint(240, 170), QColor("#000000"), 2
+        )
+        item.fill_color = QColor("#ffffff")
+        self.canvas._items = [item]
+        self.canvas._select_single_item(0)
+        self.canvas._refresh()
+        self.assertTrue(self.canvas._start_inline_text_edit(0, is_new=True))
+        editor = self.canvas._inline_text_editor
+        editor.setPlainText("Hola")
+
+        editor.keyPressEvent(
+            QKeyEvent(
+                QEvent.Type.KeyPress, Qt.Key.Key_Escape, Qt.KeyboardModifier.NoModifier
+            )
+        )
+        QApplication.processEvents()
+
+        self.assertIsNone(self.canvas._inline_text_editor)
+        self.assertEqual(self.canvas.tool(), Tool.SELECT)
+        self.assertEqual(len(self.canvas._items), 1)
+        self.assertEqual(self.canvas._items[0].text, "Hola")
 
     def test_the_properties_bar_offers_the_callout_controls(self):
         self.window.show()

@@ -589,6 +589,14 @@ variante activa y el menú ofrece las tres formas.
   suelto. Solo depende de PyQt6: no importa nada de ksnip, así que se puede copiar a
   otro proyecto. El canvas solo envuelve: `OverlayItem.callout_bubble()` construye
   el objeto y `_draw_callout()` delega en `paint()`.
+- **El editor no se desplaza al crecer**: `_keep_editor_at_the_top()` deja la
+  barra vertical en 0 cuando el texto cabe (el documento tenía 4–9 px de exceso y
+  Qt lo desplazaba, escondiendo la primera línea); si de verdad no cabe, hace
+  `ensureCursorVisible()`. La caja del editor lleva 14 px extra de alto.
+- **Esc sale del callout y vuelve a Selección**: `InlineTextEditor.escaped` se emite
+  antes de `accepted`; `_finish_callout_edit_and_select()` cierra la edición y, si el
+  elemento era un callout, emite `select_tool_requested` para poder moverlo.
+  `Shift+Esc` sigue cancelando.
 - **El punto de soltada es la punta de la cola**:
   `_callout_geometry_from_drag(start, end)` reparte el arrastre entre bocadillo y
   cola. El último tramo (26 % de la diagonal, acotado a 28–130 px y como máximo la
