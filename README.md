@@ -1257,10 +1257,9 @@ LibreOffice Draw's *Mirror* commands:
 | Mirror vertically | Flips the selected annotations top-to-bottom around the selection centre |
 
 Arrows and lines reverse their direction, pen strokes and pasted images flip their
-content, and a callout's tail moves to the opposite side of the bubble. The command
-is also in `Edit` and in the right-click menu of a selected item. With nothing
-selected the whole screenshot is flipped, which is the same operation as the
-**Flip** option of the Rotate dialog.
+content, and a callout's tail moves to the opposite side of the bubble. The commands
+are also in the `Edit` menu. With nothing selected the whole screenshot is flipped,
+which is the same operation as the **Flip** option of the Rotate dialog.
 
 The **Crop** button shows only its icon to leave room for these two: rest the cursor
 on it and its name appears in the tooltip.
