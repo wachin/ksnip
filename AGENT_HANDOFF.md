@@ -563,8 +563,13 @@ Detalles que conviene recordar:
   (`mirrorHorizontal` / `mirrorVertical` icons in `icons/{light,dark}`), icon-only at
   the end of the main toolbar and in the Edit menu; the crop action is icon-only too
   now (`_make_actions_icon_only`), its tooltip keeps the name.
-- The icons are drawn from scratch (two triangles and a dashed axis); do not copy the
-  LibreOffice SVGs (MPL-2.0), only the idea of the LibreOffice *Mirror* commands.
+- The icons are **the user's own monochrome design** (`mirroring_monocromo/`,
+  GPL-3.0-or-later, Copyright (C) 2026 Washington (wachin)), copied as
+  `mirrorHorizontal.svg` (`mirror.svg`) and `mirrorVertical.svg`
+  (`mirrorvert.svg`). Only the `viewBox` was re-framed
+  (`2.2 4.65 27.5 27.5` / `4.65 2.2 27.5 27.5`) so the art is centred and fills the
+  same space as the neighbouring icons; the paths are untouched. Never copy the
+  LibreOffice SVGs (MPL-2.0).
 - New strings translated in `ksnip_py_es.ts/.qm`: Voltear horizontalmente / Voltear
   verticalmente / Anotaciones seleccionadas volteadas.
 - Tests: `tests_py/test_mirror.py` (arrows, pens, callout tails, image pixels, group

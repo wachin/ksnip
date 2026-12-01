@@ -79,7 +79,7 @@
 * Added: Mirror horizontally / Mirror vertically buttons in the main toolbar (and in
   the Edit and right-click menus). They flip the selected annotations around the
   selection centre, or the whole screenshot when nothing is selected, and have their
-  own light and dark icons.
+  own light and dark icons, drawn by Washington (wachin).
 * Changed: The Crop button in the main toolbar shows only its icon now, to make room
   for the two mirror buttons; its name appears in the tooltip.
 * Added: The callout tail follows the bubble as it grows: the tip keeps its direction
