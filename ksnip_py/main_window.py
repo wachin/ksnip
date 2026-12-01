@@ -990,20 +990,40 @@ class MainWindow(QMainWindow):
 
         self._render_property_toolbar(visibility)
 
+    def _build_property_toolbar_actions(self) -> None:
+        """Add every group to the toolbar once; rendering only toggles them."""
+
+        if self._property_toolbar_actions:
+            return
+        for name, widget in self._property_order:
+            self._property_toolbar_separators[name] = self.properties_toolbar.addSeparator()
+            self._property_toolbar_actions[name] = self.properties_toolbar.addWidget(widget)
+
     def _render_property_toolbar(self, visibility: dict[str, bool]) -> None:
-        self.properties_toolbar.clear()
+        # Rebuilding the toolbar (clear + addWidget) on every tool change made the
+        # bar flicker and left ghost strips behind the menus, so the groups are
+        # added once and only their visibility changes.
+        self._build_property_toolbar_actions()
         first_visible = True
         for name, widget in self._property_order:
-            widget.setVisible(visibility.get(name, False))
-            if visibility.get(name, False):
-                if not first_visible:
-                    self.properties_toolbar.addSeparator()
-                self.properties_toolbar.addWidget(widget)
+            visible = bool(visibility.get(name, False))
+            widget.setVisible(visible)
+            action = self._property_toolbar_actions.get(name)
+            if action is not None:
+                action.setVisible(visible)
+            separator = self._property_toolbar_separators.get(name)
+            if separator is not None:
+                separator.setVisible(visible and not first_visible)
+            if visible:
                 first_visible = False
         self._property_toolbar_has_controls = not first_visible
-        self.properties_toolbar.setVisible(
-            self._property_toolbar_has_controls and not self._docks_collapsed and self._editor_visible
+        show_bar = (
+            self._property_toolbar_has_controls
+            and not self._docks_collapsed
+            and self._editor_visible
         )
+        if self.properties_toolbar.isVisible() != show_bar:
+            self.properties_toolbar.setVisible(show_bar)
 
     def _build_actions(self) -> None:
         self.tool_action_group = QActionGroup(self)
@@ -1690,6 +1710,8 @@ class MainWindow(QMainWindow):
             ("scaling", self.property_scaling_group),
             ("opacity", self.property_opacity_group),
         ]
+        self._property_toolbar_actions: dict[str, QAction] = {}
+        self._property_toolbar_separators: dict[str, QAction] = {}
         self._property_groups = {
             "handle": self.property_handle_group,
             "stroke": self.property_stroke_group,

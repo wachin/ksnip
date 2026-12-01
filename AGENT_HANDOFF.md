@@ -407,6 +407,13 @@ Selección múltiple: `Ctrl`+clic y `Shift`+clic añaden o quitan un elemento
 (`mousePressEvent`, rama de `Tool.SELECT`). `Reverse Order` exige dos o más.
 
 
+La barra de propiedades **se construye una sola vez**
+(`_build_property_toolbar_actions()`): cada grupo y su separador se añaden a la
+`QToolBar` al crearse y `_render_property_toolbar()` solo cambia su visibilidad
+(acción + `widget.setVisible()`). Antes se hacía `clear()` + `addWidget()` en cada
+cambio de herramienta, lo que hacía parpadear la barra y dejaba "sombras" de los
+menús; además así el cambio de herramienta es instantáneo.
+
 La **barra de propiedades** (la de debajo) usa `_PROPERTY_ICON_SIZE = 22` y
 `_PROPERTY_CONTROL_HEIGHT = 28`; con eso mide 38 px de alto, igual que la barra
 principal. Las etiquetas de esa barra se crean con `_property_icon_label()` (pixmap
@@ -899,6 +906,13 @@ recoge.
 - **Los callouts no agrandan el bocadillo al escribir**: `_finish_inline_text_edit()`
   solo aplica el tamaño natural a `Tool.TEXT`; si se extiende a los callouts, el
   recuadro dibujado por el usuario se deforma.
+- **No reconstruir la barra de propiedades con `clear()`** en cada cambio de
+  herramienta: produce parpadeo y restos de los menús. Añadir los grupos una vez y
+  alternar su visibilidad.
+- **El editor en línea ignora `QApplication.activePopupWidget()`**: solo debe
+  ignorarlo si el popup pertenece a su propia ventana
+  (`_active_popup_from_own_window()`); si no, un menú abierto en otra ventana deja
+  el editor sin cerrar.
 - **Un `QMenu` con hoja de estilo no dibuja su columna de check**: ni
   `QMenu::indicator { image: ... }` ni `subcontrol-position` lo arreglan (probado).
   Para marcar la opción activa hay que dibujar la insignia sobre el icono

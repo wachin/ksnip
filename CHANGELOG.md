@@ -76,6 +76,11 @@
   tail tip to point it anywhere; the three variants are picked from the button
   drop-down and are also applied to the selected callout. Each callout keeps its
   own shape, stroke and fill, and is saved in `.ksnip` projects and SVG exports.
+* Fixed: Switching tools rebuilt the properties bar with `clear()` + `addWidget()`
+  on every change, which made it flicker and left ghost strips behind the menus.
+  The groups are now added once and only their visibility changes.
+* Fixed: The inline text editor only ignores popup menus that belong to its own
+  window, so a popup left elsewhere cannot keep an editor open forever.
 * Changed: The callout text editor is transparent and centred, so the bubble
   behind it stays visible while typing instead of a solid box.
 * Added: The callout bubble grows while typing so the text always fits (width up to

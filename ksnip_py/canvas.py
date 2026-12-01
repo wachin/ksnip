@@ -81,8 +81,20 @@ class InlineTextEditor(SpellCheckTextEdit):
             return
         super().keyPressEvent(event)
 
+    def _active_popup_from_own_window(self) -> bool:
+        popup = QApplication.activePopupWidget()
+        if popup is None:
+            return False
+        window = self.window()
+        widget = popup.parentWidget()
+        while widget is not None:
+            if widget is window:
+                return True
+            widget = widget.parentWidget()
+        return False
+
     def focusOutEvent(self, event) -> None:  # noqa: N802
-        if event.reason() == Qt.FocusReason.PopupFocusReason or QApplication.activePopupWidget() is not None:
+        if event.reason() == Qt.FocusReason.PopupFocusReason or self._active_popup_from_own_window():
             super().focusOutEvent(event)
             return
         if event.reason() == Qt.FocusReason.ActiveWindowFocusReason and not self.toPlainText():
