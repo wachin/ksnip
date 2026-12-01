@@ -20,7 +20,7 @@ una vez, y luego consultar secciones sueltas.
 | Repositorio | `wachin/ksnip` (fork ksnip C++ → Python/PyQt6) |
 | Rama | `master` |
 | Último commit de código | ver `git log -1` (herramienta de texto, 2.ª iteración) |
-| Versión del paquete | `ksnip-pyqt6 0.2.2` |
+| Versión del paquete | `ksnip-pyqt6 0.3.0` |
 | Submódulo | `libs/pyqt6-linguistic-tools` en `b513634` = **v1.1.0** |
 | Otros repos tocados | `wachin/pyqt6-linguistic-tools` (créditos, About, icono, PEP 639) |
 

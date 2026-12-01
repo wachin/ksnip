@@ -128,8 +128,8 @@ def test_the_flat_checksum_verifies_with_bare_names(tmp_path: Path) -> None:
     if sha256sum is None or bash is None:
         pytest.skip("sha256sum and bash are needed for this check")
 
-    (tmp_path / "ksnip-pyqt6-0.2.2-x86_64.AppImage").write_bytes(b"appimage")
-    (tmp_path / "ksnip-pyqt6-0.2.2-Windows-x64-portable.zip").write_bytes(b"zip")
+    (tmp_path / "ksnip-pyqt6-0.3.0-x86_64.AppImage").write_bytes(b"appimage")
+    (tmp_path / "ksnip-pyqt6-0.3.0-Windows-x64-portable.zip").write_bytes(b"zip")
 
     subprocess.run(
         [bash, "-c", "sha256sum -- * | tee SHA256SUMS.txt"],
@@ -141,8 +141,8 @@ def test_the_flat_checksum_verifies_with_bare_names(tmp_path: Path) -> None:
     lines = (tmp_path / "SHA256SUMS.txt").read_text(encoding="utf-8").splitlines()
     names = [line.split(maxsplit=1)[1].lstrip("*") for line in lines]
     assert sorted(names) == [
-        "ksnip-pyqt6-0.2.2-Windows-x64-portable.zip",
-        "ksnip-pyqt6-0.2.2-x86_64.AppImage",
+        "ksnip-pyqt6-0.3.0-Windows-x64-portable.zip",
+        "ksnip-pyqt6-0.3.0-x86_64.AppImage",
     ]
     # Bare names, no "./" prefixes and the checksum file is not part of itself.
     assert all("/" not in name for name in names)

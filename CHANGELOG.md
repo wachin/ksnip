@@ -1,6 +1,6 @@
 # Change log
 
-## Unreleased
+## ksnip_py 0.3.0 - 2026-12-01
 
 ### Spell checking, dictionary manager and menu fixes
 

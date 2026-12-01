@@ -1,3 +1,15 @@
+ksnip-pyqt6 (0.3.0-1) unstable; urgency=medium
+
+  * New: Text callouts (rectangular, round and cloud) with an inline editor, a
+    tail that follows the bubble while it grows and text editing from the
+    right-click menu.
+  * New: Mirror horizontally and Mirror vertically buttons in the main toolbar,
+    with their own light and dark icons.
+  * New: The Build packages workflow publishes the release with a single flat
+    SHA256SUMS.txt for every executable.
+
+ -- wachin <wachin.id@gmail.com>  Tue, 01 Dec 2026 14:00:00 -0500
+
 ksnip-pyqt6 (0.2.2-32) unstable; urgency=medium
 
   * Remove the shortcut overlay rectangle introduced with SolidMenu. Enabled
