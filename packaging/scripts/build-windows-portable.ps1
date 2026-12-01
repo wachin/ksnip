@@ -87,7 +87,13 @@ try {
 # would nest it inside the staging folder.
 New-Item -ItemType Directory -Force -Path $Staging | Out-Null
 Copy-Item (Join-Path $builtExe.Directory.FullName "*") $Staging -Recurse -Force
-Copy-Item (Join-Path $Root "LICENSE.txt") (Join-Path $Staging "COPYING") -Force
+# The licence was renamed from LICENSE.txt to LICENSE: accept either name instead
+# of hard-coding one, so a future rename cannot break the release build.
+$License = Get-ChildItem -Path $Root -File |
+    Where-Object { $_.Name -in @("LICENSE", "LICENSE.txt", "LICENSE.md", "COPYING") } |
+    Select-Object -First 1
+if (-not $License) { throw "no licence file found in $Root" }
+Copy-Item $License.FullName (Join-Path $Staging "COPYING") -Force
 Copy-Item (Join-Path $Root "README.md") (Join-Path $Staging "README.md") -Force
 
 # Build the ZIP with Python: PowerShell 5.1 writes backslash entry names.

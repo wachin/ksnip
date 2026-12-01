@@ -122,6 +122,36 @@ def _find_tool(name: str) -> str | None:
     return None
 
 
+def test_the_packaging_scripts_do_not_reference_missing_repo_files() -> None:
+    """A renamed file must not break a release build (LICENSE.txt -> LICENSE)."""
+
+    import re
+
+    scripts = sorted((REPO_ROOT / "packaging").rglob("*.ps1")) + sorted(
+        (REPO_ROOT / "packaging").rglob("*.sh")
+    )
+    # Written by the build itself, not read from the checkout.
+    generated = {"build", "dist"}
+    missing = []
+    for script in scripts:
+        text = script.read_text(encoding="utf-8")
+        for match in re.finditer(r'Join-Path \$Root "([^"/]+)"', text):
+            name = match.group(1)
+            if name not in generated and not (REPO_ROOT / name).exists():
+                missing.append(f"{script.name}: {name}")
+        for match in re.finditer(r"\$Root/([A-Za-z0-9_.-]+)", text):
+            name = match.group(1)
+            if name not in generated and not (REPO_ROOT / name).exists():
+                missing.append(f"{script.name}: {name}")
+
+    assert not missing, missing
+
+
+def test_the_release_workflow_copies_the_licence_that_exists() -> None:
+    assert (REPO_ROOT / "LICENSE").exists()
+    assert 'Copy-Item "LICENSE"' in workflow_text()
+
+
 def test_the_flat_checksum_verifies_with_bare_names(tmp_path: Path) -> None:
     sha256sum = _find_tool("sha256sum")
     bash = _find_tool("bash")
