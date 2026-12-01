@@ -439,6 +439,9 @@ etiqueta sigue explicándose al pasar el ratón.
   `_mark_dirty(notify=False)` se usa durante el arrastre y `_notify_drag_finished()`
   emite `changed` una sola vez al soltar (rama de SELECT y de herramientas de
   dibujo). Medido: 303 ms → 2,5 ms por paso.
+- `_draw_item_preview()` no clona el elemento cuando el zoom es 100 %: con 30
+  elementos, un repintado baja de 9,0 a 5,5 ms. A otros zooms el clon sigue
+  haciendo falta (es lo que escala las coordenadas).
 
 ### 2.13 Selección múltiple y redimensionado en grupo
 

@@ -2421,6 +2421,11 @@ class AnnotationCanvas(QLabel):
 
 
     def _draw_item_preview(self, painter: QPainter, item: OverlayItem, sx: float, sy: float, selected: bool, show_handles: bool = True) -> None:
+        if sx == 1.0 and sy == 1.0:
+            # At 100% zoom there is nothing to scale: draw the item directly and
+            # save a clone per item per frame.
+            self._draw_item(painter, item, selected, show_handles=show_handles)
+            return
         scaled = item.clone()
         scaled.start = QPoint(int(item.start.x() * sx), int(item.start.y() * sy))
         scaled.end = QPoint(int(item.end.x() * sx), int(item.end.y() * sy))

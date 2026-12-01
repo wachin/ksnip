@@ -75,6 +75,9 @@
   mouse move (`changed` was emitted by `_mark_dirty()`), which cost ~300 ms per
   step. The signal is now emitted once, when the drag ends: moving and resizing
   went from 303 ms to 2.5 ms per step.
+* Changed: At 100% zoom the items are drawn directly instead of cloning every
+  item on every frame, which cuts the repaint of a busy canvas (30 items) from
+  9 ms to 5.5 ms.
 * Changed: Repainting during a drag reuses the scaled screenshot instead of
   scaling it again on every mouse move (measured 4.9 ms → 1.7 ms per frame for a
   1366×705 image).
