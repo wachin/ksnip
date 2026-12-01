@@ -2105,12 +2105,12 @@ class AnnotationCanvas(QLabel):
                 )
                 self._draw_item_preview(painter, preview_item, sx, sy, selected=False)
             elif self._tool == Tool.CALLOUT:
+                preview_rect, preview_tip = self._callout_geometry_from_drag(
+                    start_point, end_point
+                )
                 preview_bubble = CalloutBubble(
-                    rect.normalized(),
-                    QPoint(
-                        rect.center().x(),
-                        rect.bottom() + max(24, rect.height() // 3),
-                    ),
+                    preview_rect,
+                    preview_tip,
                     callout_style(self._callout_style),
                 )
                 painter.setBrush(Qt.BrushStyle.NoBrush)
@@ -3761,6 +3761,31 @@ class AnnotationCanvas(QLabel):
             height,
         )
 
+    @staticmethod
+    def _callout_geometry_from_drag(start: QPoint, end: QPoint) -> tuple[QRect, QPoint]:
+        """Split the drag into bubble + tail: the release point is the tail tip.
+
+        The last stretch of the drag becomes the tail, so the tip ends exactly
+        where the user released the mouse (the mouth of the character).
+        """
+
+        drag = QRect(QPoint(start), QPoint(end)).normalized()
+        dx = end.x() - start.x()
+        dy = end.y() - start.y()
+        length = hypot(dx, dy)
+        if length < 8:
+            return drag, QPoint(drag.center().x(), drag.bottom() + max(24, drag.height() // 3))
+        tail = min(max(28.0, length * 0.26), 130.0)
+        tail = min(tail, length * 0.5)
+        unit_x, unit_y = dx / length, dy / length
+        bubble_end = QPoint(round(end.x() - unit_x * tail), round(end.y() - unit_y * tail))
+        bubble = QRect(QPoint(start), bubble_end).normalized()
+        if bubble.width() < 40 or bubble.height() < 30:
+            # Too small to take a tail out of it: keep the whole drag and point
+            # the tail down from the centre, as before.
+            return drag, QPoint(drag.center().x(), drag.bottom() + max(24, drag.height() // 3))
+        return bubble, QPoint(end)
+
     def _resize_number_badge_to_font(self, item: OverlayItem) -> None:
         if item.kind != Tool.NUMBER:
             return
@@ -4169,8 +4194,12 @@ class AnnotationCanvas(QLabel):
                 item.callout_style = self._callout_style
                 # Comic style: white bubble, black outline and black text.
                 item.fill_color = QColor("#ffffff")
-                bubble = item.callout_bubble_rect()
-                item.tail = QPoint(bubble.center().x(), bubble.bottom() + max(24, bubble.height() // 3))
+                bubble_rect, tail_point = self._callout_geometry_from_drag(
+                    QPoint(start), QPoint(end)
+                )
+                item.start = bubble_rect.topLeft()
+                item.end = bubble_rect.bottomRight()
+                item.tail = tail_point
             return item
         if tool == Tool.TEXT:
             top_left = rect.topLeft()

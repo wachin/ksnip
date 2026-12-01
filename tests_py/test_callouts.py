@@ -45,20 +45,54 @@ class CalloutCanvasTest(unittest.TestCase):
     def test_dragging_shows_the_callout_silhouette(self):
         self.canvas.set_tool(Tool.CALLOUT)
         self.canvas.set_callout_style("rectangular")
+        start, end = QPoint(60, 60), QPoint(260, 150)
 
         QTest.mousePress(
-            self.canvas, Qt.MouseButton.LeftButton, Qt.KeyboardModifier.NoModifier, QPoint(60, 60)
+            self.canvas, Qt.MouseButton.LeftButton, Qt.KeyboardModifier.NoModifier, start
         )
-        QTest.mouseMove(self.canvas, QPoint(260, 150))
+        QTest.mouseMove(self.canvas, end)
 
         shown = self.canvas.pixmap().toImage()
-        # The preview draws the bubble outline and the sides of the tail.
-        self.assertNotEqual(shown.pixelColor(160, 60).name(), "#e9e9e9")
-        self.assertNotEqual(shown.pixelColor(160, 175).name(), "#e9e9e9")
+        bubble_rect, tip = self.canvas._callout_geometry_from_drag(start, end)
+        # The bubble outline is painted.
+        self.assertNotEqual(
+            shown.pixelColor(bubble_rect.center().x(), bubble_rect.top()).name(), "#e9e9e9"
+        )
+        # So are the sides of the tail (its centroid lies inside the triangle).
+        preview = OverlayItem(
+            Tool.CALLOUT, bubble_rect.topLeft(), bubble_rect.bottomRight(), QColor("#000000"), 2
+        )
+        preview.tail = tip
+        polygon = preview.callout_tail_polygon()
+        side_middle = QPoint(
+            (polygon[0].x() + polygon[2].x()) // 2,
+            (polygon[0].y() + polygon[2].y()) // 2,
+        )
+        self.assertNotEqual(shown.pixelColor(side_middle).name(), "#e9e9e9")
         QTest.mouseRelease(
-            self.canvas, Qt.MouseButton.LeftButton, Qt.KeyboardModifier.NoModifier, QPoint(260, 150)
+            self.canvas, Qt.MouseButton.LeftButton, Qt.KeyboardModifier.NoModifier, end
         )
         self.assertEqual(len(self.canvas._items), 1)
+
+    def test_the_release_point_becomes_the_tail_tip(self):
+        self.canvas.set_tool(Tool.CALLOUT)
+        self.canvas.set_callout_style("cloud")
+        start, end = QPoint(60, 60), QPoint(300, 200)
+
+        QTest.mousePress(
+            self.canvas, Qt.MouseButton.LeftButton, Qt.KeyboardModifier.NoModifier, start
+        )
+        QTest.mouseMove(self.canvas, end)
+        QTest.mouseRelease(
+            self.canvas, Qt.MouseButton.LeftButton, Qt.KeyboardModifier.NoModifier, end
+        )
+
+        item = self.canvas._items[0]
+        self.assertEqual(item.callout_tail_point(), end)
+        self.assertEqual(item.callout_bubble_rect().topLeft(), start)
+        self.assertLess(item.callout_bubble_rect().width(), end.x() - start.x())
+        self.assertIsNotNone(self.canvas._inline_text_editor, "the editor opens for the new callout")
+        self.canvas._finish_inline_text_edit(accept=False)
 
     def test_the_tail_handle_is_draggable_with_the_callout_tool(self):
         self.canvas.set_tool(Tool.CALLOUT)
@@ -184,8 +218,13 @@ class CalloutCanvasTest(unittest.TestCase):
                 image = self.canvas.pixmap().toImage()
                 # The bubble centre is painted and so is the tip of the tail.
                 self.assertNotEqual(image.pixelColor(160, 110).name(), "#e9e9e9")
-                tail = self.canvas._items[0].callout_tail_point()
-                self.assertNotEqual(image.pixelColor(tail).name(), "#e9e9e9")
+                callout = self.canvas._items[0]
+                tail_pixel = (
+                    callout.callout_bubble().tail_circles()[0][0]
+                    if callout.callout_style == "cloud"
+                    else callout.callout_tail_point()
+                )
+                self.assertNotEqual(image.pixelColor(tail_pixel).name(), "#e9e9e9")
 
     def test_the_tail_handle_moves_the_tip(self):
         item = self._callout("rectangular")

@@ -59,7 +59,7 @@ CALLOUT_CLOUD_RADIUS_RATIO = 0.24
 CALLOUT_TAIL_INSET_RATIO = 0.12
 CALLOUT_TAIL_HALF_RATIO = 0.16
 CALLOUT_THOUGHT_RADIUS_RATIO = 0.14
-CALLOUT_THOUGHT_FRACTIONS = (0.24, 0.56, 0.87)
+CALLOUT_THOUGHT_FRACTIONS = (0.18, 0.55, 0.92)
 CALLOUT_THOUGHT_SCALES = (1.0, 0.7, 0.46)
 
 
@@ -193,9 +193,11 @@ class CalloutBubble:
         dy = tail.y() - edge.y()
         length = max(1.0, hypot(dx, dy))
         base_radius = min(bubble.width(), bubble.height()) * CALLOUT_THOUGHT_RADIUS_RATIO
+        # Size the bubbles to the tail so they do not pile up when it is short.
+        max_radius = max(3.0, min(base_radius, length * 0.13))
         circles = []
         for fraction, scale in zip(CALLOUT_THOUGHT_FRACTIONS, CALLOUT_THOUGHT_SCALES):
-            radius = max(2, round(min(base_radius * scale, length * 0.22)))
+            radius = max(2, round(max_radius * scale))
             circles.append(
                 (
                     QPoint(round(edge.x() + dx * fraction), round(edge.y() + dy * fraction)),

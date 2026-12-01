@@ -589,6 +589,14 @@ variante activa y el menú ofrece las tres formas.
   suelto. Solo depende de PyQt6: no importa nada de ksnip, así que se puede copiar a
   otro proyecto. El canvas solo envuelve: `OverlayItem.callout_bubble()` construye
   el objeto y `_draw_callout()` delega en `paint()`.
+- **El punto de soltada es la punta de la cola**:
+  `_callout_geometry_from_drag(start, end)` reparte el arrastre entre bocadillo y
+  cola. El último tramo (26 % de la diagonal, acotado a 28–130 px y como máximo la
+  mitad del arrastre) es la cola; el bocadillo se ancla en la esquina de pulsación y
+  la punta queda exactamente en el punto donde se suelta el ratón. Si el arrastre es
+  muy pequeño (< 40×30 el bocadillo) se mantiene el rectángulo completo y la cola
+  cae hacia abajo desde el centro. La vista previa usa la misma función, así que lo
+  que se ve al arrastrar es lo que queda.
 - **La nube es un globo de pensamiento**: `CalloutBubble.bubble_path()` une 9
   círculos de radio variado alrededor del rectángulo (bordes redondeados de verdad)
   y `tail_circles()` devuelve las tres burbujitas que van del borde al tip, cada vez

@@ -76,6 +76,10 @@
   tail tip to point it anywhere; the three variants are picked from the button
   drop-down and are also applied to the selected callout. Each callout keeps its
   own shape, stroke and fill, and is saved in `.ksnip` projects and SVG exports.
+* Added: When dragging to create a callout, the release point is the tail tip: the
+  last stretch of the drag (about a quarter of it, clamped) becomes the tail, so
+  releasing over the character's mouth leaves the tail pointing exactly there. The
+  preview shows the same split while dragging.
 * Changed: The cloud callout now looks like a comic thought bubble: rounded bumps
   around the cloud and a trail of three shrinking circles instead of the triangular
   tail. The toolbar icon was redrawn to match.
