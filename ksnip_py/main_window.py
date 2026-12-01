@@ -542,7 +542,9 @@ class MainWindow(QMainWindow):
         button.setAutoRaise(False)
         button.setFixedSize(30, 30)
         menu = QMenu(button)
-        apply_large_icon_menu_style(menu)
+        # Same tight rows as the Text fill mode menu: only the vertical padding
+        # drops, the 32 px icons and the font stay as they are.
+        apply_large_icon_menu_style(menu, padding=4)
         menu.addAction(self.bring_to_front_action)
         menu.addAction(self.bring_forward_action)
         menu.addAction(self.send_backward_action)

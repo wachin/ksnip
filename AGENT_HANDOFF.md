@@ -499,7 +499,9 @@ la herramienta activa (antes solo con la flecha) y guarda el predeterminado.
 
 El menú usa `apply_large_icon_menu_style(menu, padding=4)`: solo baja el
 relleno vertical (filas de 48 → 40 px), los iconos siguen a 32 px y la fuente no
-cambia. Si se quiere aún más junto, bajar `padding` a 2 deja filas de 36 px.
+cambia. Si se quiere aún más junto, bajar `padding` a 2 deja filas de 36 px. El
+**menú de Arrange** usa el mismo `padding=4` en `_make_arrange_button()` para que
+los dos desplegables tengan el mismo ritmo.
 
 **Un `QMenu` con hoja de estilo no pinta su columna de check** (`QMenu::indicator`
 con `image:` no dibuja nada aunque se le dé `subcontrol-position`), así que el modo
