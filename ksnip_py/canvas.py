@@ -704,6 +704,7 @@ class AnnotationCanvas(QLabel):
         self._fill_mode = FillMode.BORDER_AND_FILL
         self._callout_style = CALLOUT_DEFAULT_STYLE
         self._editor_style_signature: tuple | None = None
+        self._editor_top_reset_pending = False
         self._bold = False
         self._italic = False
         self._underline = False
@@ -3741,6 +3742,23 @@ class AnnotationCanvas(QLabel):
         item.start = fitted.topLeft()
         item.end = fitted.bottomRight()
 
+    def _grow_callout_for_editor(self, item: OverlayItem) -> None:
+        """Grow the bubble until the editor document really fits (no scrolling)."""
+
+        editor = self._inline_text_editor
+        if editor is None:
+            return
+        for _ in range(4):
+            bar = editor.verticalScrollBar()
+            if bar is None or bar.maximum() <= 0:
+                return
+            missing = bar.maximum() + 4
+            scale = max(0.1, self._zoom_percent / 100.0)
+            extra = max(1, round(missing / scale))
+            rect = item.callout_bubble_rect()
+            item.end = QPoint(rect.right(), rect.bottom() + extra)
+            self._sync_inline_text_editor_geometry()
+
     def _keep_editor_at_the_top(self) -> None:
         """Avoid the few pixels of scroll that hid the first line while typing."""
 
@@ -3753,7 +3771,23 @@ class AnnotationCanvas(QLabel):
         line_height = max(12, editor.fontMetrics().lineSpacing())
         if bar.maximum() > line_height:
             editor.ensureCursorVisible()
-        else:
+            return
+        bar.setValue(0)
+        # Qt scrolls to the caret on a later layout pass (a pixel or two); reset
+        # it once the event loop is idle so the first line never moves away.
+        if not self._editor_top_reset_pending:
+            self._editor_top_reset_pending = True
+            QTimer.singleShot(0, self._reset_editor_scroll_later)
+
+    def _reset_editor_scroll_later(self) -> None:
+        self._editor_top_reset_pending = False
+        editor = self._inline_text_editor
+        if editor is None:
+            return
+        bar = editor.verticalScrollBar()
+        if bar is None:
+            return
+        if bar.maximum() <= max(12, editor.fontMetrics().lineSpacing()):
             bar.setValue(0)
 
     def _callout_editor_rect(self, item: OverlayItem) -> QRect:
@@ -3765,13 +3799,13 @@ class AnnotationCanvas(QLabel):
         inner = display.adjusted(pad_x, pad_y, -pad_x, -pad_y)
         metrics = QFontMetrics(self._text_font(item))
         wrapped = metrics.boundingRect(
-            QRect(0, 0, max(20, inner.width()), 100000),
+            QRect(0, 0, max(20, inner.width() - 4), 100000),
             int(Qt.TextFlag.TextWordWrap),
             item.text or " ",
         )
         height = min(
             inner.height(),
-            max(metrics.lineSpacing() + 10, wrapped.height() + 14),
+            max(metrics.lineSpacing() + 12, wrapped.height() + 20),
         )
         return QRect(
             inner.left(),
@@ -3934,7 +3968,7 @@ class AnnotationCanvas(QLabel):
         editor.viewport().setAutoFillBackground(False)
         editor.setAutoFillBackground(False)
         editor.setStyleSheet(
-            "QPlainTextEdit { background: transparent; border: none; padding: 2px; "
+            "QPlainTextEdit { background: transparent; border: none; padding: 0px; "
             f"color: {self._color_to_css(text_color)}; "
             "selection-background-color: rgba(28, 126, 214, 0.55); "
             "selection-color: #ffffff; }"
@@ -3960,6 +3994,7 @@ class AnnotationCanvas(QLabel):
         editor.setPlainText(item.text or "")
         self._inline_text_editor = editor
         self._editor_style_signature = None
+        self._editor_top_reset_pending = False
         self._editing_text_index = index
         self._editing_text_original = item.text or ""
         self._editing_text_is_new = is_new
@@ -3991,6 +4026,7 @@ class AnnotationCanvas(QLabel):
             return False
         self._inline_text_editor = None
         self._editor_style_signature = None
+        self._editor_top_reset_pending = False
         self._editing_text_index = None
         self._editing_text_original = None
         self._editing_text_is_new = False
@@ -4050,6 +4086,8 @@ class AnnotationCanvas(QLabel):
             item.text = self._inline_text_editor.toPlainText()
             self._fit_callout_to_text(item)
             self._sync_inline_text_editor_geometry()
+            self._grow_callout_for_editor(item)
+            self._keep_editor_at_the_top()
             self._mark_dirty(notify=False)
             self._refresh()
             return

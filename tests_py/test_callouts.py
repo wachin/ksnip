@@ -145,6 +145,13 @@ class CalloutCanvasTest(unittest.TestCase):
         for step in range(1, 5):
             editor.setPlainText("palabra " * (20 * step))
             self.assertEqual(editor.verticalScrollBar().value(), 0)
+
+        # Typing for real keeps the caret at the end: Qt must not scroll the
+        # first line out of view.
+        editor.setPlainText("")
+        QTest.keyClicks(editor, "Hola como estan y esto sigue creciendo con mas palabras")
+        QApplication.processEvents()
+        self.assertEqual(editor.verticalScrollBar().value(), 0)
         self.canvas._finish_inline_text_edit(accept=False)
 
     def test_the_editor_lets_the_bubble_show_through(self):

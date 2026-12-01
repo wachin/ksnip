@@ -589,10 +589,18 @@ variante activa y el menú ofrece las tres formas.
   suelto. Solo depende de PyQt6: no importa nada de ksnip, así que se puede copiar a
   otro proyecto. El canvas solo envuelve: `OverlayItem.callout_bubble()` construye
   el objeto y `_draw_callout()` delega en `paint()`.
-- **El editor no se desplaza al crecer**: `_keep_editor_at_the_top()` deja la
-  barra vertical en 0 cuando el texto cabe (el documento tenía 4–9 px de exceso y
-  Qt lo desplazaba, escondiendo la primera línea); si de verdad no cabe, hace
-  `ensureCursorVisible()`. La caja del editor lleva 14 px extra de alto.
+- **El editor no se desplaza al crecer**: la causa real era que la caja medía el
+  texto con el ancho del bocadillo, pero el `QPlainTextEdit` tiene relleno interno:
+  al envolver una palabra más, la caja quedaba una línea corta y Qt desplazaba el
+  principio. Ahora el editor no lleva relleno (`padding: 0`), `_callout_editor_rect()`
+  mide con `inner.width() - 4`, `_grow_callout_for_editor()` agranda el bocadillo si
+  el documento sigue desbordando (según el máximo real de la barra) y
+  `_keep_editor_at_the_top()` deja la barra en 0, con un `QTimer.singleShot(0, ...)`
+  que la vuelve a poner en 0 después del reajuste de Qt (era 1 px). Si de verdad no
+  cabe, `ensureCursorVisible()`.
+- **Comprobarlo con tecleo real**: `QTest.keyClicks` (solo ASCII: falla con acentos)
+  y leer `verticalScrollBar().value()` tras cada carácter; con `setPlainText` no se
+  reproduce el desplazamiento que hace Qt al seguir al cursor.
 - **Esc sale del callout y vuelve a Selección**: `InlineTextEditor.escaped` se emite
   antes de `accepted`; `_finish_callout_edit_and_select()` cierra la edición y, si el
   elemento era un callout, emite `select_tool_requested` para poder moverlo.

@@ -76,6 +76,12 @@
   tail tip to point it anywhere; the three variants are picked from the button
   drop-down and are also applied to the selected callout. Each callout keeps its
   own shape, stroke and fill, and is saved in `.ksnip` projects and SVG exports.
+* Fixed: The first words of a callout could still vanish on certain words (for
+  example typing the "n" of "están"): the editor measured the text 4 px wider than
+  its real text area (the internal padding), so the box came out one line short and
+  Qt scrolled the beginning out of view. The measurement now uses the real width,
+  the callout editor has no inner padding, the bubble grows if the document still
+  overflows and the scroll is reset after the layout pass.
 * Fixed: While typing in a growing callout the first lines could disappear: the
   editor had a few pixels of vertical overflow and Qt scrolled it. The editor now
   keeps the top visible whenever the text fits, with a bit more vertical room.
