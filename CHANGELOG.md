@@ -76,6 +76,17 @@
   tail tip to point it anywhere; the three variants are picked from the button
   drop-down and are also applied to the selected callout. Each callout keeps its
   own shape, stroke and fill, and is saved in `.ksnip` projects and SVG exports.
+* Changed: The callout text editor is transparent and centred, so the bubble
+  behind it stays visible while typing instead of a solid box.
+* Added: The callout bubble grows while typing so the text always fits (width up to
+  520 px, then it wraps and grows in height). It never shrinks below the size the
+  user drew.
+* Added: `ksnip_py/callout.py`, a self-contained PyQt6 module with the callout
+  geometry, tail, text fitting and painting, reusable in other PyQt6 projects.
+* Added: Spanish names for the callout tool and its shapes: "Globo de texto",
+  "Globo rectangular", "Globo redondeado" and "Globo de nube".
+* Fixed: Restyling the inline editor on every repaint re-entered the spell checker
+  and could recurse; the style is now applied only when it changes.
 * Fixed: The callout tail is anchored inside the bubble, so the cloud no longer
   leaves the tail floating apart from its bumpy outline.
 * Changed: Callouts use the comic defaults: white bubble, black outline and black

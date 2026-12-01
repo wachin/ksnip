@@ -11,6 +11,13 @@ from PyQt6.QtCore import QBuffer, QByteArray, QIODevice, QPoint, QPointF, QRect,
 from PyQt6.QtGui import QAction, QColor, QContextMenuEvent, QFont, QFontMetrics, QIcon, QImage, QKeySequence, QMouseEvent, QPainter, QPainterPath, QPalette, QPen, QPixmap, QPolygon, QTransform, QWheelEvent
 from PyQt6.QtWidgets import QApplication, QButtonGroup, QCheckBox, QColorDialog, QDialog, QDialogButtonBox, QFormLayout, QGraphicsDropShadowEffect, QGraphicsScene, QGridLayout, QGroupBox, QHBoxLayout, QLabel, QMenu, QPushButton, QRadioButton, QSizePolicy, QSpinBox, QVBoxLayout
 
+from .callout import (
+    CALLOUT_MAX_TEXT_WIDTH,
+    CalloutBubble,
+    CalloutStyle,
+    callout_style,
+    text_margins,
+)
 from .spellcheck import SpellCheckTextEdit, load_spellcheck_scheme
 
 
@@ -450,7 +457,7 @@ class Tool(str, Enum):
     CUT = "cut"
 
 
-CALLOUT_STYLES = ("rectangular", "round", "cloud")
+CALLOUT_STYLES = tuple(style.value for style in CalloutStyle)
 CALLOUT_DEFAULT_STYLE = "rectangular"
 
 
@@ -546,40 +553,20 @@ class OverlayItem:
 
     @staticmethod
     def _callout_edge_point(bubble: QRect, target: QPoint) -> QPoint:
-        center = bubble.center()
-        dx = target.x() - center.x()
-        dy = target.y() - center.y()
-        if dx == 0 and dy == 0:
-            return QPoint(center)
-        half_width = max(1.0, bubble.width() / 2.0)
-        half_height = max(1.0, bubble.height() / 2.0)
-        scale = min(half_width / max(abs(dx), 0.001), half_height / max(abs(dy), 0.001))
-        return QPoint(round(center.x() + dx * scale), round(center.y() + dy * scale))
+        helper = CalloutBubble(QRect(bubble), QPoint(target), CalloutStyle.RECTANGULAR)
+        return helper.edge_point(QPoint(target))
+
+    def callout_bubble(self) -> CalloutBubble:
+        """The reusable bubble object (geometry, fitting and painting)."""
+
+        return CalloutBubble(
+            self.callout_bubble_rect(),
+            self.callout_tail_point(),
+            callout_style(self.callout_style),
+        )
 
     def callout_tail_polygon(self) -> QPolygon:
-        bubble = self.callout_bubble_rect()
-        tail = self.callout_tail_point()
-        center = bubble.center()
-        base = self._callout_edge_point(bubble, tail)
-        dx = tail.x() - center.x()
-        dy = tail.y() - center.y()
-        length = max(1.0, hypot(dx, dy))
-        half = max(6.0, min(bubble.width(), bubble.height()) * 0.16)
-        offset_x = -dy / length * half
-        offset_y = dx / length * half
-        # Pull the base inside the shape: the cloud outline dips inward between
-        # its bumps and the round corners cut the edge, which left the tail
-        # floating apart from the bubble.
-        inset = max(4.0, min(bubble.width(), bubble.height()) * 0.12)
-        base_x = base.x() - dx / length * inset
-        base_y = base.y() - dy / length * inset
-        return QPolygon(
-            [
-                QPoint(round(base_x + offset_x), round(base_y + offset_y)),
-                QPoint(round(base_x - offset_x), round(base_y - offset_y)),
-                tail,
-            ]
-        )
+        return self.callout_bubble().tail_polygon()
 
     def text_arrow_label_rect(self) -> QRect:
         lines = (self.text or "").splitlines() or [""]
@@ -700,6 +687,7 @@ class AnnotationCanvas(QLabel):
         self._opacity = 1.0
         self._fill_mode = FillMode.BORDER_AND_FILL
         self._callout_style = CALLOUT_DEFAULT_STYLE
+        self._editor_style_signature: tuple | None = None
         self._bold = False
         self._italic = False
         self._underline = False
@@ -3678,6 +3666,53 @@ class AnnotationCanvas(QLabel):
         height = max(28, metrics.lineSpacing() * len(lines) + 10)
         return width, height
 
+    def _fit_callout_to_text(self, item: OverlayItem, minimum: QRect | None = None) -> None:
+        if item.kind != Tool.CALLOUT:
+            return
+        if minimum is not None:
+            original = QRect(minimum)
+        elif self._editing_text_original_rect is not None:
+            original = QRect(self._editing_text_original_rect)
+        else:
+            original = item.callout_bubble_rect()
+        max_width = min(
+            CALLOUT_MAX_TEXT_WIDTH,
+            max(int(original.width() * 1.6), 240),
+        )
+        fitted = item.callout_bubble().fit_text(
+            self._text_font(item),
+            item.text or "",
+            max_width=max_width,
+            minimum=original,
+            pen_width=item.pen_width,
+        )
+        item.start = fitted.topLeft()
+        item.end = fitted.bottomRight()
+
+    def _callout_editor_rect(self, item: OverlayItem) -> QRect:
+        display = self._item_display_rect(item)
+        scale = self._zoom_percent / 100.0
+        pad_x, pad_y = text_margins(item.pen_width)
+        pad_x = max(4, int(pad_x * scale))
+        pad_y = max(4, int(pad_y * scale))
+        inner = display.adjusted(pad_x, pad_y, -pad_x, -pad_y)
+        metrics = QFontMetrics(self._text_font(item))
+        wrapped = metrics.boundingRect(
+            QRect(0, 0, max(20, inner.width()), 100000),
+            int(Qt.TextFlag.TextWordWrap),
+            item.text or " ",
+        )
+        height = min(
+            inner.height(),
+            max(metrics.lineSpacing() + 6, wrapped.height() + 8),
+        )
+        return QRect(
+            inner.left(),
+            inner.center().y() - height // 2,
+            inner.width(),
+            height,
+        )
+
     def _resize_number_badge_to_font(self, item: OverlayItem) -> None:
         if item.kind != Tool.NUMBER:
             return
@@ -3706,6 +3741,9 @@ class AnnotationCanvas(QLabel):
         if not (0 <= self._editing_text_index < len(self._items)):
             return
         item = self._items[self._editing_text_index]
+        if item.kind == Tool.CALLOUT:
+            self._inline_text_editor.setGeometry(self._callout_editor_rect(item))
+            return
         rect = self._item_display_rect(item).adjusted(2, 2, -2, -2)
         self._inline_text_editor.setGeometry(rect)
 
@@ -3715,6 +3753,26 @@ class AnnotationCanvas(QLabel):
 
     def _sync_inline_text_editor_style(self, item: OverlayItem) -> None:
         if self._inline_text_editor is None:
+            return
+        # Re-applying the style repaints the spell-check highlighter, which emits
+        # textChanged again: only do it when something actually changed.
+        signature = (
+            item.kind,
+            item.color.name(QColor.NameFormat.HexArgb),
+            item.fill_mode.value,
+            item.fill_color.name(QColor.NameFormat.HexArgb) if item.fill_color is not None else None,
+            item.text_color.name(QColor.NameFormat.HexArgb) if item.text_color is not None else None,
+            item.bold,
+            item.italic,
+            item.underline,
+            item.font_family,
+            item.font_point_size,
+        )
+        if signature == self._editor_style_signature:
+            return
+        self._editor_style_signature = signature
+        if item.kind == Tool.CALLOUT:
+            self._sync_callout_editor_style(item)
             return
         border_color = QColor(item.color)
         border_color.setAlpha(255)
@@ -3749,6 +3807,35 @@ class AnnotationCanvas(QLabel):
             f"color: {self._color_to_css(text_color)};"
         )
 
+    def _sync_callout_editor_style(self, item: OverlayItem) -> None:
+        editor = self._inline_text_editor
+        if editor is None:
+            return
+        text_color = QColor(item.text_color or QColor("#000000"))
+        fill = QColor(item.fill_color) if item.fill_color is not None else QColor("#ffffff")
+        editor.setFont(self._text_font(item))
+        text_option = editor.document().defaultTextOption()
+        text_option.setAlignment(Qt.AlignmentFlag.AlignHCenter)
+        editor.document().setDefaultTextOption(text_option)
+        editor.set_spellcheck_color_scheme(load_spellcheck_scheme())
+        editor.set_spellcheck_reference_colors(fill, text_color)
+        palette = editor.palette()
+        # Transparent so the bubble the canvas painted behind stays visible.
+        palette.setColor(QPalette.ColorRole.Base, QColor(0, 0, 0, 0))
+        palette.setColor(QPalette.ColorRole.Text, text_color)
+        palette.setColor(QPalette.ColorRole.Highlight, QColor(item.color))
+        palette.setColor(QPalette.ColorRole.HighlightedText, QColor("#ffffff"))
+        editor.setPalette(palette)
+        editor.viewport().setAutoFillBackground(False)
+        editor.setAutoFillBackground(False)
+        editor.setStyleSheet(
+            "QPlainTextEdit { background: transparent; border: none; padding: 2px; "
+            f"color: {self._color_to_css(text_color)}; "
+            "selection-background-color: rgba(28, 126, 214, 0.55); "
+            "selection-color: #ffffff; }"
+        )
+        editor.viewport().setStyleSheet("background: transparent;")
+
     def _start_inline_text_edit(self, index: int, *, is_new: bool = False, select_all: bool = False) -> bool:
         if not (0 <= index < len(self._items)):
             return False
@@ -3758,11 +3845,16 @@ class AnnotationCanvas(QLabel):
         self._finish_inline_text_edit(accept=True)
         editor = InlineTextEditor(self)
         editor.setFrameStyle(0)
-        editor.setLineWrapMode(SpellCheckTextEdit.LineWrapMode.NoWrap)
+        editor.setLineWrapMode(
+            SpellCheckTextEdit.LineWrapMode.WidgetWidth
+            if item.kind == Tool.CALLOUT
+            else SpellCheckTextEdit.LineWrapMode.NoWrap
+        )
         editor.setVerticalScrollBarPolicy(Qt.ScrollBarPolicy.ScrollBarAlwaysOff)
         editor.setHorizontalScrollBarPolicy(Qt.ScrollBarPolicy.ScrollBarAlwaysOff)
         editor.setPlainText(item.text or "")
         self._inline_text_editor = editor
+        self._editor_style_signature = None
         self._editing_text_index = index
         self._editing_text_original = item.text or ""
         self._editing_text_is_new = is_new
@@ -3792,6 +3884,7 @@ class AnnotationCanvas(QLabel):
         if editor is None or index is None:
             return False
         self._inline_text_editor = None
+        self._editor_style_signature = None
         self._editing_text_index = None
         self._editing_text_original = None
         self._editing_text_is_new = False
@@ -3827,6 +3920,8 @@ class AnnotationCanvas(QLabel):
         if not is_new:
             self._push_undo_state()
         item.text = text
+        if item.kind == Tool.CALLOUT:
+            self._fit_callout_to_text(item, minimum=original_rect)
         if item.kind != Tool.CALLOUT:
             rect = QRect(item.start, item.end).normalized()
             width, height = self._text_natural_size(item)
@@ -3845,6 +3940,13 @@ class AnnotationCanvas(QLabel):
         if not (0 <= self._editing_text_index < len(self._items)):
             return
         item = self._items[self._editing_text_index]
+        if item.kind == Tool.CALLOUT:
+            item.text = self._inline_text_editor.toPlainText()
+            self._fit_callout_to_text(item)
+            self._sync_inline_text_editor_geometry()
+            self._mark_dirty(notify=False)
+            self._refresh()
+            return
         if item.kind != Tool.TEXT:
             return
         item.text = self._inline_text_editor.toPlainText()
@@ -4222,58 +4324,23 @@ class AnnotationCanvas(QLabel):
         length = (dx * dx + dy * dy) ** 0.5
         return QPoint(int(center.x() + dx / length * radius), int(center.y() + dy / length * radius))
 
-    @staticmethod
-    def _callout_cloud_path(bubble: QRect) -> QPainterPath:
-        """A ring of overlapping circles, unioned into a soft cloud outline."""
-
-        radius = min(bubble.width(), bubble.height()) * 0.3
-        if radius < 2:
-            path = QPainterPath()
-            path.addRect(QRectF(bubble))
-            return path
-        center_x = bubble.center().x()
-        center_y = bubble.center().y()
-        ring_x = max(0.0, bubble.width() / 2.0 - radius)
-        ring_y = max(0.0, bubble.height() / 2.0 - radius)
-        path = QPainterPath()
-        core = QPainterPath()
-        core.addEllipse(
-            QRectF(bubble).adjusted(radius * 0.2, radius * 0.2, -radius * 0.2, -radius * 0.2)
-        )
-        path = path.united(core)
-        for index in range(6):
-            angle = 2 * pi * index / 6
-            center = QPointF(
-                center_x + ring_x * cos(angle),
-                center_y + ring_y * sin(angle),
-            )
-            circle = QPainterPath()
-            circle.addEllipse(center, radius, radius)
-            path = path.united(circle)
-        return path
+    def _is_editing_item(self, item: OverlayItem) -> bool:
+        if self._inline_text_editor is None or self._editing_text_index is None:
+            return False
+        if not 0 <= self._editing_text_index < len(self._items):
+            return False
+        return self._items[self._editing_text_index] is item
 
     def _draw_callout(self, painter: QPainter, item: OverlayItem) -> None:
-        bubble = item.callout_bubble_rect()
-        style = item.callout_style if item.callout_style in CALLOUT_STYLES else CALLOUT_DEFAULT_STYLE
-        has_fill = self._has_fill(item.fill_mode)
-        has_border = self._has_border(item.fill_mode)
-        fill_color = item.fill_color if item.fill_color is not None else item.color
-        brush = QColor(fill_color) if has_fill else Qt.BrushStyle.NoBrush
-        painter.setBrush(brush)
-        painter.drawPolygon(item.callout_tail_polygon())
-        if style == "cloud":
-            painter.drawPath(self._callout_cloud_path(bubble))
-        elif style == "round":
-            radius = min(18.0, bubble.width() / 3.5, bubble.height() / 3.5)
-            painter.drawRoundedRect(bubble, radius, radius)
-        else:
-            painter.drawRect(bubble)
-        painter.setFont(self._text_font(item))
-        painter.setPen(QPen(item.text_color or QColor("#111111"), 1))
-        painter.drawText(
-            bubble.adjusted(10, 6, -10, -6),
-            Qt.AlignmentFlag.AlignLeft | Qt.AlignmentFlag.AlignTop | Qt.TextFlag.TextWordWrap,
-            item.text or "",
+        fill = QColor(item.fill_color) if item.fill_color is not None else QColor(item.color)
+        item.callout_bubble().paint(
+            painter,
+            fill=fill if self._has_fill(item.fill_mode) else None,
+            border=QColor(item.color) if self._has_border(item.fill_mode) else None,
+            pen_width=item.pen_width,
+            font=self._text_font(item),
+            text="" if self._is_editing_item(item) else (item.text or ""),
+            text_color=item.text_color or QColor("#000000"),
         )
 
     def _draw_text_pointer(self, painter: QPainter, item: OverlayItem) -> None:

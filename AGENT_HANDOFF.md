@@ -576,6 +576,28 @@ variante activa y el menú ofrece las tres formas.
 - **La cola se ancla dentro del bocadillo**: `callout_tail_polygon()` mueve la base
   `inset` px hacia el centro (12 % del lado menor). Sin eso, la nube dejaba la cola
   flotando porque su contorno se hunde entre los bultos.
+- **Módulo reutilizable `ksnip_py/callout.py`**: `CalloutStyle`, `CalloutBubble`
+  (rect + tail + estilo) con `bubble_path()`, `tail_polygon()`, `fit_text()`,
+  `required_size()`, `hit_test()` y `paint()`, más `paint_callout()` para el caso
+  suelto. Solo depende de PyQt6: no importa nada de ksnip, así que se puede copiar a
+  otro proyecto. El canvas solo envuelve: `OverlayItem.callout_bubble()` construye
+  el objeto y `_draw_callout()` delega en `paint()`.
+- **El bocadillo crece al escribir**: `_autosize_inline_text_item()` llama a
+  `_fit_callout_to_text()`, que usa `fit_text(minimum=<rect dibujado>)`: crece en
+  ancho hasta 520 px y luego en alto, y **nunca** se hace menor que lo dibujado.
+- **El editor es transparente y centrado**: `_sync_callout_editor_style()` deja el
+  `QPlainTextEdit` y su viewport con `background: transparent`, alinea el texto al
+  centro con `document().defaultTextOption()` (QPlainTextEdit no tiene
+  `setAlignment`) y `_callout_editor_rect()` centra la caja de edición en el
+  bocadillo.
+- **No reestilizar el editor en cada repintado**: hacerlo vuelve a lanzar el
+  resaltado ortográfico, que emite `textChanged` y reentra en
+  `_autosize_inline_text_item()` (bucle infinito que terminaba en `RecursionError`).
+  `_sync_inline_text_editor_style()` compara una firma del estilo y solo aplica
+  cuando cambia.
+- **Traducciones**: las cadenas nuevas están en `ksnip_py/translations/ksnip_py_es.ts`
+  y el `.qm` se regeneró con `lrelease` (Qt6). En español: "Globo de texto", "Globo
+  rectangular", "Globo redondeado", "Globo de nube".
 
 ## 3. Decisiones que no se deben revertir
 
@@ -894,6 +916,8 @@ AGENT_HANDOFF.md                 este documento (excluido del sdist en MANIFEST.
 tests_py/test_shape_color.py     color de figuras y paleta (nuevo)
 tests_py/test_group_resize.py    caja y redimensionado del grupo (nuevo)
 tests_py/test_fill_mode_menu.py  desplegable de modo de relleno (nuevo)
+tests_py/test_callout_module.py  pruebas del módulo reutilizable (nuevo)
+ksnip_py/callout.py              geometría, ajuste y pintado del bocadillo (reutilizable)
 ksnip_py/linguistics.py          puente al toolkit (nuevo)
 ksnip_py/spellcheck.py           backend doble (modificado)
 ksnip_py/menu_style.py           gate de atajos, iconos y repliegue (modificado)

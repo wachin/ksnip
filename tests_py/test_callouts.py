@@ -41,6 +41,43 @@ class CalloutCanvasTest(unittest.TestCase):
         item.callout_style = style
         return item
 
+    def test_the_editor_lets_the_bubble_show_through(self):
+        item = self._callout("round")
+        self.canvas._items = [item]
+        self.canvas._select_single_item(0)
+        self.canvas._refresh()
+
+        self.assertTrue(self.canvas._start_inline_text_edit(0, is_new=True))
+        editor = self.canvas._inline_text_editor
+        self.assertIsNotNone(editor)
+        self.assertIn("background: transparent", editor.styleSheet())
+        self.assertIn("background: transparent", editor.viewport().styleSheet())
+        self.assertEqual(
+            editor.document().defaultTextOption().alignment(),
+            Qt.AlignmentFlag.AlignHCenter,
+        )
+        self.canvas._finish_inline_text_edit(accept=False)
+
+    def test_the_bubble_grows_while_typing(self):
+        self.canvas.set_tool(Tool.CALLOUT)
+        item = self.canvas._build_drag_item(
+            Tool.CALLOUT, QPoint(60, 60), QPoint(200, 140), QRect(60, 60, 140, 80)
+        )
+        self.canvas._items = [item]
+        self.canvas._select_single_item(0)
+        self.canvas._refresh()
+        original = QRect(item.callout_bubble_rect())
+
+        self.assertTrue(self.canvas._start_inline_text_edit(0, is_new=True))
+        editor = self.canvas._inline_text_editor
+        editor.setPlainText("Un texto suficientemente largo como para que el bocadillo crezca")
+        grown = item.callout_bubble_rect()
+        self.canvas._finish_inline_text_edit(accept=True)
+
+        self.assertGreater(grown.width(), original.width())
+        self.assertEqual(item.callout_bubble_rect().topLeft(), original.topLeft())
+        self.assertEqual(self.canvas._items[0].text[:10], "Un texto s")
+
     def test_the_default_colours_look_like_a_comic_bubble(self):
         from ksnip_py.main_window import MainWindow
 
