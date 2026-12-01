@@ -364,6 +364,24 @@ class CalloutWindowTest(unittest.TestCase):
             "calloutCloud",
         )
 
+    def test_finishing_the_edit_does_not_resize_the_callout(self):
+        self.canvas.set_tool(Tool.CALLOUT)
+        item = self.canvas._build_drag_item(
+            Tool.CALLOUT, QPoint(60, 60), QPoint(200, 150), QRect(60, 60, 140, 90)
+        )
+        self.canvas._items = [item]
+        self.canvas._select_single_item(0)
+        self.canvas._refresh()
+        self.assertTrue(self.canvas._start_inline_text_edit(0, is_new=True))
+        self.canvas._inline_text_editor.setPlainText("Hola como estan y algo mas de texto")
+        QApplication.processEvents()
+        while_typing = QRect(item.callout_bubble_rect())
+
+        self.canvas._finish_inline_text_edit(accept=True)
+        QApplication.processEvents()
+
+        self.assertEqual(item.callout_bubble_rect(), while_typing)
+
     def test_escape_returns_to_select_so_the_callout_can_be_moved(self):
         item = OverlayItem(
             Tool.CALLOUT, QPoint(60, 60), QPoint(240, 170), QColor("#000000"), 2

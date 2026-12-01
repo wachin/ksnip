@@ -155,6 +155,21 @@ class CalloutModuleTest(unittest.TestCase):
         self.assertLess(round_margins[0], cloud_margins[0])
         self.assertLess(rect_margins[1], cloud_margins[1])
 
+    def test_a_small_cloud_keeps_its_proportions(self):
+        self.bubble.style = CalloutStyle.CLOUD
+        self.bubble.rect = QRect(0, 0, 80, 60)
+        drawn = QRect(self.bubble.rect)
+
+        grown = self.bubble.fit_text(
+            self.font,
+            "Hola como estan",
+            max_width=round(drawn.width() * 1.6),
+            minimum=drawn,
+        )
+
+        self.assertLessEqual(grown.width(), round(drawn.width() * 1.6))
+        self.assertGreaterEqual(grown.height(), round(grown.width() * 0.4))
+
     def test_the_cloud_grows_when_the_text_needs_more_height(self):
         self.bubble.style = CalloutStyle.CLOUD
         original = QRect(self.bubble.rect)

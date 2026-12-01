@@ -589,6 +589,13 @@ variante activa y el menú ofrece las tres formas.
   suelto. Solo depende de PyQt6: no importa nada de ksnip, así que se puede copiar a
   otro proyecto. El canvas solo envuelve: `OverlayItem.callout_bubble()` construye
   el objeto y `_draw_callout()` delega en `paint()`.
+- **El crecimiento tiene tope y proporción**: `_fit_callout_to_text()` limita el
+  ancho a **1,6 × el ancho dibujado** (`cap_reference`), sin suelos absolutos: un
+  globo pequeño ya no salta a 240 px. En la nube, `required_size()` impone
+  `alto >= 0,5 × ancho` (`CALLOUT_CLOUD_MIN_ASPECT`) para que no se aplaste y pierda
+  los bultos. Al terminar la edición se vuelve a ajustar con el tamaño actual como
+  suelo y el dibujado como referencia del tope, así que **el tamaño no cambia al
+  pulsar Esc**.
 - **El editor no se desplaza al crecer**: la causa real era que la caja medía el
   texto con el ancho del bocadillo, pero el `QPlainTextEdit` tiene relleno interno:
   al envolver una palabra más, la caja quedaba una línea corta y Qt desplazaba el

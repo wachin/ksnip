@@ -3719,24 +3719,33 @@ class AnnotationCanvas(QLabel):
         height = max(28, metrics.lineSpacing() * len(lines) + 10)
         return width, height
 
-    def _fit_callout_to_text(self, item: OverlayItem, minimum: QRect | None = None) -> None:
+    def _fit_callout_to_text(
+        self,
+        item: OverlayItem,
+        *,
+        minimum: QRect | None = None,
+        cap_reference: QRect | None = None,
+    ) -> None:
         if item.kind != Tool.CALLOUT:
             return
         if minimum is not None:
-            original = QRect(minimum)
+            floor = QRect(minimum)
         elif self._editing_text_original_rect is not None:
-            original = QRect(self._editing_text_original_rect)
+            floor = QRect(self._editing_text_original_rect)
         else:
-            original = item.callout_bubble_rect()
+            floor = item.callout_bubble_rect()
+        # The width cap always refers to the size the user drew, so growing again
+        # after the edit cannot make the bubble wider and wider.
+        reference = QRect(cap_reference) if cap_reference is not None else floor
         max_width = min(
             CALLOUT_MAX_TEXT_WIDTH,
-            max(int(original.width() * 1.6), 240),
+            max(int(reference.width() * 1.6), reference.width()),
         )
         fitted = item.callout_bubble().fit_text(
             self._text_font(item),
             item.text or "",
             max_width=max_width,
-            minimum=original,
+            minimum=floor,
             pen_width=item.pen_width,
         )
         item.start = fitted.topLeft()
@@ -4063,7 +4072,13 @@ class AnnotationCanvas(QLabel):
             self._push_undo_state()
         item.text = text
         if item.kind == Tool.CALLOUT:
-            self._fit_callout_to_text(item, minimum=original_rect)
+            # Only grow: the size reached while typing must not jump when the
+            # edit ends (it already includes the room the editor needed).
+            self._fit_callout_to_text(
+                item,
+                minimum=item.callout_bubble_rect(),
+                cap_reference=original_rect,
+            )
         if item.kind != Tool.CALLOUT:
             rect = QRect(item.start, item.end).normalized()
             width, height = self._text_natural_size(item)

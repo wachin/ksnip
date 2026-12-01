@@ -76,6 +76,10 @@
   tail tip to point it anywhere; the three variants are picked from the button
   drop-down and are also applied to the selected callout. Each callout keeps its
   own shape, stroke and fill, and is saved in `.ksnip` projects and SVG exports.
+* Fixed: A small callout could jump to 240 px wide while typing (the width cap had
+  a hard floor), which left the cloud flat and deformed. The growth is now capped at
+  1.6x the width the user drew, the cloud keeps a minimum height of half its width so
+  the bumps survive, and finishing the edit (Escape) no longer changes the size.
 * Fixed: The first words of a callout could still vanish on certain words (for
   example typing the "n" of "están"): the editor measured the text 4 px wider than
   its real text area (the internal padding), so the box came out one line short and

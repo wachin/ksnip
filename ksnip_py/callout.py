@@ -58,6 +58,7 @@ CALLOUT_CLOUD_BUMPS = 9
 CALLOUT_CLOUD_RADIUS_RATIO = 0.24
 CALLOUT_TAIL_INSET_RATIO = 0.12
 CALLOUT_TAIL_HALF_RATIO = 0.16
+CALLOUT_CLOUD_MIN_ASPECT = 0.5
 CALLOUT_THOUGHT_RADIUS_RATIO = 0.14
 CALLOUT_THOUGHT_FRACTIONS = (0.18, 0.55, 0.92)
 CALLOUT_THOUGHT_SCALES = (1.0, 0.7, 0.46)
@@ -259,6 +260,9 @@ class CalloutBubble:
             content,
         )
         height = max(base.height(), wrapped.height() + 2 * pad_y)
+        if self.style is CalloutStyle.CLOUD:
+            # A very flat cloud loses its bumps: keep a sane aspect ratio.
+            height = max(height, round(width * CALLOUT_CLOUD_MIN_ASPECT))
         return QSize(width, height)
 
     def fit_text(
