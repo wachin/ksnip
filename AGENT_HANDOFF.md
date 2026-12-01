@@ -615,6 +615,12 @@ variante activa y el menú ofrece las tres formas.
 - **Comprobarlo con tecleo real**: `QTest.keyClicks` (solo ASCII: falla con acentos)
   y leer `verticalScrollBar().value()` tras cada carácter; con `setPlainText` no se
   reproduce el desplazamiento que hace Qt al seguir al cursor.
+- **Esc vuelve a Selección aunque no se haya tocado el texto**:
+  `_finish_callout_edit_and_select()` comprobaba el valor que devuelve
+  `_finish_inline_text_edit()`, que es `False` cuando el texto no cambió (cierra el
+  editor y sale antes). Resultado: el editor se cerraba pero la herramienta seguía
+  en Callout y al pulsar el globo volvía a abrirse. Ahora basta con que hubiera un
+  editor abierto (`had_editor`) para emitir `select_tool_requested`.
 - **Esc funciona aunque el editor pierda el foco**: además de la señal `escaped`
   del editor, `AnnotationCanvas.keyPressEvent()` y `MainWindow.keyPressEvent()`
   llaman a `finish_inline_text_edit()` cuando hay un editor abierto, y

@@ -458,6 +458,36 @@ class CalloutWindowTest(unittest.TestCase):
 
         self.assertEqual(item.callout_bubble_rect(), while_typing)
 
+    def test_escape_returns_to_select_even_without_changes(self):
+        for style in ("cloud", "round", "rectangular"):
+            with self.subTest(style=style):
+                item = OverlayItem(
+                    Tool.CALLOUT, QPoint(60, 60), QPoint(240, 170), QColor("#000000"), 2
+                )
+                item.callout_style = style
+                item.fill_color = QColor("#ffffff")
+                item.text = "Hola"
+                self.canvas._items = [item]
+                self.canvas._select_single_item(0)
+                self.canvas._refresh()
+                self.canvas.set_tool(Tool.CALLOUT)
+                self.assertTrue(
+                    self.canvas._start_inline_text_edit(0, is_new=False, select_all=True)
+                )
+                QApplication.processEvents()
+
+                self.canvas._inline_text_editor.keyPressEvent(
+                    QKeyEvent(
+                        QEvent.Type.KeyPress,
+                        Qt.Key.Key_Escape,
+                        Qt.KeyboardModifier.NoModifier,
+                    )
+                )
+                QApplication.processEvents()
+
+                self.assertIsNone(self.canvas._inline_text_editor)
+                self.assertEqual(self.canvas.tool(), Tool.SELECT)
+
     def test_escape_on_the_window_finishes_the_editor(self):
         item = OverlayItem(
             Tool.CALLOUT, QPoint(60, 60), QPoint(240, 170), QColor("#000000"), 2

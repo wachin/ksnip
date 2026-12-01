@@ -3972,14 +3972,17 @@ class AnnotationCanvas(QLabel):
 
     def _finish_callout_edit_and_select(self) -> None:
         index = self._editing_text_index
+        had_editor = self._inline_text_editor is not None
         is_callout = (
             index is not None
             and 0 <= index < len(self._items)
             and self._items[index].kind == Tool.CALLOUT
         )
-        finished = self._finish_inline_text_edit(accept=True)
-        if is_callout and finished:
-            # Escape leaves the callout ready to be dragged with Select.
+        self._finish_inline_text_edit(accept=True)
+        if is_callout and had_editor:
+            # Escape leaves the callout ready to be dragged with Select, even when
+            # the text was not changed (that case closes the editor and returns
+            # False, which used to keep the Callout tool active).
             self.select_tool_requested.emit()
 
     def _sync_callout_editor_style(self, item: OverlayItem) -> None:

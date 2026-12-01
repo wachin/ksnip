@@ -76,6 +76,9 @@
   tail tip to point it anywhere; the three variants are picked from the button
   drop-down and are also applied to the selected callout. Each callout keeps its
   own shape, stroke and fill, and is saved in `.ksnip` projects and SVG exports.
+* Fixed: Escape on a callout whose text was not changed closed the editor but left
+  the Callout tool active, so clicking the bubble reopened it and Escape looked
+  broken (it happened with all three shapes). Escape now always returns to Select.
 * Fixed: Escape sometimes did nothing while editing a callout: the editor had lost
   the keyboard focus (for example after opening it from the right-click menu). The
   canvas and the main window now also handle Escape, and the editor takes the focus
