@@ -152,6 +152,24 @@ class GroupResizeTest(unittest.TestCase):
         self.assertGreater(self.ellipse.end.x(), 320)
         self.assertIsNone(self.canvas._group_resize_handle)
 
+    def test_shift_click_adds_with_a_drawing_tool(self):
+        from PyQt6.QtTest import QTest
+
+        self.canvas.set_tool(Tool.RECT)
+        self.canvas._clear_selection()
+        first = QRect(self.rect.start, self.rect.end).center()
+        second = QRect(self.ellipse.start, self.ellipse.end).center()
+
+        QTest.mouseClick(
+            self.canvas, Qt.MouseButton.LeftButton, Qt.KeyboardModifier.NoModifier, first
+        )
+        QTest.mouseClick(
+            self.canvas, Qt.MouseButton.LeftButton, Qt.KeyboardModifier.ShiftModifier, second
+        )
+
+        self.assertEqual(self.canvas.selected_item_count(), 2)
+        self.assertIsNotNone(self.canvas.selection_bounds())
+
     def test_a_single_selection_has_no_group_box(self):
         self.canvas._select_single_item(0)
 

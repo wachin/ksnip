@@ -1557,6 +1557,16 @@ class AnnotationCanvas(QLabel):
             self._refresh()
             return
 
+        # A group can also be resized while a drawing tool is active: the click
+        # has to land on a handle, so it cannot be confused with drawing.
+        if self._tool != Tool.SELECT and self.selected_item_count() >= 2:
+            bounds = self.selection_bounds()
+            handle = self._group_handle_at(image_point, bounds) if bounds is not None else None
+            if handle is not None:
+                self._begin_group_resize(handle)
+                self._refresh()
+                return
+
         if self._tool == Tool.CROP:
             self._begin_crop_press(image_point)
             return
@@ -1569,6 +1579,20 @@ class AnnotationCanvas(QLabel):
         ):
             grab_index = self._find_item_at(image_point)
             if grab_index is not None:
+                additive = bool(
+                    event.modifiers()
+                    & (
+                        Qt.KeyboardModifier.ControlModifier
+                        | Qt.KeyboardModifier.ShiftModifier
+                    )
+                )
+                if additive:
+                    # Shift+click builds a selection without leaving the tool, so
+                    # the group box appears while drawing shapes too.
+                    self._toggle_item_selection(grab_index)
+                    self.changed.emit()
+                    self._refresh()
+                    return
                 handle = self._find_handle_at(self._items[grab_index], image_point)
                 self._select_single_item(grab_index)
                 self._begin_handle_drag(self._items[grab_index], handle, image_point)

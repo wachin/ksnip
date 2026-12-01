@@ -240,6 +240,7 @@ class MainWindow(QMainWindow):
         self._restoring_from_tray = False
         self._tray_restore_state = Qt.WindowState.WindowNoState
         self._order_reference_message_active = False
+        self._reported_selection_count = 0
         self._capture_delay_override_seconds: int | None = None
         self._capture_cursor_override: bool | None = None
         self._last_capture_used_portal = False
@@ -4612,6 +4613,13 @@ class MainWindow(QMainWindow):
         self.in_front_of_action.setEnabled(has_selected_item)
         self.behind_object_action.setEnabled(has_selected_item)
         self.reverse_order_action.setEnabled(canvas is not None and canvas.can_reverse_selected_items())
+        selection_count = canvas.selected_item_count() if canvas is not None else 0
+        if selection_count != self._reported_selection_count:
+            self._reported_selection_count = selection_count
+            if selection_count >= 2:
+                self.status_label.setText(
+                    self.tr("%1 elements selected").replace("%1", str(selection_count))
+                )
         self.rotate_action.setEnabled(has_image)
         self.scale_action.setEnabled(has_image)
         self.crop_action.setEnabled(has_image)

@@ -79,6 +79,10 @@
   (Inkscape-like: each item keeps its dashed frame). `Shift` while dragging a
   corner keeps the original proportions. The stroke width stays as it was, while
   text and number sizes grow with the box; one `Ctrl+Z` undoes the whole gesture.
+* Fixed: `Shift`+click now also extends the selection while the Rectangle,
+  Ellipse or another drawing tool is active (before, only the arrow tool did it, so
+  the group box never appeared while drawing). The group handles also work with a
+  drawing tool, and the status bar reports how many elements are selected.
 * Changed: `Shift`+click also adds or removes an item from a multiple selection,
   as in LibreOffice; `Ctrl`+click keeps working. That makes it easy to select two
   items and use **Reverse Order**, which needs two or more.

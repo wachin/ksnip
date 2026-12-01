@@ -455,6 +455,14 @@ Decisiones:
   la selección se decide al pulsar y la restricción al mover.
 - El undo se arma con `_arm_drag_undo()` en la pulsación y se confirma con
   `_commit_drag_undo()` en el primer movimiento: un solo paso deshace el gesto.
+- `Shift`/`Ctrl`+clic añaden a la selección **también con las herramientas de
+  dibujo** (rama de `_illustrator_grab`): antes solo funcionaba con la flecha y la
+  caja no llegaba a aparecer mientras se dibujaba. Los tiradores del grupo se
+  comprueban antes de la rama de herramienta, así que también se puede
+  redimensionar sin cambiar a la flecha.
+- `_update_actions()` avisa en la barra de estado con «N elements selected» cuando
+  cambia el número de seleccionados, para saber que la selección múltiple está
+  activa.
 
 ## 3. Decisiones que no se deben revertir
 
