@@ -1,5 +1,22 @@
 # Change log
 
+## ksnip_py 0.3.1 - 2026-12-01
+
+### Windows build: dictionary download manager
+
+* Fixed: The 0.3.0 Windows portable ZIP and installer did not include
+  `pyqt6-linguistic-tools`, so **Options → Dictionary Download Manager…** stayed
+  disabled. The build now installs the toolkit with
+  `pip install --no-deps libs/pyqt6-linguistic-tools`, Nuitka compiles
+  `pyqt6_linguistic_tools`, `spylls` and `pythes` together with the package data
+  (`data/dictionaries.json`, icons and translations), and the build fails when the
+  packaged executable cannot import the toolkit.
+* Changed: `ksnip_py.linguistics` tries a plain `import pyqt6_linguistic_tools`
+  first and only falls back to the `libs/pyqt6-linguistic-tools` submodule in a
+  development checkout, so the same code works installed or vendored.
+* Added: `--smoke-test` prints whether the toolkit is available and whether the
+  dictionary manager is enabled, which the release build asserts.
+
 ## ksnip_py 0.3.0 - 2026-12-01
 
 ### Release build

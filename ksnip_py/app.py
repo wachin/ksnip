@@ -11,7 +11,7 @@ from PyQt6.QtWidgets import QApplication
 
 from .main_window import MainWindow
 from .i18n import load_translation
-from .linguistics import install_toolkit_translations
+from .linguistics import install_toolkit_translations, toolkit_available, toolkit_error
 from .single_instance import SingleInstanceController
 from .theme import THEME_SYSTEM, init_theme_manager, normalize_theme
 
@@ -59,7 +59,7 @@ def build_argument_parser() -> argparse.ArgumentParser:
     parser.add_argument("-s", "--save", action="store_true", help="Save a screenshot to the configured default location without opening the editor")
     parser.add_argument("-p", "--saveto", metavar="PATH", help="Save a screenshot to PATH without opening the editor")
     parser.add_argument("-o", "--upload", action="store_true", help="Upload a screenshot using the configured script without opening the editor")
-    parser.add_argument("-v", "--version", action="version", version="ksnip-pyqt6 0.3.0")
+    parser.add_argument("-v", "--version", action="version", version="ksnip-pyqt6 0.3.1")
     parser.add_argument("--language", metavar="LOCALE", help="Override the system language, for example es or es_EC")
     parser.add_argument(
         "--smoke-test",
@@ -128,7 +128,7 @@ def main(argv: list[str] | None = None) -> int:
     app.setOrganizationName("ksnip")
     app.setOrganizationDomain("ksnip.ksnip.org")
     app.setApplicationName("ksnip-pyqt6")
-    app.setApplicationVersion("0.3.0")
+    app.setApplicationVersion("0.3.1")
     app.setDesktopFileName("org.ksnip.ksnip-pyqt6")
     theme = normalize_theme(QSettings().value("application/theme", THEME_SYSTEM))
     init_theme_manager(app).set_mode(theme, emit=False)
@@ -150,6 +150,16 @@ def main(argv: list[str] | None = None) -> int:
         # resources. The old --version check returned before any of this ran.
         SingleInstanceController(parent=app)
         window = MainWindow()
+        # The packaged builds must ship the toolkit: without it the Dictionary
+        # Download Manager is disabled. Print the state so the release job can
+        # assert it instead of trusting the file list.
+        toolkit_state = "available" if toolkit_available() else "unavailable"
+        print(
+            f"smoke test: linguistic toolkit {toolkit_state}"
+            f" ({toolkit_error() or 'ok'});"
+            f" dictionary manager enabled: {window.dictionaries_action.isEnabled()}",
+            flush=True,
+        )
         window.close()
         return 0
     single_instance_enabled = str(QSettings().value("application/single_instance", "true")).lower() not in {"false", "0", "no"}

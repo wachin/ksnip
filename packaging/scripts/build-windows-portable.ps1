@@ -36,6 +36,20 @@ Remove-Item $Zip -Force -ErrorAction SilentlyContinue
 
 Write-Output "Building ksnip-pyqt6 $Version for Windows $Arch"
 
+# The linguistic toolkit (spell checking, thesaurus and the Dictionary Download
+# Manager) is a git submodule that is installed as a regular package: Nuitka then
+# compiles it with the application instead of shipping a copy of its sources, and
+# the packaged build resolves it with a plain import.
+$ToolkitSource = Join-Path $Root "libs/pyqt6-linguistic-tools"
+if (-not (Test-Path (Join-Path $ToolkitSource "pyproject.toml"))) {
+    throw "the linguistic toolkit submodule is missing under libs/pyqt6-linguistic-tools; check out the repository with --recursive"
+}
+python -m pip install --no-deps --force-reinstall $ToolkitSource
+if ($LASTEXITCODE -ne 0) { throw "installing the linguistic toolkit failed with exit code $LASTEXITCODE" }
+python -c "import pyqt6_linguistic_tools, spylls, pythes"
+if ($LASTEXITCODE -ne 0) { throw "the linguistic toolkit is not importable after installing it" }
+Write-Output "Installed the linguistic toolkit from $ToolkitSource"
+
 python -m nuitka `
   --standalone `
   --assume-yes-for-downloads `
@@ -55,6 +69,10 @@ python -m nuitka `
   --include-data-dir="$Root/ksnip_py/stickers=ksnip_py/stickers" `
   --include-data-dir="$Root/ksnip_py/translations=ksnip_py/translations" `
   --include-data-dir="$Root/ksnip_py/licenses=ksnip_py/licenses" `
+  --include-package=pyqt6_linguistic_tools `
+  --include-package=spylls `
+  --include-package=pythes `
+  --include-package-data=pyqt6_linguistic_tools `
   --nofollow-import-to=PyQt6.QtDBus `
   --nofollow-import-to=paddleocr `
   --nofollow-import-to=paddlepaddle `
@@ -75,9 +93,15 @@ if (-not $builtExe) { throw "Nuitka output executable was not found under $Nuitk
 # after QApplication and constructs the main window.
 try {
     $env:QT_QPA_PLATFORM = "offscreen"
-    & $builtExe.FullName --smoke-test
+    $smokeOutput = (& $builtExe.FullName --smoke-test 2>&1 | Out-String)
     if ($LASTEXITCODE -ne 0) {
-        throw "the built executable failed --smoke-test with exit code $LASTEXITCODE"
+        throw "the built executable failed --smoke-test with exit code $LASTEXITCODE`n$smokeOutput"
+    }
+    Write-Output $smokeOutput.Trim()
+    # A missing toolkit does not crash the application: it only disables the
+    # Dictionary Download Manager, so assert the diagnostic instead of the exit code.
+    if ($smokeOutput -notmatch "linguistic toolkit available") {
+        throw "the packaged build cannot import the linguistic toolkit, so the Dictionary Download Manager stays disabled.`n$smokeOutput"
     }
 } finally {
     Remove-Item Env:\QT_QPA_PLATFORM -ErrorAction SilentlyContinue

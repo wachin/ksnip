@@ -61,7 +61,12 @@ def reset_toolkit_cache() -> None:
 
 
 def ensure_toolkit_importable() -> bool:
-    """Put the submodule and its vendored engines on ``sys.path`` once."""
+    """Make the linguistic toolkit importable, installed or vendored.
+
+    The packaged Windows builds install ``pyqt6-linguistic-tools`` with pip, so a
+    plain import is enough there. A development checkout keeps it as the
+    ``libs/pyqt6-linguistic-tools`` submodule and imports it from source.
+    """
 
     global _toolkit_checked, _toolkit_error
     if _toolkit_checked:
@@ -75,19 +80,25 @@ def ensure_toolkit_importable() -> bool:
         )
         return False
 
-    directory = toolkit_directory()
-    if not directory.is_dir():
-        _toolkit_error = f"toolkit directory not found: {directory}"
-        return False
     try:
-        if str(directory) not in sys.path:
-            sys.path.insert(0, str(directory))
-        # The bootstrap module adds src/, libs/spylls and libs/pythes.
-        importlib.import_module("pyqt6_linguistic_tools_bootstrap")
         importlib.import_module("pyqt6_linguistic_tools")
-    except Exception as exc:  # noqa: BLE001 - any import problem means "absent"
-        _toolkit_error = f"{type(exc).__name__}: {exc}"
-        return False
+    except Exception as installed_error:  # noqa: BLE001 - fall back to the checkout
+        directory = toolkit_directory()
+        if not directory.is_dir():
+            _toolkit_error = (
+                f"toolkit not installed and {directory} does not exist: "
+                f"{type(installed_error).__name__}: {installed_error}"
+            )
+            return False
+        try:
+            if str(directory) not in sys.path:
+                sys.path.insert(0, str(directory))
+            # The bootstrap module adds src/, libs/spylls and libs/pythes.
+            importlib.import_module("pyqt6_linguistic_tools_bootstrap")
+            importlib.import_module("pyqt6_linguistic_tools")
+        except Exception as exc:  # noqa: BLE001 - any import problem means "absent"
+            _toolkit_error = f"{type(exc).__name__}: {exc}"
+            return False
     _toolkit_error = None
     return True
 

@@ -1551,15 +1551,15 @@ overwrite each other and each one would describe only its own platform. A test
 (`tests_py/test_ci_release.py`) fails if that pattern is changed.
 
 To publish, push a `v*` tag, or open **Actions → Build packages → Run workflow** and
-type the tag in the `tag` field (for example `v0.3.0`); leaving it empty only builds.
+type the tag in the `tag` field (for example `v0.3.1`); leaving it empty only builds.
 
 To verify a download, put the executables and `SHA256SUMS.txt` in the same folder
 and run:
 
 ```console
 $ sha256sum -c SHA256SUMS.txt
-ksnip-pyqt6-0.3.0-x86_64.AppImage: OK
-ksnip-pyqt6_0.3.0-1_all.deb: OK
+ksnip-pyqt6-0.3.1-x86_64.AppImage: OK
+ksnip-pyqt6_0.3.1-1_all.deb: OK
 ...
 ```
 

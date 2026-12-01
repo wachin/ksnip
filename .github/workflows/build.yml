@@ -168,6 +168,11 @@ jobs:
     steps:
       - name: Checkout
         uses: actions/checkout@v4
+        with:
+          # The linguistic toolkit (spell checking and the Dictionary Download
+          # Manager) lives in libs/pyqt6-linguistic-tools and is shipped in the
+          # portable build; its own submodules hold spylls and pythes.
+          submodules: recursive
 
       - name: Set up Python
         uses: actions/setup-python@v5

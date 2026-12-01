@@ -1,3 +1,13 @@
+ksnip-pyqt6 (0.3.1-1) unstable; urgency=medium
+
+  * Fix the Windows portable ZIP and installer: they did not ship
+    pyqt6-linguistic-tools, so Options > Dictionary Download Manager was
+    disabled. The build now installs the toolkit with pip, Nuitka compiles it
+    with its data files and the build fails if the packaged executable cannot
+    import it.
+
+ -- wachin <wachin.id@gmail.com>  Tue, 01 Dec 2026 16:10:00 -0500
+
 ksnip-pyqt6 (0.3.0-1) unstable; urgency=medium
 
   * New: Text callouts (rectangular, round and cloud) with an inline editor, a

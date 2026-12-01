@@ -6,6 +6,7 @@ locale selection rules with a fake service; they never download dictionaries.
 
 from __future__ import annotations
 
+import types
 import unittest
 from pathlib import Path
 
@@ -46,17 +47,28 @@ class ToolkitLocationTest(unittest.TestCase):
     def test_missing_toolkit_reports_why_it_is_unavailable(self):
         original_directory = linguistics.toolkit_directory
         original_platform = linguistics.toolkit_supported_platform
+        original_importlib = linguistics.importlib
+
+        def failing_import(name):
+            raise ModuleNotFoundError(name)
+
         try:
             linguistics.toolkit_supported_platform = lambda: True
             linguistics.toolkit_directory = lambda: Path("missing-toolkit-directory")
+            # Pretend the package is not installed either: otherwise this machine
+            # (or a packaged build) would resolve the toolkit with a plain import.
+            linguistics.importlib = types.SimpleNamespace(import_module=failing_import)
             linguistics.reset_toolkit_cache()
             self.assertFalse(linguistics.ensure_toolkit_importable())
             self.assertFalse(linguistics.toolkit_available())
-            self.assertIn("not found", linguistics.toolkit_error() or "")
+            error = linguistics.toolkit_error() or ""
+            self.assertIn("does not exist", error)
+            self.assertIn("missing-toolkit-directory", error)
             self.assertIsNone(linguistics.shared_service())
         finally:
             linguistics.toolkit_directory = original_directory
             linguistics.toolkit_supported_platform = original_platform
+            linguistics.importlib = original_importlib
             linguistics.reset_toolkit_cache()
 
     def test_linux_and_macos_never_use_the_toolkit(self):
