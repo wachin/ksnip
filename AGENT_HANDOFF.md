@@ -485,17 +485,20 @@ Decisiones:
   cambia el número de seleccionados, para saber que la selección múltiple está
   activa.
 
-### 2.14 Modo de relleno del Texto (desplegable)
+### 2.14 Modo de relleno (desplegable)
 
-Con la herramienta **Texto** el botón de relleno de la barra de propiedades abre un
-menú (`fill_mode_menu`) en vez de ir rotando: tres acciones marcables con los iconos
-`fillType_borderAndFill`, `fillType_borderAndNoFill` y `fillType_noBorderAndNoFill`
-(están en `icons/kimageannotator/<variante>/` y `_load_icon()` ya los busca ahí).
-`_update_fill_mode_popup()` pone el menú (`InstantPopup`) solo para `Tool.TEXT`; el
-resto de herramientas conserva el botón que rota (`_cycle_fill_mode()` sale si hay
-menú). `_choose_fill_mode()` cambia el índice del `QComboBox` oculto, que dispara
-`_apply_fill_mode()`: aplica al elemento seleccionado si la selección es del tipo de
-la herramienta activa (antes solo con la flecha) y guarda el predeterminado.
+El botón de relleno de la barra de propiedades abre un menú (`fill_mode_menu`) en
+vez de ir rotando: acciones marcables con los iconos `fillType_borderAndFill`,
+`fillType_borderAndNoFill` y `fillType_noBorderAndNoFill` (están en
+`icons/kimageannotator/<variante>/` y `_load_icon()` ya los busca ahí).
+`_update_fill_mode_popup()` pone el menú (`InstantPopup`) en **cualquier herramienta
+con más de un modo** (Texto y Número: 3; Rectángulo, Elipse y Texto con flecha: 2);
+las tres acciones existen siempre y se ocultan las que la herramienta no usa, así
+que un solo menú sirve para todas. `_cycle_fill_mode()` queda para herramientas de
+un solo modo y sale si hay menú. `_choose_fill_mode()` cambia el índice del
+`QComboBox` oculto, que dispara `_apply_fill_mode()`: aplica al elemento
+seleccionado si la selección es del tipo de la herramienta activa (antes solo con
+la flecha) y guarda el predeterminado.
 
 El menú usa `apply_large_icon_menu_style(menu, padding=4)`: solo baja el
 relleno vertical (filas de 48 → 40 px), los iconos siguen a 32 px y la fuente no
