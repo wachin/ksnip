@@ -615,6 +615,12 @@ variante activa y el menú ofrece las tres formas.
 - **Comprobarlo con tecleo real**: `QTest.keyClicks` (solo ASCII: falla con acentos)
   y leer `verticalScrollBar().value()` tras cada carácter; con `setPlainText` no se
   reproduce el desplazamiento que hace Qt al seguir al cursor.
+- **Esc funciona aunque el editor pierda el foco**: además de la señal `escaped`
+  del editor, `AnnotationCanvas.keyPressEvent()` y `MainWindow.keyPressEvent()`
+  llaman a `finish_inline_text_edit()` cuando hay un editor abierto, y
+  `_start_inline_text_edit()` vuelve a darle el foco con
+  `QTimer.singleShot(0, editor.setFocus)` tras `activateWindow()` (el caso del menú
+  contextual). Si no, `Esc` se perdía y había que pulsar la herramienta Selección.
 - **Esc sale del callout y vuelve a Selección**: `InlineTextEditor.escaped` se emite
   antes de `accepted`; `_finish_callout_edit_and_select()` cierra la edición y, si el
   elemento era un callout, emite `select_tool_requested` para poder moverlo.

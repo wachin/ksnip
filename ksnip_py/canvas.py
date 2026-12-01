@@ -1571,6 +1571,12 @@ class AnnotationCanvas(QLabel):
         super().wheelEvent(event)
 
     def keyPressEvent(self, event) -> None:  # noqa: N802
+        if self._inline_text_editor is not None and event.key() == Qt.Key.Key_Escape:
+            # Fallback for when the editor lost the keyboard focus: Escape still
+            # finishes the edit (and returns to Select for callouts).
+            self.finish_inline_text_edit()
+            event.accept()
+            return
         if self._order_reference_mode is not None and event.key() == Qt.Key.Key_Escape:
             self.cancel_order_reference()
             event.accept()
@@ -3956,6 +3962,14 @@ class AnnotationCanvas(QLabel):
             f"color: {self._color_to_css(text_color)};"
         )
 
+    def finish_inline_text_edit(self) -> bool:
+        """Close an open inline editor (Escape semantics). True if there was one."""
+
+        if self._inline_text_editor is None:
+            return False
+        self._finish_callout_edit_and_select()
+        return True
+
     def _finish_callout_edit_and_select(self) -> None:
         index = self._editing_text_index
         is_callout = (
@@ -4039,6 +4053,10 @@ class AnnotationCanvas(QLabel):
         editor.redo_requested.connect(self.redo)
         editor.show()
         editor.setFocus()
+        window = self.window()
+        if window is not None:
+            window.activateWindow()
+        QTimer.singleShot(0, editor.setFocus)
         if select_all:
             editor.selectAll()
         return True

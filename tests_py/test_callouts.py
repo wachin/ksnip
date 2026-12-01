@@ -194,6 +194,21 @@ class CalloutCanvasTest(unittest.TestCase):
 
         self.assertEqual(restored.callout_base_width, 140)
 
+    def test_escape_on_the_canvas_finishes_the_editor(self):
+        item = self._callout("rectangular")
+        self.canvas._items = [item]
+        self.canvas._select_single_item(0)
+        self.canvas._refresh()
+        self.assertTrue(self.canvas._start_inline_text_edit(0, is_new=True))
+        self.canvas._inline_text_editor.setPlainText("Hola")
+        QApplication.processEvents()
+
+        QTest.keyClick(self.canvas, Qt.Key.Key_Escape)
+        QApplication.processEvents()
+
+        self.assertIsNone(self.canvas._inline_text_editor)
+        self.assertEqual(item.text, "Hola")
+
     def test_the_context_menu_offers_editing_the_callout(self):
         item = self._callout("rectangular")
         item.text = "Hola"
@@ -442,6 +457,27 @@ class CalloutWindowTest(unittest.TestCase):
         QApplication.processEvents()
 
         self.assertEqual(item.callout_bubble_rect(), while_typing)
+
+    def test_escape_on_the_window_finishes_the_editor(self):
+        item = OverlayItem(
+            Tool.CALLOUT, QPoint(60, 60), QPoint(240, 170), QColor("#000000"), 2
+        )
+        item.fill_color = QColor("#ffffff")
+        self.canvas._items = [item]
+        self.canvas._select_single_item(0)
+        self.canvas._refresh()
+        self.assertTrue(self.canvas._start_inline_text_edit(0, is_new=True))
+        self.canvas._inline_text_editor.setPlainText("Hola")
+        QApplication.processEvents()
+
+        # The editor lost the focus (a toolbar button took it): Escape must still
+        # close the edit and return to Select.
+        QTest.keyClick(self.window, Qt.Key.Key_Escape)
+        QApplication.processEvents()
+
+        self.assertIsNone(self.canvas._inline_text_editor)
+        self.assertEqual(self.canvas.tool(), Tool.SELECT)
+        self.assertEqual(item.text, "Hola")
 
     def test_escape_returns_to_select_so_the_callout_can_be_moved(self):
         item = OverlayItem(

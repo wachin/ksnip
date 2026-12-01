@@ -4747,6 +4747,14 @@ class MainWindow(QMainWindow):
             title = f"*{title} - Unsaved"
         self.setWindowTitle(title)
 
+    def keyPressEvent(self, event) -> None:  # noqa: N802
+        if event.key() == Qt.Key.Key_Escape:
+            canvas = self.current_canvas()
+            if canvas is not None and canvas.finish_inline_text_edit():
+                event.accept()
+                return
+        super().keyPressEvent(event)
+
     def _apply_editor_visibility(self, has_image: bool) -> None:
         if has_image == self._editor_visible:
             return

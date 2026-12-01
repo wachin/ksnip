@@ -76,6 +76,10 @@
   tail tip to point it anywhere; the three variants are picked from the button
   drop-down and are also applied to the selected callout. Each callout keeps its
   own shape, stroke and fill, and is saved in `.ksnip` projects and SVG exports.
+* Fixed: Escape sometimes did nothing while editing a callout: the editor had lost
+  the keyboard focus (for example after opening it from the right-click menu). The
+  canvas and the main window now also handle Escape, and the editor takes the focus
+  back when it opens.
 * Fixed: Reopening a callout's editor (or pressing Escape) made it grow and deform
   a little each time: the growth cap was recomputed from the current size and the
   editor refitted the text on open. The width the user drew is now stored with the
