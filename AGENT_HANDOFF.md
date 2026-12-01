@@ -568,6 +568,14 @@ variante activa y el menú ofrece las tres formas.
   `editor/callout_style`.
 - Se serializa en los proyectos `.ksnip` (`callout_style`, `tail`) y se exporta a
   SVG (`project_io.export_svg()`, con el polígono de la cola).
+- **Aspecto por defecto de cómic**: borde negro, relleno blanco y texto negro.
+  `_draw_callout()` rellena con `item.fill_color` (si existe) y dibuja el borde con
+  `item.color`, así el botón "Stroke color" cambia solo el contorno; el relleno
+  blanco se fija en `_build_drag_item()`. `_default_color_for_tool(CALLOUT)` y
+  `_stored_text_color_for_tool(CALLOUT)` devuelven negro.
+- **La cola se ancla dentro del bocadillo**: `callout_tail_polygon()` mueve la base
+  `inset` px hacia el centro (12 % del lado menor). Sin eso, la nube dejaba la cola
+  flotando porque su contorno se hunde entre los bultos.
 
 ## 3. Decisiones que no se deben revertir
 

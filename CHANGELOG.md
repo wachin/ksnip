@@ -76,6 +76,11 @@
   tail tip to point it anywhere; the three variants are picked from the button
   drop-down and are also applied to the selected callout. Each callout keeps its
   own shape, stroke and fill, and is saved in `.ksnip` projects and SVG exports.
+* Fixed: The callout tail is anchored inside the bubble, so the cloud no longer
+  leaves the tail floating apart from its bumpy outline.
+* Changed: Callouts use the comic defaults: white bubble, black outline and black
+  text. The bubble fill is its own `fill_color`, so the stroke colour only changes
+  the outline.
 * Changed: Rectangle, Ellipse, Number and Text Arrow now pick their fill mode
   from the same drop-down as Text (two modes for the shapes and the text arrow,
   three for the numbers) instead of the button that cycled through them.

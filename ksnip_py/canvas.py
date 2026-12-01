@@ -567,10 +567,16 @@ class OverlayItem:
         half = max(6.0, min(bubble.width(), bubble.height()) * 0.16)
         offset_x = -dy / length * half
         offset_y = dx / length * half
+        # Pull the base inside the shape: the cloud outline dips inward between
+        # its bumps and the round corners cut the edge, which left the tail
+        # floating apart from the bubble.
+        inset = max(4.0, min(bubble.width(), bubble.height()) * 0.12)
+        base_x = base.x() - dx / length * inset
+        base_y = base.y() - dy / length * inset
         return QPolygon(
             [
-                QPoint(round(base.x() + offset_x), round(base.y() + offset_y)),
-                QPoint(round(base.x() - offset_x), round(base.y() - offset_y)),
+                QPoint(round(base_x + offset_x), round(base_y + offset_y)),
+                QPoint(round(base_x - offset_x), round(base_y - offset_y)),
                 tail,
             ]
         )
@@ -4011,6 +4017,8 @@ class AnnotationCanvas(QLabel):
             )
             if tool == Tool.CALLOUT:
                 item.callout_style = self._callout_style
+                # Comic style: white bubble, black outline and black text.
+                item.fill_color = QColor("#ffffff")
                 bubble = item.callout_bubble_rect()
                 item.tail = QPoint(bubble.center().x(), bubble.bottom() + max(24, bubble.height() // 3))
             return item
@@ -4249,7 +4257,8 @@ class AnnotationCanvas(QLabel):
         style = item.callout_style if item.callout_style in CALLOUT_STYLES else CALLOUT_DEFAULT_STYLE
         has_fill = self._has_fill(item.fill_mode)
         has_border = self._has_border(item.fill_mode)
-        brush = QColor(item.color) if has_fill else Qt.BrushStyle.NoBrush
+        fill_color = item.fill_color if item.fill_color is not None else item.color
+        brush = QColor(fill_color) if has_fill else Qt.BrushStyle.NoBrush
         painter.setBrush(brush)
         painter.drawPolygon(item.callout_tail_polygon())
         if style == "cloud":

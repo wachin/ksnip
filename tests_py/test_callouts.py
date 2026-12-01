@@ -25,7 +25,8 @@ class CalloutCanvasTest(unittest.TestCase):
         self.app = QApplication.instance() or QApplication([])
         self.canvas = AnnotationCanvas()
         image = QImage(600, 400, QImage.Format.Format_ARGB32)
-        image.fill(QColor("#ffffff"))
+        # A grey background so the white comic bubble is visible in the checks.
+        image.fill(QColor("#e9e9e9"))
         self.canvas.set_image(image)
         self.canvas.resize(600, 400)
         self.canvas.show()
@@ -39,6 +40,31 @@ class CalloutCanvasTest(unittest.TestCase):
         )
         item.callout_style = style
         return item
+
+    def test_the_default_colours_look_like_a_comic_bubble(self):
+        from ksnip_py.main_window import MainWindow
+
+        self.canvas.set_tool(Tool.CALLOUT)
+        self.canvas.set_color(QColor("#000000"))
+
+        item = self.canvas._build_drag_item(
+            Tool.CALLOUT, QPoint(40, 40), QPoint(240, 140), QRect(40, 40, 200, 100)
+        )
+
+        self.assertEqual(item.fill_color.name(), "#ffffff")
+        self.assertEqual(item.fill_mode, FillMode.BORDER_AND_FILL)
+        self.assertEqual(item.color.name(), "#000000")
+        self.assertEqual(MainWindow._default_color_for_tool(Tool.CALLOUT).name(), "#000000")
+
+    def test_the_tail_base_sits_inside_the_bubble(self):
+        item = self._callout("cloud")
+
+        polygon = item.callout_tail_polygon()
+
+        # Both base corners are pulled inside, so the tail cannot float away
+        # from a bumpy outline.
+        self.assertTrue(item.callout_bubble_rect().contains(polygon[0]))
+        self.assertTrue(item.callout_bubble_rect().contains(polygon[1]))
 
     def test_the_tool_builds_a_callout_with_a_tail(self):
         self.canvas.set_tool(Tool.CALLOUT)
@@ -61,9 +87,9 @@ class CalloutCanvasTest(unittest.TestCase):
 
                 image = self.canvas.pixmap().toImage()
                 # The bubble centre is painted and so is the tip of the tail.
-                self.assertNotEqual(image.pixelColor(160, 110).name(), "#ffffff")
+                self.assertNotEqual(image.pixelColor(160, 110).name(), "#e9e9e9")
                 tail = self.canvas._items[0].callout_tail_point()
-                self.assertNotEqual(image.pixelColor(tail).name(), "#ffffff")
+                self.assertNotEqual(image.pixelColor(tail).name(), "#e9e9e9")
 
     def test_the_tail_handle_moves_the_tip(self):
         item = self._callout("rectangular")

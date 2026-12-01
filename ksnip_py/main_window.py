@@ -2642,6 +2642,8 @@ class MainWindow(QMainWindow):
 
     @staticmethod
     def _default_color_for_tool(tool: Tool) -> QColor:
+        if tool == Tool.CALLOUT:
+            return QColor(Qt.GlobalColor.black)
         if tool in {Tool.MARKER_PEN, Tool.MARKER_RECT, Tool.MARKER_ELLIPSE}:
             return QColor(Qt.GlobalColor.yellow)
         if tool == Tool.LINE:
@@ -2686,7 +2688,7 @@ class MainWindow(QMainWindow):
         }
 
     def _stored_text_color_for_tool(self, tool: Tool) -> QColor:
-        default = QColor(Qt.GlobalColor.white)
+        default = QColor(Qt.GlobalColor.black) if tool == Tool.CALLOUT else QColor(Qt.GlobalColor.white)
         if tool not in self._text_color_tools():
             return default
         stored = self._settings.value(f"editor/tool_text_color/{tool.value}")
