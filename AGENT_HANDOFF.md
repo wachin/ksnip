@@ -434,6 +434,28 @@ etiqueta sigue explicándose al pasar el ratón.
   repintados con un `QTimer(0)`, pero rompía la prueba de "sin estelas" de la
   rotación (el pixmap mostrado quedaba un turno por detrás), así que se descartó.
 
+### 2.13 Selección múltiple y redimensionado en grupo
+
+Con dos o más elementos seleccionados se dibuja **una caja** con ocho tiradores
+(`selection_bounds()`, `_group_handle_points()`, `_draw_group_selection()`), y
+arrastrar un tirador reescala todo el grupo (`_begin_group_resize()`,
+`_drag_group_resize()`, `_finish_group_resize()`). Cada elemento conserva su marco
+discontinuo, como en Inkscape; LibreOffice solo dibuja la caja.
+
+Decisiones:
+
+- La caja sale de la **geometría real** de los elementos (`_item_geometry_rect()`),
+  no de `bounds()`: `bounds()` añade el margen del trazo, y al anclar la escala en
+  esa caja el lado opuesto se desplazaba unos píxeles al crecer.
+- El **grosor del trazo no se escala** (es estilo); `arrow_head_size` y
+  `font_point_size` sí crecen con el promedio de `sx`/`sy`. Los números con
+  `fixed_size` mantienen su insignia.
+- `Shift` al arrastrar una esquina conserva la proporción; sin `Shift` el
+  redimensionado es libre. Es compatible con `Shift`+clic de la selección porque
+  la selección se decide al pulsar y la restricción al mover.
+- El undo se arma con `_arm_drag_undo()` en la pulsación y se confirma con
+  `_commit_drag_undo()` en el primer movimiento: un solo paso deshace el gesto.
+
 ## 3. Decisiones que no se deben revertir
 
 1. **Toolkit solo en Windows.** No "arreglar" Linux habilitando el toolkit: la

@@ -74,6 +74,11 @@
 * Changed: Repainting during a drag reuses the scaled screenshot instead of
   scaling it again on every mouse move (measured 4.9 ms → 1.7 ms per frame for a
   1366×705 image).
+* Added: A multiple selection gets **one box with eight handles** around every
+  selected item, and dragging an edge or a corner rescales the whole group
+  (Inkscape-like: each item keeps its dashed frame). `Shift` while dragging a
+  corner keeps the original proportions. The stroke width stays as it was, while
+  text and number sizes grow with the box; one `Ctrl+Z` undoes the whole gesture.
 * Changed: `Shift`+click also adds or removes an item from a multiple selection,
   as in LibreOffice; `Ctrl`+click keeps working. That makes it easy to select two
   items and use **Reverse Order**, which needs two or more.

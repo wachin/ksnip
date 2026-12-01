@@ -612,6 +612,8 @@ class CanvasSnapshot:
 
 
 class AnnotationCanvas(QLabel):
+    _MIN_GROUP_SIZE = 8
+    _GROUP_CORNERS = frozenset({"top_left", "top_right", "bottom_left", "bottom_right"})
     changed = pyqtSignal()
     zoom_changed = pyqtSignal(int)
     select_tool_requested = pyqtSignal()
@@ -668,6 +670,9 @@ class AnnotationCanvas(QLabel):
         self._primary_selected_item_index: int | None = None
         self._drag_start: QPoint | None = None
         self._active_handle: str | None = None
+        self._group_resize_handle: str | None = None
+        self._group_resize_bounds: QRect | None = None
+        self._group_resize_items: list[tuple[int, OverlayItem]] = []
         self._rotate_start_angle: float = 0.0
         self._rotate_start_rotation: int = 0
         self._drag_undo_snapshot: CanvasSnapshot | None = None
@@ -1513,6 +1518,13 @@ class AnnotationCanvas(QLabel):
             self._preview_end = None
             self._last_point = None
             self._preview_points = []
+            if self.selected_item_count() >= 2:
+                bounds = self.selection_bounds()
+                handle = self._group_handle_at(image_point, bounds) if bounds is not None else None
+                if handle is not None:
+                    self._begin_group_resize(handle)
+                    self._refresh()
+                    return
             primary_index = self._primary_selected_index()
             if self.has_single_selected_item() and primary_index is not None:
                 handle = self._find_handle_at(self._items[primary_index], image_point)
@@ -1632,6 +1644,14 @@ class AnnotationCanvas(QLabel):
         if self._inline_text_editor is not None:
             event.accept()
             return
+        if self._group_resize_handle is not None:
+            point = self._map_to_image(event.position().toPoint())
+            if point is not None:
+                keep_ratio = bool(event.modifiers() & Qt.KeyboardModifier.ShiftModifier)
+                self._drag_group_resize(point, keep_ratio=keep_ratio)
+                self._refresh()
+            event.accept()
+            return
         if self._tool == Tool.CROP:
             image_point = self._map_to_image(event.position().toPoint())
             if self._crop_handle is not None and image_point is not None:
@@ -1685,6 +1705,11 @@ class AnnotationCanvas(QLabel):
 
     def mouseReleaseEvent(self, event: QMouseEvent) -> None:  # noqa: N802
         if self._inline_text_editor is not None:
+            event.accept()
+            return
+        if self._group_resize_handle is not None:
+            self._finish_group_resize()
+            self._refresh()
             event.accept()
             return
         if not self.has_image():
@@ -1854,8 +1879,19 @@ class AnnotationCanvas(QLabel):
         painter.setRenderHint(QPainter.RenderHint.Antialiasing, True)
         painter.setRenderHint(QPainter.RenderHint.TextAntialiasing, True)
         painter.translate(effect_offset.x() * sx, effect_offset.y() * sy)
+        # Like Inkscape: every selected item keeps its dashed frame and the whole
+        # selection gets the box with the eight handles.
+        single_selection = self.has_single_selected_item()
         for index, item in enumerate(self._items):
-            self._draw_item_preview(painter, item, sx, sy, selected=index in self._selected_item_indices, show_handles=index == self._primary_selected_index() and self.has_single_selected_item())
+            self._draw_item_preview(
+                painter,
+                item,
+                sx,
+                sy,
+                selected=index in self._selected_item_indices,
+                show_handles=single_selection and index == self._primary_selected_index(),
+            )
+        self._draw_group_selection(painter, sx, sy, QPoint())
 
         if self._tool in (
             Tool.PEN,
@@ -2978,6 +3014,21 @@ class AnnotationCanvas(QLabel):
             else:
                 self.setCursor(Qt.CursorShape.CrossCursor)
             return
+        if self._tool == Tool.SELECT and point is not None and self.selected_item_count() >= 2:
+            bounds = self.selection_bounds()
+            handle = self._group_handle_at(point, bounds) if bounds is not None else None
+            if handle in {"top_left", "bottom_right"}:
+                self.setCursor(Qt.CursorShape.SizeFDiagCursor)
+                return
+            if handle in {"top_right", "bottom_left"}:
+                self.setCursor(Qt.CursorShape.SizeBDiagCursor)
+                return
+            if handle in {"top", "bottom"}:
+                self.setCursor(Qt.CursorShape.SizeVerCursor)
+                return
+            if handle in {"left", "right"}:
+                self.setCursor(Qt.CursorShape.SizeHorCursor)
+                return
         if self._tool != Tool.SELECT or point is None or not self.has_single_selected_item():
             self.setCursor(Qt.CursorShape.ArrowCursor)
             return
@@ -3032,6 +3083,169 @@ class AnnotationCanvas(QLabel):
         if snap:
             new_rotation = round(new_rotation / 15.0) * 15
         item.rotation = int(round(new_rotation)) % 360
+
+    # ── multiple selection: one box with eight handles ──
+
+    def selection_bounds(self) -> QRect | None:
+        """Union of the selected items, or None when fewer than two are selected."""
+
+        indices = [index for index in self._selected_item_indices if 0 <= index < len(self._items)]
+        if len(indices) < 2:
+            return None
+        bounds = self._rotated_item_bounds(self._items[indices[0]])
+        for index in indices[1:]:
+            bounds = bounds.united(self._rotated_item_bounds(self._items[index]))
+        return bounds
+
+    @staticmethod
+    def _item_geometry_rect(item: "OverlayItem") -> QRect:
+        """The item's own box, without the pen margins that ``bounds()`` adds.
+
+        Scaling works on this box, so anchoring the group on it keeps the
+        opposite corner still while the contents grow.
+        """
+
+        if item.kind in (Tool.PEN, Tool.MARKER_PEN) and item.points:
+            xs = [point.x() for point in item.points]
+            ys = [point.y() for point in item.points]
+            return QRect(QPoint(min(xs), min(ys)), QPoint(max(xs), max(ys))).normalized()
+        return QRect(item.start, item.end).normalized()
+
+    def _rotated_item_bounds(self, item: "OverlayItem") -> QRect:
+        if item.rotation % 360 == 0:
+            return self._item_geometry_rect(item)
+        center = self._rotation_center(item)
+        rect = self._item_geometry_rect(item)
+        corners = [
+            self._rotate_point_around(QPoint(int(point.x()), int(point.y())), center, item.rotation)
+            for point in (rect.topLeft(), rect.topRight(), rect.bottomRight(), rect.bottomLeft())
+        ]
+        return QPolygon(corners).boundingRect()
+
+    @staticmethod
+    def _group_handle_points(bounds: QRect) -> dict[str, QPoint]:
+        left, right = bounds.left(), bounds.right()
+        top, bottom = bounds.top(), bounds.bottom()
+        center_x, center_y = (left + right) // 2, (top + bottom) // 2
+        return {
+            "top_left": QPoint(left, top),
+            "top": QPoint(center_x, top),
+            "top_right": QPoint(right, top),
+            "left": QPoint(left, center_y),
+            "right": QPoint(right, center_y),
+            "bottom_left": QPoint(left, bottom),
+            "bottom": QPoint(center_x, bottom),
+            "bottom_right": QPoint(right, bottom),
+        }
+
+    def _group_handle_at(self, point: QPoint, bounds: QRect) -> str | None:
+        for name, handle_point in self._group_handle_points(bounds).items():
+            if QRect(handle_point.x() - 7, handle_point.y() - 7, 14, 14).contains(point):
+                return name
+        return None
+
+    def _begin_group_resize(self, handle: str) -> None:
+        bounds = self.selection_bounds()
+        if bounds is None:
+            return
+        self._group_resize_handle = handle
+        self._group_resize_bounds = QRect(bounds)
+        self._group_resize_items = [
+            (index, self._items[index].clone()) for index in self._selected_item_indices
+        ]
+        self._drag_start = None
+        self._active_handle = None
+        self._arm_drag_undo()
+
+    def _finish_group_resize(self) -> None:
+        self._group_resize_handle = None
+        self._group_resize_bounds = None
+        self._group_resize_items = []
+
+    @staticmethod
+    def _map_group_point(
+        point: QPoint, bounds: QRect, left: int, top: int, sx: float, sy: float
+    ) -> QPoint:
+        return QPoint(
+            round(left + (point.x() - bounds.left()) * sx),
+            round(top + (point.y() - bounds.top()) * sy),
+        )
+
+    def _drag_group_resize(self, point: QPoint, *, keep_ratio: bool = False) -> bool:
+        original = self._group_resize_bounds
+        handle = self._group_resize_handle
+        if original is None or handle is None:
+            return False
+        left, top = original.left(), original.top()
+        right, bottom = original.right() + 1, original.bottom() + 1
+        width = max(1, original.width())
+        height = max(1, original.height())
+        if "left" in handle:
+            left = min(point.x(), right - self._MIN_GROUP_SIZE)
+        if "right" in handle:
+            right = max(point.x(), left + self._MIN_GROUP_SIZE)
+        if "top" in handle:
+            top = min(point.y(), bottom - self._MIN_GROUP_SIZE)
+        if "bottom" in handle:
+            bottom = max(point.y(), top + self._MIN_GROUP_SIZE)
+        sx = (right - left) / width
+        sy = (bottom - top) / height
+        if keep_ratio and handle in self._GROUP_CORNERS:
+            # Follow the edge that changed most, then keep the original ratio.
+            if abs(sx - 1) >= abs(sy - 1):
+                sy = sx
+            else:
+                sx = sy
+            if "left" in handle:
+                left = round(right - width * sx)
+            else:
+                right = round(left + width * sx)
+            if "top" in handle:
+                top = round(bottom - height * sy)
+            else:
+                bottom = round(top + height * sy)
+        scale = (sx + sy) / 2
+        # One undo entry for the whole gesture, pushed on the first movement.
+        self._commit_drag_undo()
+        for index, original_item in self._group_resize_items:
+            if not 0 <= index < len(self._items):
+                continue
+            item = self._items[index]
+            item.start = self._map_group_point(original_item.start, original, left, top, sx, sy)
+            item.end = self._map_group_point(original_item.end, original, left, top, sx, sy)
+            if original_item.points:
+                item.points = [
+                    self._map_group_point(point_item, original, left, top, sx, sy)
+                    for point_item in original_item.points
+                ]
+            # The stroke width is a style, not part of the geometry: keeping it
+            # also keeps the box's margins (and therefore its anchor) stable.
+            if original_item.arrow_head_size:
+                item.arrow_head_size = max(1, round(original_item.arrow_head_size * scale))
+            if original_item.font_point_size and not original_item.fixed_size:
+                item.font_point_size = max(6, round(original_item.font_point_size * scale))
+        self._mark_dirty()
+        return True
+
+    def _draw_group_selection(self, painter: QPainter, sx: float, sy: float, offset: QPoint) -> None:
+        bounds = self.selection_bounds()
+        if bounds is None:
+            return
+        display = QRect(
+            round(bounds.left() * sx) + offset.x(),
+            round(bounds.top() * sy) + offset.y(),
+            max(1, round(bounds.width() * sx)),
+            max(1, round(bounds.height() * sy)),
+        )
+        painter.save()
+        painter.setPen(QPen(QColor("#1c7ed6"), 1, Qt.PenStyle.DashLine))
+        painter.setBrush(Qt.BrushStyle.NoBrush)
+        painter.drawRect(display)
+        painter.setPen(QPen(QColor("#1c7ed6"), 1))
+        painter.setBrush(QColor("#1c7ed6"))
+        for point in self._group_handle_points(display).values():
+            painter.drawRect(QRect(point.x() - 3, point.y() - 3, 6, 6))
+        painter.restore()
 
     def _begin_handle_drag(self, item: "OverlayItem", handle: str, image_point: QPoint) -> None:
         self._active_handle = handle
