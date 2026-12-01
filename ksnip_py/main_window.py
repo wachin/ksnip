@@ -704,10 +704,13 @@ class MainWindow(QMainWindow):
         return QIcon(pixmap)
 
     def _update_fill_mode_popup(self, tool: Tool | None) -> None:
-        # Only the Text tool gets the drop-down; the rest keep the cycling button.
         if not hasattr(self, "fill_mode_button") or not hasattr(self, "fill_mode_menu"):
             return
-        if tool == Tool.TEXT:
+        options = self._fill_mode_options_for_tool(tool)
+        allowed = {mode for _, mode in options}
+        for mode, action in self.fill_mode_menu_actions.items():
+            action.setVisible(mode in allowed)
+        if len(options) > 1:
             self.fill_mode_button.setMenu(self.fill_mode_menu)
             self.fill_mode_button.setPopupMode(QToolButton.ToolButtonPopupMode.InstantPopup)
         else:
@@ -1489,7 +1492,8 @@ class MainWindow(QMainWindow):
         self.fill_mode_menu_group = QActionGroup(self.fill_mode_menu)
         self.fill_mode_menu_group.setExclusive(True)
         self.fill_mode_menu_actions: dict[FillMode, QAction] = {}
-        for label, fill_mode_option in self._fill_mode_options_for_tool(Tool.TEXT):
+        # All three modes exist as actions; each tool hides the ones it lacks.
+        for label, fill_mode_option in self._fill_mode_options_for_tool(Tool.NUMBER):
             action = self.fill_mode_menu.addAction(
                 self._load_icon(self._fill_mode_icon_name(fill_mode_option)),
                 self.tr(label),

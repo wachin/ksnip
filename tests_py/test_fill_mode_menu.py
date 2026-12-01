@@ -90,14 +90,33 @@ class TextFillModeMenuTest(unittest.TestCase):
 
         self.assertEqual(self.text_item.fill_mode, FillMode.NO_BORDER_AND_NO_FILL)
 
-    def test_other_tools_keep_the_cycling_button(self):
+    def test_rectangle_gets_the_two_modes_in_a_drop_down(self):
         self.window.rect_action.trigger()
 
-        self.assertIsNone(self.window.fill_mode_button.menu())
-        before = self.window._current_fill_mode_value()
-        self.window._cycle_fill_mode()
+        menu = self.window.fill_mode_button.menu()
+        self.assertIsNotNone(menu)
+        visible = [action.text() for action in menu.actions() if action.isVisible()]
+        self.assertEqual(visible, ["Border and Fill", "Border and No Fill"])
 
-        self.assertNotEqual(self.window._current_fill_mode_value(), before)
+    def test_choosing_a_mode_applies_it_to_the_selected_rectangle(self):
+        rect = OverlayItem(
+            Tool.RECT, QPoint(60, 150), QPoint(220, 240), QColor("#e03131"), 3
+        )
+        self.canvas._items = [rect]
+        self.window.rect_action.trigger()
+        self.canvas._select_single_item(0)
+
+        self.window._choose_fill_mode(FillMode.BORDER_AND_NO_FILL)
+
+        self.assertEqual(rect.fill_mode, FillMode.BORDER_AND_NO_FILL)
+
+    def test_number_gets_the_three_modes(self):
+        self.window.number_action.trigger()
+
+        menu = self.window.fill_mode_button.menu()
+        self.assertIsNotNone(menu)
+        visible = [action.text() for action in menu.actions() if action.isVisible()]
+        self.assertEqual(len(visible), 3)
 
 
 if __name__ == "__main__":

@@ -71,6 +71,9 @@
   and read as damaged colours; they use a fine checkerboard now, and the custom
   colour button shows a colour swatch instead of an ellipsis that some fonts
   rendered as an empty box.
+* Changed: Rectangle, Ellipse, Number and Text Arrow now pick their fill mode
+  from the same drop-down as Text (two modes for the shapes and the text arrow,
+  three for the numbers) instead of the button that cycled through them.
 * Changed: The Arrange drop-down uses the same tighter rows (40 px instead of
   48 px); the icons and the font stay the same.
 * Changed: The Text fill mode menu uses tighter rows (40 px instead of 48 px);
