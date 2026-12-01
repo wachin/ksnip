@@ -573,7 +573,17 @@ Detalles que conviene recordar:
   names are bare and that `sha256sum -c` passes.
 - Background: `8vo/checksums-github-actions/entrada.md` (VectorCraft / repo2txt
   pattern). Manual run example: *Actions → Build packages → Run workflow* with
-  `tag: v0.2.3` publishes that release.
+  `tag: v0.3.0` publishes that release.
+- **Published `v0.3.0`** (2026-12-01), tag commit `0f05f67d`: release with the `.deb`
+  (+ `.buildinfo`/`.changes`), the AppImage, the macOS ZIP, the Windows portable ZIP,
+  the Windows installer and `SHA256SUMS.txt` with bare names (`sha256sum -c` works).
+- **Trap**: the first `v0.3.0` attempt failed at the Windows job because
+  `packaging/scripts/build-windows-portable.ps1` copied `LICENSE.txt` after the
+  licence was renamed to `LICENSE`. The script now picks the first licence it finds
+  among `LICENSE`, `LICENSE.txt`, `LICENSE.md` and `COPYING`, and
+  `test_ci_release.py` reads every root file the packaging scripts reference and
+  fails if one is missing. The tag was moved to the fix commit and re-pushed
+  (`git push --force origin v0.3.0`) because no release had been published yet.
 
 ## 2.17 Mirroring (Flip) — 2026-12-01
 

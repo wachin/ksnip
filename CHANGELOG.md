@@ -2,6 +2,13 @@
 
 ## ksnip_py 0.3.0 - 2026-12-01
 
+### Release build
+
+* Fixed: The Windows portable build copies the licence by name (`LICENSE`,
+  `LICENSE.txt`, `LICENSE.md` or `COPYING`) instead of a hard-coded `LICENSE.txt`.
+  After the licence was renamed to `LICENSE` the hard-coded path stopped the Windows
+  job, the installer and the release job.
+
 ### Spell checking, dictionary manager and menu fixes
 
 * New: Spell checking in text annotations uses the bundled
