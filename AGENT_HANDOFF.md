@@ -574,6 +574,11 @@ Detalles que conviene recordar:
 - Background: `8vo/checksums-github-actions/entrada.md` (VectorCraft / repo2txt
   pattern). Manual run example: *Actions → Build packages → Run workflow* with
   `tag: v0.3.0` publishes that release.
+- **VirusTotal**: the report of a build goes in the **release notes**, never in the
+  workflow (the hash changes with every build). `v0.3.0` includes the report of the
+  installer (`bd2032f4…`, 0/67) and the published file was checked to have that exact
+  hash. If the workflow runs again for the same tag it rewrites the notes, so the
+  VirusTotal section has to be added again.
 - **Published `v0.3.0`** (2026-12-01), tag commit `0f05f67d`: release with the `.deb`
   (+ `.buildinfo`/`.changes`), the AppImage, the macOS ZIP, the Windows portable ZIP,
   the Windows installer and `SHA256SUMS.txt` with bare names (`sha256sum -c` works).
