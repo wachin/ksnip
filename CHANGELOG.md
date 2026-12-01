@@ -71,6 +71,10 @@
   and read as damaged colours; they use a fine checkerboard now, and the custom
   colour button shows a colour swatch instead of an ellipsis that some fonts
   rendered as an empty box.
+* Added: The Text tool's fill mode is a drop-down like Arrange: Border and Fill,
+  Border and No Fill, No Border and No Fill, with their `fillType_*` icons. The
+  button shows the active mode, the menu marks it with a check, and choosing a mode
+  also applies it to the text that is selected.
 * Changed: The properties bar under the main toolbar got bigger icons: 22 px
   icons and 28 px controls instead of 16 px and 22 px, so the bar is as tall as the
   main toolbar (38 px) and the glyphs read at the same size.

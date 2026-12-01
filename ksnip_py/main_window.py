@@ -662,6 +662,64 @@ class MainWindow(QMainWindow):
         if fill_mode is None:
             fill_mode = FillMode.BORDER_AND_FILL
         self.fill_mode_button.setIcon(self._load_icon(self._fill_mode_icon_name(fill_mode)))
+        for mode, action in getattr(self, "fill_mode_menu_actions", {}).items():
+            if action.isChecked() != (mode == fill_mode):
+                action.setChecked(mode == fill_mode)
+            action.setIcon(self._fill_mode_action_icon(mode, checked=mode == fill_mode))
+
+    def _fill_mode_action_icon(self, fill_mode: FillMode, *, checked: bool) -> QIcon:
+        # A styled QMenu does not paint its check column, so the active mode
+        # carries a small check badge on the icon instead.
+        icon = self._load_icon(self._fill_mode_icon_name(fill_mode))
+        if not checked:
+            return icon
+        scale = 2
+        side = 32
+        pixmap = QPixmap(side * scale, side * scale)
+        pixmap.setDevicePixelRatio(scale)
+        pixmap.fill(Qt.GlobalColor.transparent)
+        painter = QPainter(pixmap)
+        painter.setRenderHint(QPainter.RenderHint.SmoothPixmapTransform, True)
+        painter.drawPixmap(0, 0, side, side, icon.pixmap(side, side))
+        radius = 7
+        box = QRect(side - radius * 2 - 1, side - radius * 2 - 1, radius * 2, radius * 2)
+        painter.setPen(QPen(QColor("#ffffff"), 1))
+        painter.setBrush(QColor("#1c7ed6"))
+        painter.drawEllipse(box)
+        painter.setPen(
+            QPen(
+                QColor("#ffffff"),
+                2,
+                Qt.PenStyle.SolidLine,
+                Qt.PenCapStyle.RoundCap,
+                Qt.PenJoinStyle.RoundJoin,
+            )
+        )
+        center = box.center()
+        painter.drawLine(box.left() + 4, center.y(), center.x() - 1, box.bottom() - 4)
+        painter.drawLine(center.x() - 1, box.bottom() - 4, box.right() - 4, box.top() + 5)
+        painter.end()
+        return QIcon(pixmap)
+
+    def _update_fill_mode_popup(self, tool: Tool | None) -> None:
+        # Only the Text tool gets the drop-down; the rest keep the cycling button.
+        if not hasattr(self, "fill_mode_button") or not hasattr(self, "fill_mode_menu"):
+            return
+        if tool == Tool.TEXT:
+            self.fill_mode_button.setMenu(self.fill_mode_menu)
+            self.fill_mode_button.setPopupMode(QToolButton.ToolButtonPopupMode.InstantPopup)
+        else:
+            self.fill_mode_button.setMenu(None)
+            self.fill_mode_button.setPopupMode(QToolButton.ToolButtonPopupMode.DelayedPopup)
+
+    def _choose_fill_mode(self, fill_mode: FillMode) -> None:
+        index = self.fill_mode.findData(fill_mode)
+        if index < 0:
+            return
+        if self.fill_mode.currentIndex() == index:
+            self._apply_fill_mode(index)
+        else:
+            self.fill_mode.setCurrentIndex(index)
 
     def _current_fill_mode_value(self) -> FillMode:
         fill_mode = self.fill_mode.currentData() if hasattr(self, "fill_mode") else None
@@ -696,6 +754,7 @@ class MainWindow(QMainWindow):
             self.fill_mode.setCurrentIndex(max(0, self.fill_mode.findData(target_mode)))
         self.fill_mode.blockSignals(False)
         self.fill_mode_button.setEnabled(len(options) > 1)
+        self._update_fill_mode_popup(tool)
         self._sync_fill_mode_button()
 
     def _sync_auxiliary_property_controls(self) -> None:
@@ -711,6 +770,9 @@ class MainWindow(QMainWindow):
             self._sync_sticker_button()
 
     def _cycle_fill_mode(self) -> None:
+        if self.fill_mode_button.menu() is not None:
+            # The Text tool opens its drop-down here instead of cycling.
+            return
         if self.fill_mode.count() == 0:
             return
         next_index = (self.fill_mode.currentIndex() + 1) % self.fill_mode.count()
@@ -1418,6 +1480,22 @@ class MainWindow(QMainWindow):
         self.fill_mode_button.setIconSize(QSize(self._PROPERTY_ICON_SIZE, self._PROPERTY_ICON_SIZE))
         self.fill_mode_button.setFixedSize(self._PROPERTY_CONTROL_HEIGHT, self._PROPERTY_CONTROL_HEIGHT)
         self.fill_mode_button.clicked.connect(self._cycle_fill_mode)
+        self.fill_mode_menu = QMenu(self.fill_mode_button)
+        apply_large_icon_menu_style(self.fill_mode_menu)
+        self.fill_mode_menu_group = QActionGroup(self.fill_mode_menu)
+        self.fill_mode_menu_group.setExclusive(True)
+        self.fill_mode_menu_actions: dict[FillMode, QAction] = {}
+        for label, fill_mode_option in self._fill_mode_options_for_tool(Tool.TEXT):
+            action = self.fill_mode_menu.addAction(
+                self._load_icon(self._fill_mode_icon_name(fill_mode_option)),
+                self.tr(label),
+            )
+            action.setCheckable(True)
+            self.fill_mode_menu_group.addAction(action)
+            action.triggered.connect(
+                lambda _checked=False, mode=fill_mode_option: self._choose_fill_mode(mode)
+            )
+            self.fill_mode_menu_actions[fill_mode_option] = action
         self.property_fill_mode_group = self._make_property_group(
             self._property_icon_label("fillType_borderAndFill", self.tr("Fill mode")),
             self.fill_mode_button,
@@ -1766,6 +1844,7 @@ class MainWindow(QMainWindow):
         self._sync_theme_actions()
         self._repolish_theme()
         self._refresh_theme_icons()
+        self._sync_fill_mode_button()
 
     def _refresh_theme_icons(self) -> None:
         for action in self.findChildren(QAction):
@@ -2764,7 +2843,9 @@ class MainWindow(QMainWindow):
         if fill_mode is None:
             return
         self._sync_fill_mode_button()
-        if canvas.tool() == Tool.SELECT and canvas.apply_fill_mode_to_selected_item(fill_mode):
+        if (
+            canvas.tool() == Tool.SELECT or canvas.selection_matches_tool()
+        ) and canvas.apply_fill_mode_to_selected_item(fill_mode):
             self.status_label.setText(self.tr("Updated selected item fill mode"))
             return
         canvas.set_fill_mode(fill_mode)

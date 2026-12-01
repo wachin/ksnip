@@ -485,6 +485,25 @@ Decisiones:
   cambia el número de seleccionados, para saber que la selección múltiple está
   activa.
 
+### 2.14 Modo de relleno del Texto (desplegable)
+
+Con la herramienta **Texto** el botón de relleno de la barra de propiedades abre un
+menú (`fill_mode_menu`) en vez de ir rotando: tres acciones marcables con los iconos
+`fillType_borderAndFill`, `fillType_borderAndNoFill` y `fillType_noBorderAndNoFill`
+(están en `icons/kimageannotator/<variante>/` y `_load_icon()` ya los busca ahí).
+`_update_fill_mode_popup()` pone el menú (`InstantPopup`) solo para `Tool.TEXT`; el
+resto de herramientas conserva el botón que rota (`_cycle_fill_mode()` sale si hay
+menú). `_choose_fill_mode()` cambia el índice del `QComboBox` oculto, que dispara
+`_apply_fill_mode()`: aplica al elemento seleccionado si la selección es del tipo de
+la herramienta activa (antes solo con la flecha) y guarda el predeterminado.
+
+**Un `QMenu` con hoja de estilo no pinta su columna de check** (`QMenu::indicator`
+con `image:` no dibuja nada aunque se le dé `subcontrol-position`), así que el modo
+activo lleva una **insignia de check dibujada sobre el icono**
+(`_fill_mode_action_icon()`): círculo azul #1c7ed6 con el check blanco, en un pixmap
+2× para que no se vea borroso en pantallas HiDPI. El icono del botón sigue siendo el
+del modo (`_sync_fill_mode_button()`); al cambiar de tema se rehacen las insignias.
+
 ## 3. Decisiones que no se deben revertir
 
 1. **Toolkit solo en Windows.** No "arreglar" Linux habilitando el toolkit: la
