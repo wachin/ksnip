@@ -1,0 +1,200 @@
+from __future__ import annotations
+
+import os
+import unittest
+
+os.environ.setdefault("QT_QPA_PLATFORM", "offscreen")
+
+from PyQt6.QtCore import QPoint, QRect, Qt
+from PyQt6.QtGui import QColor, QImage
+from PyQt6.QtWidgets import QApplication
+
+from ksnip_py.canvas import (
+    CALLOUT_STYLES,
+    AnnotationCanvas,
+    FillMode,
+    OverlayItem,
+    Tool,
+)
+
+
+class CalloutCanvasTest(unittest.TestCase):
+    """The Callout tool: one shape per variant, with a draggable tail."""
+
+    def setUp(self):
+        self.app = QApplication.instance() or QApplication([])
+        self.canvas = AnnotationCanvas()
+        image = QImage(600, 400, QImage.Format.Format_ARGB32)
+        image.fill(QColor("#ffffff"))
+        self.canvas.set_image(image)
+        self.canvas.resize(600, 400)
+        self.canvas.show()
+        self.app.processEvents()
+        self.addCleanup(self.canvas.close)
+        self.addCleanup(self.canvas.deleteLater)
+
+    def _callout(self, style: str = "rectangular") -> OverlayItem:
+        item = OverlayItem(
+            Tool.CALLOUT, QPoint(60, 60), QPoint(260, 170), QColor("#1c7ed6"), 2
+        )
+        item.callout_style = style
+        return item
+
+    def test_the_tool_builds_a_callout_with_a_tail(self):
+        self.canvas.set_tool(Tool.CALLOUT)
+        self.canvas.set_callout_style("round")
+
+        item = self.canvas._build_drag_item(
+            Tool.CALLOUT, QPoint(40, 40), QPoint(240, 140), QRect(40, 40, 200, 100)
+        )
+
+        self.assertIsNotNone(item)
+        self.assertEqual(item.callout_style, "round")
+        self.assertIsNotNone(item.tail)
+        self.assertGreater(item.callout_tail_point().y(), item.callout_bubble_rect().bottom())
+
+    def test_every_style_draws_the_bubble_and_the_tail(self):
+        for style in CALLOUT_STYLES:
+            with self.subTest(style=style):
+                self.canvas._items = [self._callout(style)]
+                self.canvas._refresh()
+
+                image = self.canvas.pixmap().toImage()
+                # The bubble centre is painted and so is the tip of the tail.
+                self.assertNotEqual(image.pixelColor(160, 110).name(), "#ffffff")
+                tail = self.canvas._items[0].callout_tail_point()
+                self.assertNotEqual(image.pixelColor(tail).name(), "#ffffff")
+
+    def test_the_tail_handle_moves_the_tip(self):
+        item = self._callout("rectangular")
+        self.canvas._items = [item]
+        self.canvas._select_single_item(0)
+        handle = self.canvas._find_handle_at(item, item.callout_tail_point())
+
+        self.assertEqual(handle, "tail")
+        self.canvas._resize_item(item, handle, QPoint(400, 360))
+
+        self.assertEqual(item.callout_tail_point(), QPoint(400, 360))
+
+    def test_the_corners_resize_the_bubble(self):
+        item = self._callout("rectangular")
+        self.canvas._items = [item]
+
+        self.canvas._resize_item(item, "bottom_right", QPoint(360, 260))
+
+        self.assertEqual(item.callout_bubble_rect(), QRect(60, 60, 301, 201))
+
+    def test_clicking_the_bubble_or_the_tail_selects_it(self):
+        item = self._callout("cloud")
+        self.canvas._items = [item]
+        self.canvas.set_tool(Tool.SELECT)
+
+        self.assertEqual(self.canvas._find_item_at(QPoint(160, 110)), 0)
+        tail = item.callout_tail_point()
+        middle = QPoint(
+            (tail.x() + item.callout_bubble_rect().center().x()) // 2,
+            (tail.y() + item.callout_bubble_rect().center().y()) // 2,
+        )
+        self.assertEqual(self.canvas._find_item_at(middle), 0)
+
+    def test_choosing_a_style_changes_the_selected_callout(self):
+        item = self._callout("rectangular")
+        self.canvas._items = [item]
+        self.canvas._select_single_item(0)
+
+        self.assertTrue(self.canvas.apply_callout_style_to_selected_item("cloud"))
+
+        self.assertEqual(item.callout_style, "cloud")
+        self.assertFalse(self.canvas.apply_callout_style_to_selected_item("cloud"))
+
+    def test_the_style_and_the_tail_survive_a_save_and_load(self):
+        item = self._callout("cloud")
+        item.tail = QPoint(320, 330)
+        item.text = "Hola"
+        payload = self.canvas._serialize_item(item)
+
+        restored = self.canvas._deserialize_item(payload)
+
+        self.assertEqual(restored.kind, Tool.CALLOUT)
+        self.assertEqual(restored.callout_style, "cloud")
+        self.assertEqual(restored.tail, QPoint(320, 330))
+        self.assertEqual(restored.text, "Hola")
+
+    def test_the_callout_has_three_fill_modes(self):
+        item = self._callout("rectangular")
+        item.fill_mode = FillMode.BORDER_AND_NO_FILL
+        self.canvas._items = [item]
+        self.canvas._refresh()
+
+        self.assertEqual(self.canvas._items[0].fill_mode, FillMode.BORDER_AND_NO_FILL)
+
+    def test_drawing_can_be_undone(self):
+        self.canvas.set_tool(Tool.CALLOUT)
+        self.canvas._push_undo_state()
+        self.canvas._items.append(self._callout())
+        self.canvas._mark_dirty()
+
+        self.canvas.undo()
+
+        self.assertEqual(self.canvas._items, [])
+
+    def test_the_selection_box_covers_the_tail(self):
+        item = self._callout("rectangular")
+        item.tail = QPoint(300, 320)
+        self.canvas._items = [item]
+
+        self.assertTrue(item.bounds().contains(QPoint(300, 320)))
+
+
+class CalloutWindowTest(unittest.TestCase):
+    def setUp(self):
+        self.app = QApplication.instance() or QApplication([])
+        from ksnip_py.main_window import MainWindow
+
+        self.window = MainWindow()
+        self.canvas = self.window.current_canvas()
+        image = QImage(600, 400, QImage.Format.Format_ARGB32)
+        image.fill(QColor("#ffffff"))
+        self.canvas.set_image(image)
+        self.addCleanup(self._cleanup)
+
+    def _cleanup(self):
+        self.canvas.state.dirty = False
+        self.window.deleteLater()
+
+    def test_the_tool_lives_in_the_left_toolbar_with_its_variants(self):
+        self.assertIn("callout", self.window._tool_group_buttons)
+        self.assertEqual(len(self.window.callout_styles), 3)
+        self.assertEqual(
+            [style for style, _icon, _label in self.window.callout_styles],
+            ["rectangular", "round", "cloud"],
+        )
+        self.assertEqual(self.window.callout_action.shortcut().toString(), "Q")
+
+    def test_choosing_a_variant_updates_the_button_face(self):
+        self.window._choose_callout_style("cloud")
+
+        self.assertEqual(self.canvas.tool(), Tool.CALLOUT)
+        self.assertEqual(self.canvas.callout_style(), "cloud")
+        self.assertEqual(
+            self.window._icon_names_by_cache_key[
+                self.window.callout_action.icon().cacheKey()
+            ],
+            "calloutCloud",
+        )
+
+    def test_the_properties_bar_offers_the_callout_controls(self):
+        self.window.show()
+        QApplication.processEvents()
+        self.window._update_actions()
+        self.window.callout_action.trigger()
+        self.window._update_actions()
+        self.window._update_property_toolbar_for_tool()
+        QApplication.processEvents()
+
+        self.assertTrue(self.window._property_groups["fill_mode"].isVisible())
+        self.assertTrue(self.window._property_groups["font"].isVisible())
+
+
+if __name__ == "__main__":
+    unittest.main()

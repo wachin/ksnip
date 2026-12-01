@@ -878,7 +878,7 @@ See [ROADMAP.md](ROADMAP.md) for the detailed implementation status and referenc
 - Editable `.ksnip` project files and SVG export for continued editing in Inkscape.
 - Multiple image tabs with dirty-state tracking and dynamic window titles.
 - Recent images, containing-directory access, path copying, and Data URI copying.
-- Annotation tools for selection, pen, markers, lines, arrows, shapes, text, numbers, blur, pixelate, stickers, and crop.
+- Annotation tools for selection, pen, markers, lines, arrows, shapes, text, numbers, callouts (rectangular, round and cloud), blur, pixelate, stickers, and crop.
 - Inline multiline text editing with re-editing and spell-checking suggestions
   (system `hunspell` on Linux and macOS, the bundled toolkit on Windows).
 - Multiple selection, move, resize, duplicate, ordering, copy/paste, undo, and redo.
@@ -1215,6 +1215,7 @@ focus.
 | Number | `N` | Number pointer | `O` |
 | Number arrow | `W` | Blur | `B` |
 | Pixelate | `X` | Sticker | `I` |
+| Callout | `Q` | | |
 
 ### Zoom and pointer shortcuts
 

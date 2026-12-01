@@ -71,6 +71,11 @@
   and read as damaged colours; they use a fine checkerboard now, and the custom
   colour button shows a colour swatch instead of an ellipsis that some fonts
   rendered as an empty box.
+* Added: Callout tool in the left toolbar (`Q`) with three shapes: rectangular,
+  round and cloud. Drag to draw the bubble, type inside, and drag the handle at the
+  tail tip to point it anywhere; the three variants are picked from the button
+  drop-down and are also applied to the selected callout. Each callout keeps its
+  own shape, stroke and fill, and is saved in `.ksnip` projects and SVG exports.
 * Changed: Rectangle, Ellipse, Number and Text Arrow now pick their fill mode
   from the same drop-down as Text (two modes for the shapes and the text arrow,
   three for the numbers) instead of the button that cycled through them.

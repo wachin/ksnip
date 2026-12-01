@@ -543,6 +543,32 @@ Detalles que conviene recordar:
 - El grosor del trazo no se escala al redimensionar un grupo; el texto y las
   cabezas de flecha sí.
 
+### 2.16 Callouts (bocadillos)
+
+La herramienta **Callout** (`Tool.CALLOUT`, atajo `Q`) vive en la barra izquierda
+como un grupo con desplegable, igual que Arrange: el botón principal muestra la
+variante activa y el menú ofrece las tres formas.
+
+- Solo tres estilos: `rectangular`, `round` y `cloud` (`CALLOUT_STYLES`). Los
+  `line-callout-1/2/3` de LibreOffice se descartaron porque en una herramienta de
+  capturas no aportan frente a la cola triangular.
+- Iconos en `icons/kimageannotator/{light,dark}/`: `calloutshapes` (maestro, el
+  del README de LibreOffice), `calloutRectangular`, `calloutRound` y
+  `calloutCloud`, dibujados desde cero (misma geometría que el lienzo, sin copiar
+  el SVG de Colibre).
+- El elemento guarda `callout_style` y `tail` (punta de la cola) en `OverlayItem`;
+  el bocadillo son `start`/`end` y se dibuja con `_draw_callout()` (rect, rect
+  redondeado o nube de círculos unidos). `_handle_points()` añade un tirador
+  `tail`; `_resize_item()` mueve la punta con él.
+- El texto se edita en línea (`_is_text_like()` incluye `CALLOUT`), pero
+  `_finish_inline_text_edit()` **no** agranda el bocadillo al escribir (solo
+  aplica a `TEXT`). Cancelar o dejar vacío un callout nuevo conserva la forma.
+- Elegir una variante en el desplegable aplica también al callout seleccionado
+  (`apply_callout_style_to_selected_item()`, con undo) y se persiste en
+  `editor/callout_style`.
+- Se serializa en los proyectos `.ksnip` (`callout_style`, `tail`) y se exporta a
+  SVG (`project_io.export_svg()`, con el polígono de la cola).
+
 ## 3. Decisiones que no se deben revertir
 
 1. **Toolkit solo en Windows.** No "arreglar" Linux habilitando el toolkit: la
@@ -840,6 +866,9 @@ recoge.
   vez de repetirla. No lanzar la precarga desde `set_tool`: competía con el tecleo
   por el GIL y lo hacía más lento (287 ms/carácter medidos).
 
+- **Los callouts no agrandan el bocadillo al escribir**: `_finish_inline_text_edit()`
+  solo aplica el tamaño natural a `Tool.TEXT`; si se extiende a los callouts, el
+  recuadro dibujado por el usuario se deforma.
 - **Un `QMenu` con hoja de estilo no dibuja su columna de check**: ni
   `QMenu::indicator { image: ... }` ni `subcontrol-position` lo arreglan (probado).
   Para marcar la opción activa hay que dibujar la insignia sobre el icono

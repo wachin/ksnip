@@ -489,6 +489,32 @@ class MainWindow(QMainWindow):
         self._set_tool_group_default_action(group_name, action)
         self.set_tool(tool)
 
+    @staticmethod
+    def _normalized_callout_style(style: str) -> str:
+        return style if style in {"rectangular", "round", "cloud"} else "rectangular"
+
+    def _callout_icon_name(self, style: str) -> str:
+        for value, icon_name, _label in self.callout_styles:
+            if value == style:
+                return icon_name
+        return "calloutRectangular"
+
+    def _choose_callout_style(self, style: str) -> None:
+        """Pick the callout variant and show it on the group button face."""
+
+        self._callout_style = self._normalized_callout_style(style)
+        action = self.callout_style_actions.get(self._callout_style)
+        if action is not None and not action.isChecked():
+            action.setChecked(True)
+        self.callout_action.setIcon(self._load_icon(self._callout_icon_name(self._callout_style)))
+        canvas = self.current_canvas()
+        if canvas is not None:
+            canvas.set_callout_style(self._callout_style)
+            canvas.apply_callout_style_to_selected_item(self._callout_style)
+            if canvas.tool() != Tool.CALLOUT:
+                self.set_tool(Tool.CALLOUT)
+        self._settings.setValue("editor/callout_style", self._callout_style)
+
     def _make_tool_group_widget(self, group_name: str, main_action: QAction, menu_actions: list[QAction], *, enable_menu: bool = True) -> QWidget:
         host = QWidget(self)
         layout = QHBoxLayout(host)
@@ -731,7 +757,7 @@ class MainWindow(QMainWindow):
         return fill_mode if isinstance(fill_mode, FillMode) else FillMode.BORDER_AND_FILL
 
     def _fill_mode_options_for_tool(self, tool: Tool | None) -> list[tuple[str, FillMode]]:
-        if tool in {Tool.TEXT, Tool.NUMBER, Tool.NUMBER_ARROW}:
+        if tool in {Tool.TEXT, Tool.NUMBER, Tool.NUMBER_ARROW, Tool.CALLOUT}:
             return [
                 ("Border and Fill", FillMode.BORDER_AND_FILL),
                 ("Border and No Fill", FillMode.BORDER_AND_NO_FILL),
@@ -847,6 +873,7 @@ class MainWindow(QMainWindow):
             Tool.ELLIPSE,
             Tool.MARKER_RECT,
             Tool.MARKER_ELLIPSE,
+            Tool.CALLOUT,
         }
         show_width = tool in {
             Tool.ARROW,
@@ -860,6 +887,7 @@ class MainWindow(QMainWindow):
             Tool.NUMBER_ARROW,
             Tool.RECT,
             Tool.ELLIPSE,
+            Tool.CALLOUT,
         }
         show_text_color = tool in {
             Tool.TEXT,
@@ -868,6 +896,7 @@ class MainWindow(QMainWindow):
             Tool.NUMBER,
             Tool.NUMBER_POINTER,
             Tool.NUMBER_ARROW,
+            Tool.CALLOUT,
         }
         show_fill_mode = tool in {
             Tool.TEXT,
@@ -876,6 +905,7 @@ class MainWindow(QMainWindow):
             Tool.NUMBER_ARROW,
             Tool.RECT,
             Tool.ELLIPSE,
+            Tool.CALLOUT,
         }
         show_opacity = tool in {
             Tool.DUPLICATE,
@@ -893,6 +923,7 @@ class MainWindow(QMainWindow):
             Tool.ELLIPSE,
             Tool.IMAGE,
             Tool.STICKER,
+            Tool.CALLOUT,
         }
         show_font = tool in {
             Tool.TEXT,
@@ -901,6 +932,7 @@ class MainWindow(QMainWindow):
             Tool.NUMBER,
             Tool.NUMBER_POINTER,
             Tool.NUMBER_ARROW,
+            Tool.CALLOUT,
         }
         show_style = show_font
         show_number = tool in {Tool.NUMBER, Tool.NUMBER_POINTER, Tool.NUMBER_ARROW}
@@ -920,6 +952,7 @@ class MainWindow(QMainWindow):
             Tool.ELLIPSE,
             Tool.IMAGE,
             Tool.STICKER,
+            Tool.CALLOUT,
         }
         show_scaling = tool == Tool.STICKER
         show_sticker = tool == Tool.STICKER
@@ -1128,6 +1161,30 @@ class MainWindow(QMainWindow):
         self.ellipse_action.triggered.connect(lambda: self._select_group_tool("shape", self.ellipse_action, Tool.ELLIPSE))
         self.tool_action_group.addAction(self.ellipse_action)
 
+        self.callout_styles = (
+            ("rectangular", "calloutRectangular", self.tr("Rectangular Callout")),
+            ("round", "calloutRound", self.tr("Round Callout")),
+            ("cloud", "calloutCloud", self.tr("Cloud Callout")),
+        )
+        self._callout_style = self._normalized_callout_style(
+            str(self._settings.value("editor/callout_style", "rectangular"))
+        )
+        self.callout_action = self._make_tool_action(
+            self._callout_icon_name(self._callout_style), self.tr("Callout"), Tool.CALLOUT
+        )
+        self.callout_style_action_group = QActionGroup(self)
+        self.callout_style_action_group.setExclusive(True)
+        self.callout_style_actions: dict[str, QAction] = {}
+        for style, icon_name, label in self.callout_styles:
+            action = QAction(self._load_icon(icon_name), label, self)
+            action.setCheckable(True)
+            action.setChecked(style == self._callout_style)
+            action.triggered.connect(
+                lambda _checked=False, value=style: self._choose_callout_style(value)
+            )
+            self.callout_style_action_group.addAction(action)
+            self.callout_style_actions[style] = action
+
         self.text_action = QAction(self._load_icon("text"), self.tr("Text"), self)
         self.text_action.setCheckable(True)
         self.text_action.triggered.connect(lambda: self._select_group_tool("text", self.text_action, Tool.TEXT))
@@ -1193,6 +1250,7 @@ class MainWindow(QMainWindow):
             (self.pixelate_action, "X"),
             (self.rect_action, "R"),
             (self.ellipse_action, "E"),
+            (self.callout_action, "Q"),
             (self.sticker_action, "I"),
         ):
             action.setShortcut(shortcut)
@@ -1720,6 +1778,16 @@ class MainWindow(QMainWindow):
                 "shape",
                 self.rect_action,
                 [self.rect_action, self.ellipse_action],
+            )
+        )
+        tools_layout.addWidget(
+            self._make_tool_group_widget(
+                "callout",
+                self.callout_action,
+                [
+                    self.callout_style_actions[style]
+                    for style, _icon_name, _label in self.callout_styles
+                ],
             )
         )
         tools_layout.addWidget(self._make_single_tool_widget(self.sticker_action))
@@ -2403,6 +2471,7 @@ class MainWindow(QMainWindow):
         canvas.set_font_point_size(initial_font.pointSize())
         canvas.set_text_color(self._stored_text_color_for_tool(self._current_tool()))
         canvas.set_fill_mode(self._current_fill_mode_value())
+        canvas.set_callout_style(self._callout_style)
         canvas.set_bold(initial_font.bold())
         canvas.set_italic(initial_font.italic())
         canvas.set_underline(initial_font.underline())
@@ -2437,6 +2506,8 @@ class MainWindow(QMainWindow):
         canvas = self.current_canvas()
         if canvas is not None:
             canvas.set_tool(tool)
+            if tool == Tool.CALLOUT:
+                canvas.set_callout_style(self._callout_style)
 
         if tool == Tool.LINE:
             self._set_tool_group_default_action("arrow", self.line_action)
@@ -2472,6 +2543,8 @@ class MainWindow(QMainWindow):
             self._set_tool_group_default_action("shape", self.rect_action)
         elif tool == Tool.ELLIPSE:
             self._set_tool_group_default_action("shape", self.ellipse_action)
+        elif tool == Tool.CALLOUT:
+            self._set_tool_group_default_action("callout", self.callout_action)
         elif tool == Tool.STICKER:
             self.sticker_action.setChecked(True)
         self.select_action.setChecked(tool == Tool.SELECT)
@@ -2482,6 +2555,7 @@ class MainWindow(QMainWindow):
         self.double_arrow_action.setChecked(tool == Tool.DOUBLE_ARROW)
         self.rect_action.setChecked(tool == Tool.RECT)
         self.ellipse_action.setChecked(tool == Tool.ELLIPSE)
+        self.callout_action.setChecked(tool == Tool.CALLOUT)
         self.marker_rect_action.setChecked(tool == Tool.MARKER_RECT)
         self.marker_ellipse_action.setChecked(tool == Tool.MARKER_ELLIPSE)
         self.text_action.setChecked(tool == Tool.TEXT)
@@ -2510,7 +2584,15 @@ class MainWindow(QMainWindow):
 
     @staticmethod
     def _default_fill_mode_for_tool(tool: Tool) -> FillMode:
-        if tool in {Tool.RECT, Tool.NUMBER, Tool.NUMBER_ARROW, Tool.TEXT_POINTER, Tool.NUMBER_POINTER, Tool.TEXT}:
+        if tool in {
+            Tool.RECT,
+            Tool.NUMBER,
+            Tool.NUMBER_ARROW,
+            Tool.TEXT_POINTER,
+            Tool.NUMBER_POINTER,
+            Tool.TEXT,
+            Tool.CALLOUT,
+        }:
             return FillMode.BORDER_AND_FILL
         if tool == Tool.TEXT_ARROW:
             return FillMode.NO_BORDER_AND_NO_FILL
@@ -2554,6 +2636,7 @@ class MainWindow(QMainWindow):
             Tool.NUMBER_POINTER: 1,
             Tool.TEXT_POINTER: 1,
             Tool.DUPLICATE: 1,
+            Tool.CALLOUT: 2,
         }
         return defaults.get(tool, 3)
 
@@ -2579,6 +2662,7 @@ class MainWindow(QMainWindow):
             Tool.ARROW, Tool.DOUBLE_ARROW, Tool.LINE, Tool.PEN, Tool.MARKER_PEN,
             Tool.TEXT, Tool.TEXT_POINTER, Tool.TEXT_ARROW, Tool.NUMBER, Tool.NUMBER_POINTER,
             Tool.NUMBER_ARROW, Tool.RECT, Tool.ELLIPSE, Tool.MARKER_RECT, Tool.MARKER_ELLIPSE,
+            Tool.CALLOUT,
         }
         if tool not in color_tools:
             return
@@ -2598,7 +2682,7 @@ class MainWindow(QMainWindow):
     def _text_color_tools() -> set[Tool]:
         return {
             Tool.TEXT, Tool.TEXT_POINTER, Tool.TEXT_ARROW,
-            Tool.NUMBER, Tool.NUMBER_POINTER, Tool.NUMBER_ARROW,
+            Tool.NUMBER, Tool.NUMBER_POINTER, Tool.NUMBER_ARROW, Tool.CALLOUT,
         }
 
     def _stored_text_color_for_tool(self, tool: Tool) -> QColor:
@@ -2682,13 +2766,14 @@ class MainWindow(QMainWindow):
         return tool in {
             Tool.PEN, Tool.LINE, Tool.NUMBER, Tool.NUMBER_POINTER, Tool.NUMBER_ARROW,
             Tool.ARROW, Tool.DOUBLE_ARROW, Tool.RECT, Tool.ELLIPSE, Tool.STICKER, Tool.TEXT,
+            Tool.CALLOUT,
         }
 
     def _restore_shadow_and_opacity_for_tool(self, tool: Tool) -> None:
         shadow_tools = {
             Tool.ARROW, Tool.DOUBLE_ARROW, Tool.LINE, Tool.PEN, Tool.TEXT, Tool.TEXT_POINTER,
             Tool.TEXT_ARROW, Tool.NUMBER, Tool.NUMBER_POINTER, Tool.NUMBER_ARROW,
-            Tool.RECT, Tool.ELLIPSE, Tool.IMAGE, Tool.STICKER,
+            Tool.RECT, Tool.ELLIPSE, Tool.IMAGE, Tool.STICKER, Tool.CALLOUT,
         }
         opacity_tools = shadow_tools | {Tool.DUPLICATE}
         canvas = self.current_canvas()
@@ -4677,7 +4762,12 @@ class MainWindow(QMainWindow):
         has_image = canvas is not None and canvas.has_image()
         self._apply_editor_visibility(has_image)
         has_selected_item = canvas is not None and canvas.has_selected_item()
-        can_edit_text = canvas is not None and canvas.selected_item_kind() in (Tool.TEXT, Tool.TEXT_POINTER, Tool.TEXT_ARROW)
+        can_edit_text = canvas is not None and canvas.selected_item_kind() in (
+            Tool.TEXT,
+            Tool.TEXT_POINTER,
+            Tool.TEXT_ARROW,
+            Tool.CALLOUT,
+        )
         self.save_action.setEnabled(has_image)
         self.save_as_action.setEnabled(has_image)
         self.export_svg_action.setEnabled(has_image)
@@ -5068,6 +5158,7 @@ class MainWindow(QMainWindow):
             (Tool.DOUBLE_ARROW, self.double_arrow_action),
             (Tool.RECT, self.rect_action),
             (Tool.ELLIPSE, self.ellipse_action),
+            (Tool.CALLOUT, self.callout_action),
             (Tool.MARKER_RECT, self.marker_rect_action),
             (Tool.MARKER_ELLIPSE, self.marker_ellipse_action),
             (Tool.TEXT, self.text_action),

@@ -148,6 +148,76 @@ def export_svg(path: str, canvas) -> None:
             else:
                 attrs.update({"x": str(left), "y": str(top), "width": str(w), "height": str(h)})
                 ET.SubElement(parent, f"{{{SVG_NS}}}rect", attrs)
+        elif kind == "callout":
+            from .canvas import AnnotationCanvas
+
+            callout = AnnotationCanvas._deserialize_item(item)
+            bubble = callout.callout_bubble_rect()
+            style = callout.callout_style
+            shape_attrs = {
+                **common,
+                "stroke": stroke if has_border else "none",
+                "stroke-width": str(width),
+                "fill": stroke if has_fill else "none",
+            }
+            if style == "round":
+                shape_attrs.update(
+                    {
+                        "x": str(bubble.x()),
+                        "y": str(bubble.y()),
+                        "width": str(bubble.width()),
+                        "height": str(bubble.height()),
+                        "rx": str(min(bubble.width(), bubble.height()) * 0.3),
+                    }
+                )
+                ET.SubElement(parent, f"{{{SVG_NS}}}rect", shape_attrs)
+            elif style == "cloud":
+                shape_attrs.update(
+                    {
+                        "x": str(bubble.x()),
+                        "y": str(bubble.y()),
+                        "width": str(bubble.width()),
+                        "height": str(bubble.height()),
+                        "rx": str(min(bubble.width(), bubble.height()) * 0.25),
+                    }
+                )
+                ET.SubElement(parent, f"{{{SVG_NS}}}rect", shape_attrs)
+            else:
+                shape_attrs.update(
+                    {
+                        "x": str(bubble.x()),
+                        "y": str(bubble.y()),
+                        "width": str(bubble.width()),
+                        "height": str(bubble.height()),
+                    }
+                )
+                ET.SubElement(parent, f"{{{SVG_NS}}}rect", shape_attrs)
+            polygon = callout.callout_tail_polygon()
+            ET.SubElement(
+                parent,
+                f"{{{SVG_NS}}}polygon",
+                {
+                    **common,
+                    "stroke": stroke if has_border else "none",
+                    "stroke-width": str(width),
+                    "fill": stroke if has_fill else "none",
+                    "points": " ".join(f"{point.x()},{point.y()}" for point in polygon),
+                },
+            )
+            text_attrs = {
+                **common,
+                "x": str(bubble.x() + bubble.width() / 2),
+                "y": str(bubble.y() + bubble.height() / 2),
+                "fill": text_color,
+                "fill-opacity": str(text_alpha),
+                "font-family": item.get("font_family") or "sans-serif",
+                "font-size": str(item.get("font_point_size") or 15),
+                "text-anchor": "middle",
+                "dominant-baseline": "middle",
+                "font-weight": "bold" if item.get("bold") else "normal",
+                "font-style": "italic" if item.get("italic") else "normal",
+            }
+            ET.SubElement(parent, f"{{{SVG_NS}}}text", text_attrs).text = item.get("text") or ""
         elif kind in {"text", "text_arrow", "text_pointer", "number", "number_pointer", "number_arrow"}:
             bounds = item.get("svg_bounds") or [min(x1, x2), min(y1, y2), abs(x2 - x1), abs(y2 - y1)]
             bx, by, bw, bh = bounds

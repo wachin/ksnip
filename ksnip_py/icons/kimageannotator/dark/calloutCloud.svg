@@ -1,0 +1,12 @@
+<?xml version="1.0" encoding="UTF-8" standalone="no"?>
+<svg xmlns="http://www.w3.org/2000/svg" width="32" height="32" viewBox="0 0 32 32" version="1.1">
+  <title>Cloud callout</title>
+  <g fill="#e6e6e6">
+    <circle cx="16" cy="12.5" r="8.2"/>
+    <circle cx="8.8" cy="14.5" r="5.4"/>
+    <circle cx="23.2" cy="14.5" r="5.4"/>
+    <circle cx="11.6" cy="9" r="4.8"/>
+    <circle cx="20.4" cy="9.2" r="4.8"/>
+  </g>
+  <path d="M11 21 L7.5 30 L18 21 Z" fill="#e6e6e6"/>
+</svg>

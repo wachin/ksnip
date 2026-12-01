@@ -4,10 +4,10 @@ import base64
 import json
 from dataclasses import dataclass
 from enum import Enum
-from math import atan2, cos, degrees, hypot, radians, sin
+from math import atan2, cos, degrees, hypot, pi, radians, sin
 from pathlib import Path
 
-from PyQt6.QtCore import QBuffer, QByteArray, QIODevice, QPoint, QRect, QRectF, QSize, Qt, QTimer, pyqtSignal
+from PyQt6.QtCore import QBuffer, QByteArray, QIODevice, QPoint, QPointF, QRect, QRectF, QSize, Qt, QTimer, pyqtSignal
 from PyQt6.QtGui import QAction, QColor, QContextMenuEvent, QFont, QFontMetrics, QIcon, QImage, QKeySequence, QMouseEvent, QPainter, QPainterPath, QPalette, QPen, QPixmap, QPolygon, QTransform, QWheelEvent
 from PyQt6.QtWidgets import QApplication, QButtonGroup, QCheckBox, QColorDialog, QDialog, QDialogButtonBox, QFormLayout, QGraphicsDropShadowEffect, QGraphicsScene, QGridLayout, QGroupBox, QHBoxLayout, QLabel, QMenu, QPushButton, QRadioButton, QSizePolicy, QSpinBox, QVBoxLayout
 
@@ -437,6 +437,7 @@ class Tool(str, Enum):
     ELLIPSE = "ellipse"
     MARKER_RECT = "marker_rect"
     MARKER_ELLIPSE = "marker_ellipse"
+    CALLOUT = "callout"
     TEXT = "text"
     TEXT_POINTER = "text_pointer"
     TEXT_ARROW = "text_arrow"
@@ -447,6 +448,10 @@ class Tool(str, Enum):
     PIXELATE = "pixelate"
     CROP = "crop"
     CUT = "cut"
+
+
+CALLOUT_STYLES = ("rectangular", "round", "cloud")
+CALLOUT_DEFAULT_STYLE = "rectangular"
 
 
 class FillMode(str, Enum):
@@ -488,6 +493,8 @@ class OverlayItem:
     rotation: int = 0
     number_badge_padding: int = 2
     fixed_size: bool = False
+    callout_style: str = CALLOUT_DEFAULT_STYLE
+    tail: QPoint | None = None
 
     def clone(self) -> "OverlayItem":
         return OverlayItem(
@@ -515,6 +522,8 @@ class OverlayItem:
             rotation=self.rotation,
             number_badge_padding=self.number_badge_padding,
             fixed_size=self.fixed_size,
+            callout_style=self.callout_style,
+            tail=QPoint(self.tail) if self.tail is not None else None,
         )
 
     def move_by(self, delta: QPoint) -> None:
@@ -522,6 +531,49 @@ class OverlayItem:
         self.end += delta
         if self.points is not None:
             self.points = [point + delta for point in self.points]
+        if self.tail is not None:
+            self.tail = self.tail + delta
+
+    # -- callout geometry --
+    def callout_bubble_rect(self) -> QRect:
+        return QRect(self.start, self.end).normalized()
+
+    def callout_tail_point(self) -> QPoint:
+        if self.tail is not None:
+            return QPoint(self.tail)
+        bubble = self.callout_bubble_rect()
+        return QPoint(bubble.center().x(), bubble.bottom() + max(24, bubble.height() // 3))
+
+    @staticmethod
+    def _callout_edge_point(bubble: QRect, target: QPoint) -> QPoint:
+        center = bubble.center()
+        dx = target.x() - center.x()
+        dy = target.y() - center.y()
+        if dx == 0 and dy == 0:
+            return QPoint(center)
+        half_width = max(1.0, bubble.width() / 2.0)
+        half_height = max(1.0, bubble.height() / 2.0)
+        scale = min(half_width / max(abs(dx), 0.001), half_height / max(abs(dy), 0.001))
+        return QPoint(round(center.x() + dx * scale), round(center.y() + dy * scale))
+
+    def callout_tail_polygon(self) -> QPolygon:
+        bubble = self.callout_bubble_rect()
+        tail = self.callout_tail_point()
+        center = bubble.center()
+        base = self._callout_edge_point(bubble, tail)
+        dx = tail.x() - center.x()
+        dy = tail.y() - center.y()
+        length = max(1.0, hypot(dx, dy))
+        half = max(6.0, min(bubble.width(), bubble.height()) * 0.16)
+        offset_x = -dy / length * half
+        offset_y = dx / length * half
+        return QPolygon(
+            [
+                QPoint(round(base.x() + offset_x), round(base.y() + offset_y)),
+                QPoint(round(base.x() - offset_x), round(base.y() - offset_y)),
+                tail,
+            ]
+        )
 
     def text_arrow_label_rect(self) -> QRect:
         lines = (self.text or "").splitlines() or [""]
@@ -565,6 +617,11 @@ class OverlayItem:
         return QRect(self.start, QSize(diameter, diameter))
 
     def bounds(self) -> QRect:
+        if self.kind == Tool.CALLOUT:
+            bubble = self.callout_bubble_rect()
+            tail = self.callout_tail_point()
+            margin = max(4, self.pen_width // 2 + 2)
+            return bubble.united(QRect(tail, QSize(1, 1))).adjusted(-margin, -margin, margin, margin)
         if self.kind in (Tool.PEN, Tool.MARKER_PEN) and self.points:
             left = min(point.x() for point in self.points)
             top = min(point.y() for point in self.points)
@@ -636,6 +693,7 @@ class AnnotationCanvas(QLabel):
         self._text_color = QColor("#ffffff")
         self._opacity = 1.0
         self._fill_mode = FillMode.BORDER_AND_FILL
+        self._callout_style = CALLOUT_DEFAULT_STYLE
         self._bold = False
         self._italic = False
         self._underline = False
@@ -699,7 +757,7 @@ class AnnotationCanvas(QLabel):
 
     @staticmethod
     def _is_text_like(tool: Tool) -> bool:
-        return tool in (Tool.TEXT, Tool.TEXT_POINTER, Tool.TEXT_ARROW)
+        return tool in (Tool.TEXT, Tool.TEXT_POINTER, Tool.TEXT_ARROW, Tool.CALLOUT)
 
     @staticmethod
     def _is_number_like(tool: Tool) -> bool:
@@ -827,6 +885,8 @@ class AnnotationCanvas(QLabel):
             "sticker_path": item.sticker_path,
             "image_png_base64": image_payload,
             "points": [[point.x(), point.y()] for point in item.points] if item.points is not None else None,
+            "callout_style": item.callout_style,
+            "tail": [item.tail.x(), item.tail.y()] if item.tail is not None else None,
         }
 
     @staticmethod
@@ -861,6 +921,8 @@ class AnnotationCanvas(QLabel):
             sticker_path=payload.get("sticker_path"),
             image=image,
             points=[QPoint(x, y) for x, y in payload.get("points") or []] or None,
+            callout_style=payload.get("callout_style", CALLOUT_DEFAULT_STYLE),
+            tail=(QPoint(payload["tail"][0], payload["tail"][1]) if payload.get("tail") else None),
         )
 
     def set_image(self, image: QImage, path: str | None = None, *, dirty: bool = False) -> None:
@@ -983,6 +1045,29 @@ class AnnotationCanvas(QLabel):
 
     def set_fill_mode(self, fill_mode: FillMode) -> None:
         self._fill_mode = fill_mode
+
+    def callout_style(self) -> str:
+        return self._callout_style
+
+    def set_callout_style(self, style: str) -> None:
+        self._callout_style = style if style in CALLOUT_STYLES else CALLOUT_DEFAULT_STYLE
+
+    def apply_callout_style_to_selected_item(self, style: str) -> bool:
+        indices = [
+            index
+            for index in self._selected_item_indices
+            if 0 <= index < len(self._items) and self._items[index].kind == Tool.CALLOUT
+        ]
+        if not indices:
+            return False
+        if all(self._items[index].callout_style == style for index in indices):
+            return False
+        self._push_undo_state()
+        for index in indices:
+            self._items[index].callout_style = style
+        self._mark_dirty()
+        self._refresh()
+        return True
 
     def set_bold(self, bold: bool) -> None:
         self._bold = bool(bold)
@@ -1507,11 +1592,11 @@ class AnnotationCanvas(QLabel):
             return
         self._last_placed_sticker_index = None
 
-        if self._tool == Tool.TEXT:
+        if self._tool in (Tool.TEXT, Tool.CALLOUT):
             # Clicking an existing text with the Text tool edits it, as in
             # Illustrator, instead of grabbing or creating another one.
             text_index = self._find_item_at(image_point)
-            if text_index is not None and self._items[text_index].kind == Tool.TEXT:
+            if text_index is not None and self._items[text_index].kind == self._tool:
                 self._preview_start = None
                 self._preview_end = None
                 self._last_point = None
@@ -1641,6 +1726,7 @@ class AnnotationCanvas(QLabel):
             Tool.TEXT_ARROW,
             Tool.NUMBER_POINTER,
             Tool.NUMBER_ARROW,
+            Tool.CALLOUT,
             Tool.BLUR,
             Tool.PIXELATE,
             Tool.CROP,
@@ -1797,6 +1883,7 @@ class AnnotationCanvas(QLabel):
             Tool.TEXT_ARROW,
             Tool.NUMBER_POINTER,
             Tool.NUMBER_ARROW,
+            Tool.CALLOUT,
             Tool.BLUR,
             Tool.PIXELATE,
             Tool.CROP,
@@ -1809,7 +1896,7 @@ class AnnotationCanvas(QLabel):
                 if self._number_seed_updates_all and self._is_number_like(item.kind):
                     self._renumber_all_items()
                 self._select_single_item(len(self._items) - 1)
-                if self._tool == Tool.TEXT:
+                if self._tool in (Tool.TEXT, Tool.CALLOUT):
                     self._start_inline_text_edit(len(self._items) - 1, is_new=True)
             elif self._tool == Tool.CROP:
                 self._crop_to_rect(rect)
@@ -1993,7 +2080,7 @@ class AnnotationCanvas(QLabel):
                     self._peek_next_number_value(),
                 )
                 self._draw_item_preview(painter, preview_item, sx, sy, selected=False)
-            elif self._tool in (Tool.RECT, Tool.CROP, Tool.CUT, Tool.BLUR, Tool.PIXELATE, Tool.TEXT, Tool.TEXT_POINTER, Tool.MARKER_RECT):
+            elif self._tool in (Tool.RECT, Tool.CALLOUT, Tool.CROP, Tool.CUT, Tool.BLUR, Tool.PIXELATE, Tool.TEXT, Tool.TEXT_POINTER, Tool.MARKER_RECT):
                 painter.drawRect(rect)
             elif self._tool in (Tool.ELLIPSE, Tool.MARKER_ELLIPSE):
                 painter.drawEllipse(rect)
@@ -2318,6 +2405,11 @@ class AnnotationCanvas(QLabel):
                     or self._point_line_distance(p, bubble_rect.center(), item.end) <= max(8, item.pen_width * 2)
                 ):
                     return index
+            elif item.kind == Tool.CALLOUT:
+                if item.callout_bubble_rect().contains(p):
+                    return index
+                if item.callout_tail_polygon().containsPoint(p, Qt.FillRule.WindingFill):
+                    return index
             elif item.bounds().contains(p):
                 return index
         return None
@@ -2368,6 +2460,8 @@ class AnnotationCanvas(QLabel):
         elif item.kind in (Tool.ELLIPSE, Tool.MARKER_ELLIPSE):
             painter.setBrush(self._brush_for_item(item))
             painter.drawEllipse(QRect(item.start, item.end).normalized())
+        elif item.kind == Tool.CALLOUT:
+            self._draw_callout(painter, item)
         elif item.kind == Tool.TEXT:
             font = self._text_font(item)
             text_box = item.bounds().adjusted(2, 2, -2, -2)
@@ -2670,7 +2764,7 @@ class AnnotationCanvas(QLabel):
         primary_index = self._primary_selected_index()
         if primary_index is None:
             return False
-        if item.kind == Tool.TEXT:
+        if item.kind in (Tool.TEXT, Tool.CALLOUT):
             return self._start_inline_text_edit(primary_index, is_new=False, select_all=True)
         dialog = TextInputDialog(parent or self, title=self.tr("Edit text"), text=item.text or "")
         if dialog.exec() != QDialog.DialogCode.Accepted:
@@ -3268,6 +3362,8 @@ class AnnotationCanvas(QLabel):
                 ]
             # The stroke width is a style, not part of the geometry: keeping it
             # also keeps the box's margins (and therefore its anchor) stable.
+            if original_item.tail is not None:
+                item.tail = self._map_group_point(original_item.tail, original, left, top, sx, sy)
             if original_item.arrow_head_size:
                 item.arrow_head_size = max(1, round(original_item.arrow_head_size * scale))
             if original_item.font_point_size and not original_item.fixed_size:
@@ -3322,7 +3418,7 @@ class AnnotationCanvas(QLabel):
                 center.x() + round(perp.x() * 22 / length),
                 center.y() + round(perp.y() * 22 / length),
             )
-        bounds = item.bounds()
+        bounds = item.callout_bubble_rect() if item.kind == Tool.CALLOUT else item.bounds()
         top_center = QPoint((bounds.left() + bounds.right()) // 2, bounds.top())
         center = bounds.center()
         up_x = top_center.x() - center.x()
@@ -3367,6 +3463,15 @@ class AnnotationCanvas(QLabel):
                 "end": QPoint(item.end),
             }
 
+        if item.kind == Tool.CALLOUT:
+            rect = item.callout_bubble_rect()
+            return {
+                "top_left": rect.topLeft(),
+                "top_right": rect.topRight(),
+                "bottom_left": rect.bottomLeft(),
+                "bottom_right": rect.bottomRight(),
+                "tail": item.callout_tail_point(),
+            }
         if item.kind in (
             Tool.RECT,
             Tool.ELLIPSE,
@@ -3411,6 +3516,9 @@ class AnnotationCanvas(QLabel):
         }
 
     def _resize_item(self, item: OverlayItem, handle: str, point: QPoint) -> None:
+        if item.kind == Tool.CALLOUT and handle == "tail":
+            item.tail = QPoint(point)
+            return
         if item.kind == Tool.TEXT_POINTER:
             if handle == "start":
                 bubble = item.text_pointer_bubble_rect()
@@ -3487,6 +3595,8 @@ class AnnotationCanvas(QLabel):
         scaled.end = QPoint(round(item.end.x() * scale_x), round(item.end.y() * scale_y))
         if item.points is not None:
             scaled.points = [QPoint(round(point.x() * scale_x), round(point.y() * scale_y)) for point in item.points]
+        if item.tail is not None:
+            scaled.tail = QPoint(round(item.tail.x() * scale_x), round(item.tail.y() * scale_y))
         return scaled
 
     def _rotated_item(self, item: OverlayItem, angle: int, old_size, new_size) -> OverlayItem:
@@ -3495,6 +3605,8 @@ class AnnotationCanvas(QLabel):
         rotated.end = self._rotate_point(item.end, angle, old_size, new_size)
         if item.points is not None:
             rotated.points = [self._rotate_point(point, angle, old_size, new_size) for point in item.points]
+        if item.tail is not None:
+            rotated.tail = self._rotate_point(item.tail, angle, old_size, new_size)
         return rotated
 
     def _rotate_point(self, point: QPoint, angle: int, old_size, new_size) -> QPoint:
@@ -3575,7 +3687,7 @@ class AnnotationCanvas(QLabel):
         sx = self._zoom_percent / 100.0
         sy = self._zoom_percent / 100.0
         offset = self._effect_offset()
-        bounds = item.bounds()
+        bounds = item.callout_bubble_rect() if item.kind == Tool.CALLOUT else item.bounds()
         left = int((bounds.left() + offset.x()) * sx)
         top = int((bounds.top() + offset.y()) * sy)
         width = max(40, int(bounds.width() * sx))
@@ -3635,7 +3747,7 @@ class AnnotationCanvas(QLabel):
         if not (0 <= index < len(self._items)):
             return False
         item = self._items[index]
-        if item.kind != Tool.TEXT:
+        if item.kind not in (Tool.TEXT, Tool.CALLOUT):
             return False
         self._finish_inline_text_edit(accept=True)
         editor = InlineTextEditor(self)
@@ -3687,7 +3799,7 @@ class AnnotationCanvas(QLabel):
             return False
         item = self._items[index]
         if not accept:
-            if is_new:
+            if is_new and item.kind != Tool.CALLOUT:
                 del self._items[index]
                 self._clear_selection()
             elif original_rect is not None:
@@ -3697,7 +3809,7 @@ class AnnotationCanvas(QLabel):
             self._refresh()
             return False
         if not text.strip():
-            if is_new:
+            if is_new and item.kind != Tool.CALLOUT:
                 del self._items[index]
                 self._clear_selection()
                 self._refresh()
@@ -3709,9 +3821,13 @@ class AnnotationCanvas(QLabel):
         if not is_new:
             self._push_undo_state()
         item.text = text
-        rect = QRect(item.start, item.end).normalized()
-        width, height = self._text_natural_size(item)
-        item.end = QPoint(max(rect.right(), item.start.x() + width), max(rect.bottom(), item.start.y() + height))
+        if item.kind != Tool.CALLOUT:
+            rect = QRect(item.start, item.end).normalized()
+            width, height = self._text_natural_size(item)
+            item.end = QPoint(
+                max(rect.right(), item.start.x() + width),
+                max(rect.bottom(), item.start.y() + height),
+            )
         self._select_single_item(index)
         self._mark_dirty()
         self._refresh()
@@ -3869,7 +3985,11 @@ class AnnotationCanvas(QLabel):
                 shadow=False,
                 image=captured,
             )
-        if (self._is_line_like(tool) and tool not in (Tool.TEXT_ARROW, Tool.NUMBER_ARROW)) or self._is_shape_like(tool):
+        if (
+            (self._is_line_like(tool) and tool not in (Tool.TEXT_ARROW, Tool.NUMBER_ARROW))
+            or self._is_shape_like(tool)
+            or tool == Tool.CALLOUT
+        ):
             pen_width = self._pen_width
             color = QColor(self._color)
             fill_color = QColor(self._fill_color) if tool in (Tool.RECT, Tool.ELLIPSE) else None
@@ -3878,7 +3998,7 @@ class AnnotationCanvas(QLabel):
                 pen_width = 1
                 fill_color = QColor(color)
                 fill_mode = FillMode.NO_BORDER_AND_FILL
-            return OverlayItem(
+            item = OverlayItem(
                 kind=tool,
                 start=QPoint(start),
                 end=QPoint(end),
@@ -3889,6 +4009,11 @@ class AnnotationCanvas(QLabel):
                 fill_mode=fill_mode,
                 shadow=self._shadow and tool not in (Tool.MARKER_RECT, Tool.MARKER_ELLIPSE),
             )
+            if tool == Tool.CALLOUT:
+                item.callout_style = self._callout_style
+                bubble = item.callout_bubble_rect()
+                item.tail = QPoint(bubble.center().x(), bubble.bottom() + max(24, bubble.height() // 3))
+            return item
         if tool == Tool.TEXT:
             top_left = rect.topLeft()
             width = max(60, rect.width())
@@ -4088,6 +4213,59 @@ class AnnotationCanvas(QLabel):
             return QPoint(center.x() + radius, center.y())
         length = (dx * dx + dy * dy) ** 0.5
         return QPoint(int(center.x() + dx / length * radius), int(center.y() + dy / length * radius))
+
+    @staticmethod
+    def _callout_cloud_path(bubble: QRect) -> QPainterPath:
+        """A ring of overlapping circles, unioned into a soft cloud outline."""
+
+        radius = min(bubble.width(), bubble.height()) * 0.3
+        if radius < 2:
+            path = QPainterPath()
+            path.addRect(QRectF(bubble))
+            return path
+        center_x = bubble.center().x()
+        center_y = bubble.center().y()
+        ring_x = max(0.0, bubble.width() / 2.0 - radius)
+        ring_y = max(0.0, bubble.height() / 2.0 - radius)
+        path = QPainterPath()
+        core = QPainterPath()
+        core.addEllipse(
+            QRectF(bubble).adjusted(radius * 0.2, radius * 0.2, -radius * 0.2, -radius * 0.2)
+        )
+        path = path.united(core)
+        for index in range(6):
+            angle = 2 * pi * index / 6
+            center = QPointF(
+                center_x + ring_x * cos(angle),
+                center_y + ring_y * sin(angle),
+            )
+            circle = QPainterPath()
+            circle.addEllipse(center, radius, radius)
+            path = path.united(circle)
+        return path
+
+    def _draw_callout(self, painter: QPainter, item: OverlayItem) -> None:
+        bubble = item.callout_bubble_rect()
+        style = item.callout_style if item.callout_style in CALLOUT_STYLES else CALLOUT_DEFAULT_STYLE
+        has_fill = self._has_fill(item.fill_mode)
+        has_border = self._has_border(item.fill_mode)
+        brush = QColor(item.color) if has_fill else Qt.BrushStyle.NoBrush
+        painter.setBrush(brush)
+        painter.drawPolygon(item.callout_tail_polygon())
+        if style == "cloud":
+            painter.drawPath(self._callout_cloud_path(bubble))
+        elif style == "round":
+            radius = min(18.0, bubble.width() / 3.5, bubble.height() / 3.5)
+            painter.drawRoundedRect(bubble, radius, radius)
+        else:
+            painter.drawRect(bubble)
+        painter.setFont(self._text_font(item))
+        painter.setPen(QPen(item.text_color or QColor("#111111"), 1))
+        painter.drawText(
+            bubble.adjusted(10, 6, -10, -6),
+            Qt.AlignmentFlag.AlignLeft | Qt.AlignmentFlag.AlignTop | Qt.TextFlag.TextWordWrap,
+            item.text or "",
+        )
 
     def _draw_text_pointer(self, painter: QPainter, item: OverlayItem) -> None:
         bubble_rect = item.text_pointer_bubble_rect()
