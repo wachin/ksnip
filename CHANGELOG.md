@@ -71,6 +71,9 @@
   and read as damaged colours; they use a fine checkerboard now, and the custom
   colour button shows a colour swatch instead of an ellipsis that some fonts
   rendered as an empty box.
+* Changed: The properties bar under the main toolbar got bigger icons: 22 px
+  icons and 28 px controls instead of 16 px and 22 px, so the bar is as tall as the
+  main toolbar (38 px) and the glyphs read at the same size.
 * Fixed: Dragging an annotation ran the whole interface refresh on **every**
   mouse move (`changed` was emitted by `_mark_dirty()`), which cost ~300 ms per
   step. The signal is now emitted once, when the drag ends: moving and resizing

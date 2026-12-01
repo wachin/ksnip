@@ -401,10 +401,22 @@ Pruebas: `tests_py/test_z_order.py` (18) cubren pasos, bloques, extremos,
 "in front of"/"behind", reverse, undo, sucio, el modo de referencia con clic y
 `Esc`, los atajos y que las siete acciones tienen icono.
 
-### 2.11 Barra principal
+### 2.11 Barra principal y barra de propiedades
 
 Selección múltiple: `Ctrl`+clic y `Shift`+clic añaden o quitan un elemento
 (`mousePressEvent`, rama de `Tool.SELECT`). `Reverse Order` exige dos o más.
+
+
+La **barra de propiedades** (la de debajo) usa `_PROPERTY_ICON_SIZE = 22` y
+`_PROPERTY_CONTROL_HEIGHT = 28`; con eso mide 38 px de alto, igual que la barra
+principal. Las etiquetas de esa barra se crean con `_property_icon_label()` (pixmap
+de 22 px) y los controles con esas constantes; los botones con icono
+(`fill_mode_button`, `sticker_picker_button`, `shadow_state_button`,
+`bold`/`italic`/`underline`) fijan su `iconSize` a la constante. El *swatch* de
+color de `_sync_property_color_buttons()` también usa la constante en su
+stylesheet (antes 22 px fijos), si no el cuadro se quedaba pequeño. Con la
+herramienta Texto la barra necesita ~750 px: si la ventana es más estrecha, Qt
+añade el botón de desbordamiento (») como siempre.
 
 `_build_toolbar()` crea la barra con `ToolButtonTextBesideIcon`, pero **Guardar,
 Copiar, Deshacer y Rehacer** se dibujan solo con icono: `_make_actions_icon_only()`

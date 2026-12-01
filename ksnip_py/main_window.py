@@ -402,6 +402,11 @@ class MainWindow(QMainWindow):
             return []
         return [str(path) for path in sorted(stickers_dir.glob("*.svg"))]
 
+    # The properties bar sits right under the main toolbar, so its icons and
+    # controls follow the same 20 px rhythm instead of looking one size smaller.
+    _PROPERTY_ICON_SIZE = 22
+    _PROPERTY_CONTROL_HEIGHT = 28
+
     def _configure_toolbar(
         self,
         toolbar: QToolBar,
@@ -412,11 +417,11 @@ class MainWindow(QMainWindow):
         toolbar.setIconSize(QSize(icon_size, icon_size))
         toolbar.setToolButtonStyle(style)
 
-    def _make_icon_label(self, icon_name: str, tooltip: str) -> QLabel:
+    def _make_icon_label(self, icon_name: str, tooltip: str, *, size: int = 16) -> QLabel:
         label = QLabel(self)
         icon = self._load_icon(icon_name)
         if not icon.isNull():
-            label.setPixmap(icon.pixmap(16, 16))
+            label.setPixmap(icon.pixmap(size, size))
         label.setToolTip(tooltip)
         self._theme_icon_labels[label] = icon_name
         return label
@@ -429,6 +434,7 @@ class MainWindow(QMainWindow):
         icon = self._load_icon(icon_name)
         if not icon.isNull():
             button.setIcon(icon)
+            button.setIconSize(QSize(self._PROPERTY_ICON_SIZE, self._PROPERTY_ICON_SIZE))
         button.toggled.connect(slot)
         return button
 
@@ -583,6 +589,9 @@ class MainWindow(QMainWindow):
         host.setSizePolicy(QSizePolicy.Policy.Maximum, QSizePolicy.Policy.Fixed)
         return host
 
+    def _property_icon_label(self, icon_name: str, tooltip: str) -> QLabel:
+        return self._make_icon_label(icon_name, tooltip, size=self._PROPERTY_ICON_SIZE)
+
     def _sync_toolbox_color_button(self, color: QColor | None = None) -> None:
         if not hasattr(self, "toolbox_color_button"):
             return
@@ -622,12 +631,17 @@ class MainWindow(QMainWindow):
             else:
                 stroke = canvas.color()
                 secondary = canvas.text_color()
+            side = self._PROPERTY_CONTROL_HEIGHT
             self.property_color_button.setStyleSheet(
-                f"QToolButton {{ background: {stroke.name()}; border: 1px solid #666; min-width: 22px; min-height: 22px; max-width: 22px; max-height: 22px; }}"
+                f"QToolButton {{ background: {stroke.name()}; border: 1px solid #666; "
+                f"min-width: {side}px; min-height: {side}px; "
+                f"max-width: {side}px; max-height: {side}px; }}"
             )
             if hasattr(self, "property_text_color_button"):
                 self.property_text_color_button.setStyleSheet(
-                    f"QToolButton {{ background: {secondary.name()}; border: 1px solid #666; min-width: 22px; min-height: 22px; max-width: 22px; max-height: 22px; }}"
+                    f"QToolButton {{ background: {secondary.name()}; border: 1px solid #666; "
+                    f"min-width: {side}px; min-height: {side}px; "
+                    f"max-width: {side}px; max-height: {side}px; }}"
                 )
             if hasattr(self, "property_color_palette"):
                 self.property_color_palette.select_color(stroke)
@@ -1351,7 +1365,11 @@ class MainWindow(QMainWindow):
 
         properties_toolbar = QToolBar("Properties", self)
         properties_toolbar.setMovable(False)
-        self._configure_toolbar(properties_toolbar, icon_size=16, style=Qt.ToolButtonStyle.ToolButtonIconOnly)
+        self._configure_toolbar(
+            properties_toolbar,
+            icon_size=self._PROPERTY_ICON_SIZE,
+            style=Qt.ToolButtonStyle.ToolButtonIconOnly,
+        )
         self.addToolBarBreak(Qt.ToolBarArea.TopToolBarArea)
         self.addToolBar(Qt.ToolBarArea.TopToolBarArea, properties_toolbar)
         self.properties_toolbar = properties_toolbar
@@ -1360,13 +1378,13 @@ class MainWindow(QMainWindow):
 
         self.property_color_button = QToolButton(self)
         self.property_color_button.setToolTip(self.tr("Stroke color"))
-        self.property_color_button.setFixedSize(22, 22)
+        self.property_color_button.setFixedSize(self._PROPERTY_CONTROL_HEIGHT, self._PROPERTY_CONTROL_HEIGHT)
         self.property_color_palette = ColorPaletteMenu(parent=self.property_color_button)
         self.property_color_palette.color_selected.connect(self._apply_selected_color)
         self.property_color_button.setMenu(self.property_color_palette)
         self.property_color_button.setPopupMode(QToolButton.ToolButtonPopupMode.InstantPopup)
         self.property_stroke_group = self._make_property_group(
-            self._make_icon_label("color", self.tr("Stroke color")),
+            self._property_icon_label("color", self.tr("Stroke color")),
             self.property_color_button,
         )
 
@@ -1374,21 +1392,21 @@ class MainWindow(QMainWindow):
         self.stroke_width.setRange(1, 60)
         self.stroke_width.setValue(3)
         self.stroke_width.setFixedWidth(52)
-        self.stroke_width.setFixedHeight(22)
+        self.stroke_width.setFixedHeight(self._PROPERTY_CONTROL_HEIGHT)
         self.stroke_width.setToolTip(self.tr("Stroke width: changes the thickness of the line or arrow shaft."))
         self.stroke_width.valueChanged.connect(self._apply_stroke_width)
-        self.property_width_group = self._make_property_group(self._make_icon_label("width", self.tr("Stroke width")), self.stroke_width)
+        self.property_width_group = self._make_property_group(self._property_icon_label("width", self.tr("Stroke width")), self.stroke_width)
 
         self.arrow_head_size = QSpinBox()
         self.arrow_head_size.setRange(6, 100)
         self.arrow_head_size.setValue(self._setting_int("editor/number_arrow_head_size", 18))
         self.arrow_head_size.setSuffix(" px")
         self.arrow_head_size.setFixedWidth(68)
-        self.arrow_head_size.setFixedHeight(22)
+        self.arrow_head_size.setFixedHeight(self._PROPERTY_CONTROL_HEIGHT)
         self.arrow_head_size.setToolTip(self.tr("Arrowhead size: changes the size of the triangular arrow tip."))
         self.arrow_head_size.valueChanged.connect(self._apply_arrow_head_size)
         self.property_arrow_head_group = self._make_property_group(
-            self._make_icon_label("arrow", self.tr("Arrowhead size")),
+            self._property_icon_label("arrow", self.tr("Arrowhead size")),
             self.arrow_head_size,
         )
 
@@ -1397,28 +1415,29 @@ class MainWindow(QMainWindow):
         self.fill_mode.currentIndexChanged.connect(self._apply_fill_mode)
         self.fill_mode_button = QToolButton(self)
         self.fill_mode_button.setToolTip(self.tr("Fill mode"))
-        self.fill_mode_button.setFixedSize(22, 22)
+        self.fill_mode_button.setIconSize(QSize(self._PROPERTY_ICON_SIZE, self._PROPERTY_ICON_SIZE))
+        self.fill_mode_button.setFixedSize(self._PROPERTY_CONTROL_HEIGHT, self._PROPERTY_CONTROL_HEIGHT)
         self.fill_mode_button.clicked.connect(self._cycle_fill_mode)
         self.property_fill_mode_group = self._make_property_group(
-            self._make_icon_label("fillType_borderAndFill", self.tr("Fill mode")),
+            self._property_icon_label("fillType_borderAndFill", self.tr("Fill mode")),
             self.fill_mode_button,
         )
 
         self.property_text_color_button = QToolButton(self)
         self.property_text_color_button.setToolTip(self.tr("Text color"))
-        self.property_text_color_button.setFixedSize(22, 22)
+        self.property_text_color_button.setFixedSize(self._PROPERTY_CONTROL_HEIGHT, self._PROPERTY_CONTROL_HEIGHT)
         self.property_text_color_palette = ColorPaletteMenu(parent=self.property_text_color_button)
         self.property_text_color_palette.color_selected.connect(self._apply_selected_text_color)
         self.property_text_color_button.setMenu(self.property_text_color_palette)
         self.property_text_color_button.setPopupMode(QToolButton.ToolButtonPopupMode.InstantPopup)
         self.property_text_color_group = self._make_property_group(
-            self._make_icon_label("textColor", self.tr("Text color")),
+            self._property_icon_label("textColor", self.tr("Text color")),
             self.property_text_color_button,
         )
 
         self.font_family = QFontComboBox()
         self.font_family.setMaximumWidth(132)
-        self.font_family.setFixedHeight(22)
+        self.font_family.setFixedHeight(self._PROPERTY_CONTROL_HEIGHT)
         self.font_family.setToolTip(self.tr("Font family used by the text or number."))
         self.font_family.currentFontChanged.connect(self._apply_font_family)
 
@@ -1426,11 +1445,11 @@ class MainWindow(QMainWindow):
         self.font_size.setRange(6, 144)
         self.font_size.setValue(14)
         self.font_size.setFixedWidth(52)
-        self.font_size.setFixedHeight(22)
+        self.font_size.setFixedHeight(self._PROPERTY_CONTROL_HEIGHT)
         self.font_size.setToolTip(self.tr("Font size of the text or number."))
         self.font_size.valueChanged.connect(self._apply_font_size)
         self.property_font_group = self._make_property_group(
-            self._make_icon_label("text", self.tr("Font")),
+            self._property_icon_label("text", self.tr("Font")),
             self.font_family,
             self.font_size,
         )
@@ -1438,16 +1457,16 @@ class MainWindow(QMainWindow):
         self.bold_button = self._make_tool_toggle("bold", self.tr("Bold"), False, self._apply_bold)
         self.italic_button = self._make_tool_toggle("italic", self.tr("Italic"), False, self._apply_italic)
         self.underline_button = self._make_tool_toggle("underline", self.tr("Underline"), False, self._apply_underline)
-        self.bold_button.setFixedSize(22, 22)
-        self.italic_button.setFixedSize(22, 22)
-        self.underline_button.setFixedSize(22, 22)
+        self.bold_button.setFixedSize(self._PROPERTY_CONTROL_HEIGHT, self._PROPERTY_CONTROL_HEIGHT)
+        self.italic_button.setFixedSize(self._PROPERTY_CONTROL_HEIGHT, self._PROPERTY_CONTROL_HEIGHT)
+        self.underline_button.setFixedSize(self._PROPERTY_CONTROL_HEIGHT, self._PROPERTY_CONTROL_HEIGHT)
         self.property_style_group = self._make_property_group(self.bold_button, self.italic_button, self.underline_button)
 
         self.number_value = QSpinBox()
         self.number_value.setRange(1, 999)
         self.number_value.setValue(1)
         self.number_value.setFixedWidth(48)
-        self.number_value.setFixedHeight(22)
+        self.number_value.setFixedHeight(self._PROPERTY_CONTROL_HEIGHT)
         self.number_value.setToolTip(self.tr("Number value used by the next numbered annotation."))
         self.number_value.valueChanged.connect(self._apply_number_value)
 
@@ -1455,12 +1474,12 @@ class MainWindow(QMainWindow):
         self.number_badge_padding.setRange(-2, 40)
         self.number_badge_padding.setSuffix(" px")
         self.number_badge_padding.setFixedWidth(60)
-        self.number_badge_padding.setFixedHeight(22)
+        self.number_badge_padding.setFixedHeight(self._PROPERTY_CONTROL_HEIGHT)
         self.number_badge_padding.setValue(self._setting_int("editor/number_badge_padding", 2))
         self.number_badge_padding.setToolTip(self.tr("Number badge margin:"))
         self.number_badge_padding.valueChanged.connect(self._apply_number_badge_padding)
         self.property_number_group = self._make_property_group(
-            self._make_icon_label("number", self.tr("Number")),
+            self._property_icon_label("number", self.tr("Number")),
             self.number_value,
             self.number_badge_padding,
         )
@@ -1469,25 +1488,27 @@ class MainWindow(QMainWindow):
         self.blur_strength.setRange(1, 60)
         self.blur_strength.setValue(10)
         self.blur_strength.setFixedWidth(52)
-        self.blur_strength.setFixedHeight(22)
+        self.blur_strength.setFixedHeight(self._PROPERTY_CONTROL_HEIGHT)
         self.blur_strength.setToolTip(self.tr("Effect strength: controls the intensity of blur or pixelation."))
         self.blur_strength.valueChanged.connect(self._apply_blur_strength)
-        self.property_blur_group = self._make_property_group(self._make_icon_label("obfuscateFactor", self.tr("Effect strength")), self.blur_strength)
+        self.property_blur_group = self._make_property_group(self._property_icon_label("obfuscateFactor", self.tr("Effect strength")), self.blur_strength)
 
         self.sticker_picker_button = QToolButton(self)
         self.sticker_picker_button.setIcon(self._load_icon("sticker"))
+        self.sticker_picker_button.setIconSize(QSize(self._PROPERTY_ICON_SIZE, self._PROPERTY_ICON_SIZE))
         self.sticker_picker_button.setToolTip(self.tr("Select Sticker"))
-        self.sticker_picker_button.setFixedSize(22, 22)
+        self.sticker_picker_button.setFixedSize(self._PROPERTY_CONTROL_HEIGHT, self._PROPERTY_CONTROL_HEIGHT)
         self.sticker_picker_button.clicked.connect(self._open_sticker_picker)
-        self.property_sticker_group = self._make_property_group(self._make_icon_label("sticker", self.tr("Sticker")), self.sticker_picker_button)
+        self.property_sticker_group = self._make_property_group(self._property_icon_label("sticker", self.tr("Sticker")), self.sticker_picker_button)
 
         self.shadow_state_button = QToolButton(self)
         self.shadow_state_button.setCheckable(True)
         self.shadow_state_button.setChecked(self._setting_bool("editor/shadow_enabled", True))
-        self.shadow_state_button.setFixedSize(22, 22)
+        self.shadow_state_button.setFixedSize(self._PROPERTY_CONTROL_HEIGHT, self._PROPERTY_CONTROL_HEIGHT)
         self.shadow_state_button.setToolTip(self.tr("Item shadow"))
+        self.shadow_state_button.setIconSize(QSize(self._PROPERTY_ICON_SIZE, self._PROPERTY_ICON_SIZE))
         self.shadow_state_button.toggled.connect(self._apply_shadow_enabled)
-        self.property_shadow_group = self._make_property_group(self._make_icon_label("dropShadow", self.tr("Item shadow")), self.shadow_state_button)
+        self.property_shadow_group = self._make_property_group(self._property_icon_label("dropShadow", self.tr("Item shadow")), self.shadow_state_button)
 
         self.scaling = QSpinBox()
         self.scaling.setRange(0, 500)
@@ -1495,20 +1516,20 @@ class MainWindow(QMainWindow):
         self.scaling.setSuffix("%")
         self.scaling.setSingleStep(10)
         self.scaling.setFixedWidth(62)
-        self.scaling.setFixedHeight(22)
+        self.scaling.setFixedHeight(self._PROPERTY_CONTROL_HEIGHT)
         self.scaling.setToolTip(self.tr("Sticker scale as a percentage of its original insertion size."))
         self.scaling.valueChanged.connect(self._apply_scaling)
-        self.property_scaling_group = self._make_property_group(self._make_icon_label("scale", self.tr("Scale")), self.scaling)
+        self.property_scaling_group = self._make_property_group(self._property_icon_label("scale", self.tr("Scale")), self.scaling)
 
         self.opacity = QSpinBox()
         self.opacity.setRange(0, 100)
         self.opacity.setValue(100)
         self.opacity.setSuffix("%")
         self.opacity.setFixedWidth(62)
-        self.opacity.setFixedHeight(22)
+        self.opacity.setFixedHeight(self._PROPERTY_CONTROL_HEIGHT)
         self.opacity.setToolTip(self.tr("Opacity: 0% is transparent and 100% is fully visible."))
         self.opacity.valueChanged.connect(self._apply_opacity)
-        self.property_opacity_group = self._make_property_group(self._make_icon_label("opacity", self.tr("Opacity")), self.opacity)
+        self.property_opacity_group = self._make_property_group(self._property_icon_label("opacity", self.tr("Opacity")), self.opacity)
         self._property_order = [
             ("handle", self.property_handle_group),
             ("stroke", self.property_stroke_group),
