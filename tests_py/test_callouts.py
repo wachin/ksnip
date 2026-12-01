@@ -322,6 +322,27 @@ class CalloutCanvasTest(unittest.TestCase):
                 )
                 self.assertNotEqual(image.pixelColor(tail_pixel).name(), "#e9e9e9")
 
+    def test_the_tail_follows_the_bubble_when_it_grows(self):
+        item = self._callout("cloud")
+        item.tail = QPoint(150, 260)
+        self.canvas._items = [item]
+        self.canvas._select_single_item(0)
+        self.canvas._refresh()
+        before = item.callout_tail_point()
+
+        self.assertTrue(self.canvas._start_inline_text_edit(0, is_new=True))
+        self.canvas._inline_text_editor.setPlainText("palabra " * 60)
+        QApplication.processEvents()
+
+        bubble = item.callout_bubble_rect()
+        tail = item.callout_tail_point()
+        self.assertGreater(bubble.height(), 200)
+        # The tip moved down with the bubble and stayed outside it.
+        self.assertGreater(tail.y(), before.y())
+        self.assertGreater(tail.y(), bubble.bottom())
+        self.assertFalse(bubble.contains(tail))
+        self.canvas._finish_inline_text_edit(accept=False)
+
     def test_the_tail_handle_moves_the_tip(self):
         item = self._callout("rectangular")
         self.canvas._items = [item]

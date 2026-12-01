@@ -3760,6 +3760,7 @@ class AnnotationCanvas(QLabel):
             CALLOUT_MAX_TEXT_WIDTH,
             max(int(base_width * 1.6), base_width),
         )
+        before = item.callout_bubble_rect()
         fitted = item.callout_bubble().fit_text(
             self._text_font(item),
             item.text or "",
@@ -3769,6 +3770,36 @@ class AnnotationCanvas(QLabel):
         )
         item.start = fitted.topLeft()
         item.end = fitted.bottomRight()
+        self._keep_callout_tail_outside(item, before)
+
+    @staticmethod
+    def _edge_distance(rect: QRect, unit_x: float, unit_y: float) -> float:
+        half_width = max(1.0, rect.width() / 2.0)
+        half_height = max(1.0, rect.height() / 2.0)
+        return min(half_width / max(abs(unit_x), 0.001), half_height / max(abs(unit_y), 0.001))
+
+    def _keep_callout_tail_outside(self, item: OverlayItem, previous: QRect) -> None:
+        """Move the tail with the bubble so the tip never ends up inside it."""
+
+        if item.kind != Tool.CALLOUT:
+            return
+        bubble = item.callout_bubble_rect()
+        tail = item.callout_tail_point()
+        previous = QRect(previous).normalized()
+        old_center = previous.center()
+        dx = tail.x() - old_center.x()
+        dy = tail.y() - old_center.y()
+        length = hypot(dx, dy)
+        if length < 1:
+            dx, dy, length = 0.0, 1.0, 1.0
+        unit_x, unit_y = dx / length, dy / length
+        gap = max(0.0, length - self._edge_distance(previous, unit_x, unit_y))
+        center = bubble.center()
+        distance = self._edge_distance(bubble, unit_x, unit_y) + gap
+        item.tail = QPoint(
+            round(center.x() + unit_x * distance),
+            round(center.y() + unit_y * distance),
+        )
 
     def _grow_callout_for_editor(self, item: OverlayItem) -> None:
         """Grow the bubble until the editor document really fits (no scrolling)."""
@@ -3785,6 +3816,7 @@ class AnnotationCanvas(QLabel):
             extra = max(1, round(missing / scale))
             rect = item.callout_bubble_rect()
             item.end = QPoint(rect.right(), rect.bottom() + extra)
+            self._keep_callout_tail_outside(item, rect)
             self._sync_inline_text_editor_geometry()
 
     def _keep_editor_at_the_top(self) -> None:

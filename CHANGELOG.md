@@ -76,6 +76,9 @@
   tail tip to point it anywhere; the three variants are picked from the button
   drop-down and are also applied to the selected callout. Each callout keeps its
   own shape, stroke and fill, and is saved in `.ksnip` projects and SVG exports.
+* Added: The callout tail follows the bubble as it grows: the tip keeps its direction
+  and its distance from the outline, so it moves down (or to the side) with the
+  bubble instead of being swallowed by it.
 * Fixed: Escape on a callout whose text was not changed closed the editor but left
   the Callout tool active, so clicking the bubble reopened it and Escape looked
   broken (it happened with all three shapes). Escape now always returns to Select.

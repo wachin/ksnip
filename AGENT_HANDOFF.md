@@ -589,6 +589,11 @@ variante activa y el menú ofrece las tres formas.
   suelto. Solo depende de PyQt6: no importa nada de ksnip, así que se puede copiar a
   otro proyecto. El canvas solo envuelve: `OverlayItem.callout_bubble()` construye
   el objeto y `_draw_callout()` delega en `paint()`.
+- **La punta acompaña al crecimiento**: `_keep_callout_tail_outside(item, previous)`
+  se llama tras cada reajuste (`_fit_callout_to_text`) y cada crecimiento del editor
+  (`_grow_callout_for_editor`). Conserva la dirección centro→punta y el hueco que
+  había entre la punta y el borde, así que cuando el globo crece hacia abajo la punta
+  baja con él y nunca queda dentro de la forma.
 - **El tope del crecimiento es el ancho dibujado, guardado en el elemento**:
   `OverlayItem.callout_base_width` (0 en proyectos viejos, con reserva al tamaño de
   la edición). `_fit_callout_to_text()` calcula `max_width = 1.6 × callout_base_width`,
