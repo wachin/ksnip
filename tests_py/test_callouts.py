@@ -154,6 +154,46 @@ class CalloutCanvasTest(unittest.TestCase):
         self.assertEqual(editor.verticalScrollBar().value(), 0)
         self.canvas._finish_inline_text_edit(accept=False)
 
+    def test_reopening_the_editor_does_not_resize_the_callout(self):
+        for style in ("cloud", "rectangular", "round"):
+            with self.subTest(style=style):
+                self.canvas.set_tool(Tool.CALLOUT)
+                self.canvas.set_callout_style(style)
+                item = self.canvas._build_drag_item(
+                    Tool.CALLOUT, QPoint(60, 60), QPoint(170, 150), QRect(60, 60, 110, 90)
+                )
+                self.canvas._items = [item]
+                self.canvas._select_single_item(0)
+                self.canvas._refresh()
+                self.assertTrue(self.canvas._start_inline_text_edit(0, is_new=True))
+                self.canvas._inline_text_editor.setPlainText("Hola como estan")
+                QApplication.processEvents()
+                self.canvas._finish_inline_text_edit(accept=True)
+                QApplication.processEvents()
+                sizes = [QRect(item.callout_bubble_rect())]
+
+                for _ in range(3):
+                    self.assertTrue(
+                        self.canvas._start_inline_text_edit(0, is_new=False, select_all=True)
+                    )
+                    QApplication.processEvents()
+                    self.canvas._finish_inline_text_edit(accept=True)
+                    QApplication.processEvents()
+                    sizes.append(QRect(item.callout_bubble_rect()))
+
+                self.assertEqual(sizes, [sizes[0]] * len(sizes), sizes)
+
+    def test_the_drawn_width_survives_save_and_load(self):
+        self.canvas.set_tool(Tool.CALLOUT)
+        item = self.canvas._build_drag_item(
+            Tool.CALLOUT, QPoint(60, 60), QPoint(200, 150), QRect(60, 60, 140, 90)
+        )
+        item.callout_base_width = 140
+
+        restored = self.canvas._deserialize_item(self.canvas._serialize_item(item))
+
+        self.assertEqual(restored.callout_base_width, 140)
+
     def test_the_context_menu_offers_editing_the_callout(self):
         item = self._callout("rectangular")
         item.text = "Hola"

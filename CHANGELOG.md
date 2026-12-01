@@ -76,6 +76,11 @@
   tail tip to point it anywhere; the three variants are picked from the button
   drop-down and are also applied to the selected callout. Each callout keeps its
   own shape, stroke and fill, and is saved in `.ksnip` projects and SVG exports.
+* Fixed: Reopening a callout's editor (or pressing Escape) made it grow and deform
+  a little each time: the growth cap was recomputed from the current size and the
+  editor refitted the text on open. The width the user drew is now stored with the
+  item (`callout_base_width`) and every fit is capped against it, and opening the
+  editor no longer refits.
 * Added: The right-click menu of a callout offers "Edit text" ("Editar texto")
   again, opening the editor with its current text. It also appears for the text
   pointer and text arrow, which are edited in the text dialog.

@@ -589,6 +589,13 @@ variante activa y el menú ofrece las tres formas.
   suelto. Solo depende de PyQt6: no importa nada de ksnip, así que se puede copiar a
   otro proyecto. El canvas solo envuelve: `OverlayItem.callout_bubble()` construye
   el objeto y `_draw_callout()` delega en `paint()`.
+- **El tope del crecimiento es el ancho dibujado, guardado en el elemento**:
+  `OverlayItem.callout_base_width` (0 en proyectos viejos, con reserva al tamaño de
+  la edición). `_fit_callout_to_text()` calcula `max_width = 1.6 × callout_base_width`,
+  así que **reabrir el editor no agranda nada**; además `_start_inline_text_edit()`
+  ya **no reajusta** el callout al abrir (el texto ya cabe), y solo se ajusta cuando
+  el usuario cambia el texto. `callout_base_width` se guarda en el proyecto y en
+  `clone()`.
 - **El crecimiento tiene tope y proporción**: `_fit_callout_to_text()` limita el
   ancho a **1,6 × el ancho dibujado** (`cap_reference`), sin suelos absolutos: un
   globo pequeño ya no salta a 240 px. En la nube, `required_size()` impone

@@ -518,6 +518,7 @@ class OverlayItem:
     fixed_size: bool = False
     callout_style: str = CALLOUT_DEFAULT_STYLE
     tail: QPoint | None = None
+    callout_base_width: int = 0
 
     def clone(self) -> "OverlayItem":
         return OverlayItem(
@@ -547,6 +548,7 @@ class OverlayItem:
             fixed_size=self.fixed_size,
             callout_style=self.callout_style,
             tail=QPoint(self.tail) if self.tail is not None else None,
+            callout_base_width=self.callout_base_width,
         )
 
     def move_by(self, delta: QPoint) -> None:
@@ -898,6 +900,7 @@ class AnnotationCanvas(QLabel):
             "points": [[point.x(), point.y()] for point in item.points] if item.points is not None else None,
             "callout_style": item.callout_style,
             "tail": [item.tail.x(), item.tail.y()] if item.tail is not None else None,
+            "callout_base_width": item.callout_base_width,
         }
 
     @staticmethod
@@ -934,6 +937,7 @@ class AnnotationCanvas(QLabel):
             points=[QPoint(x, y) for x, y in payload.get("points") or []] or None,
             callout_style=payload.get("callout_style", CALLOUT_DEFAULT_STYLE),
             tail=(QPoint(payload["tail"][0], payload["tail"][1]) if payload.get("tail") else None),
+            callout_base_width=max(0, int(payload.get("callout_base_width", 0) or 0)),
         )
 
     def set_image(self, image: QImage, path: str | None = None, *, dirty: bool = False) -> None:
@@ -3745,9 +3749,10 @@ class AnnotationCanvas(QLabel):
         # The width cap always refers to the size the user drew, so growing again
         # after the edit cannot make the bubble wider and wider.
         reference = QRect(cap_reference) if cap_reference is not None else floor
+        base_width = item.callout_base_width or reference.width()
         max_width = min(
             CALLOUT_MAX_TEXT_WIDTH,
-            max(int(reference.width() * 1.6), reference.width()),
+            max(int(base_width * 1.6), base_width),
         )
         fitted = item.callout_bubble().fit_text(
             self._text_font(item),
@@ -4020,8 +4025,13 @@ class AnnotationCanvas(QLabel):
         self._editing_text_min_size = (max(60, base_rect.width()), max(28, base_rect.height()))
         self._sync_inline_text_editor_style(item)
         editor.textChanged.connect(self._autosize_inline_text_item)
-        self._autosize_inline_text_item()
-        self._sync_inline_text_editor_geometry()
+        if item.kind == Tool.CALLOUT:
+            # The text already fits from the previous session: refitting here
+            # made the bubble grow a little every time it was reopened.
+            self._sync_inline_text_editor_geometry()
+        else:
+            self._autosize_inline_text_item()
+            self._sync_inline_text_editor_geometry()
         editor.accepted.connect(lambda: self._finish_inline_text_edit(accept=True))
         editor.canceled.connect(lambda: self._finish_inline_text_edit(accept=False))
         editor.escaped.connect(self._finish_callout_edit_and_select)
@@ -4294,6 +4304,7 @@ class AnnotationCanvas(QLabel):
                 item.start = bubble_rect.topLeft()
                 item.end = bubble_rect.bottomRight()
                 item.tail = tail_point
+                item.callout_base_width = bubble_rect.width()
             return item
         if tool == Tool.TEXT:
             top_left = rect.topLeft()
