@@ -404,6 +404,13 @@ jobs:
           if (-not $exe) { throw "the packaged executable was not found for the Defender scan" }
           & packaging/scripts/scan-windows-defender.ps1 -Path $exe.FullName -AllowMissing
 
+      - name: Report the sizes
+        shell: pwsh
+        run: |
+          Get-ChildItem build -Filter "*OCR-portable.zip" | ForEach-Object {
+            "portable ZIP: {0:N1} MB" -f ($_.Length / 1MB)
+          }
+
       - name: Upload the Windows portable ZIP with OCR
         uses: actions/upload-artifact@v4
         with:
@@ -505,6 +512,13 @@ jobs:
           & packaging/scripts/scan-windows-defender.ps1 -Path $installed, $setup.FullName -AllowMissing
           $uninstaller = Join-Path $env:LOCALAPPDATA "Programs\ksnip-pyqt6-OCR\uninstall.exe"
           Start-Process -FilePath $uninstaller -ArgumentList "/S" -Wait
+
+      - name: Report the installer size
+        shell: pwsh
+        run: |
+          Get-ChildItem build -Filter "*-OCR-setup.exe" | ForEach-Object {
+            "OCR installer: {0:N1} MB" -f ($_.Length / 1MB)
+          }
 
       - name: Upload the installer with OCR
         uses: actions/upload-artifact@v4

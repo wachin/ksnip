@@ -114,6 +114,18 @@ $builtExe = Get-ChildItem -Path $NuitkaOutput -Recurse -Filter "ksnip-pyqt6.exe"
     Select-Object -First 1
 if (-not $builtExe) { throw "Nuitka output executable was not found under $NuitkaOutput" }
 
+# The rapidocr wheel bundles its own PP-OCRv6 small models (about 30 MB) that this
+# build never loads: ksnip_py/ocr_models holds the Medium ones we pass explicitly.
+# Drop them so the OCR installer stays under 300 MB.
+$bundledModels = Join-Path $builtExe.Directory.FullName "rapidocr/models"
+if (Test-Path $bundledModels) {
+    Get-ChildItem $bundledModels -Filter "PP-OCRv6_*_small.onnx" -ErrorAction SilentlyContinue |
+        ForEach-Object {
+            Write-Output "removing unused bundled model $($_.Name)"
+            Remove-Item $_.FullName -Force
+        }
+}
+
 # --version exits inside argparse, before QApplication exists, so it cannot
 # catch a missing Qt platform plugin or a Windows-only startup error. This runs
 # after QApplication and constructs the main window.

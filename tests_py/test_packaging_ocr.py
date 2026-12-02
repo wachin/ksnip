@@ -50,6 +50,21 @@ def test_the_ocr_engine_only_goes_into_the_ocr_variant() -> None:
     assert "--include-package=rapidocr" not in plain_section.split("@((Join-Path")[0]
 
 
+def test_the_unused_bundled_models_are_removed() -> None:
+    text = SCRIPT.read_text(encoding="utf-8")
+
+    assert "rapidocr/models" in text
+    assert "PP-OCRv6_*_small.onnx" in text
+    assert "removing unused bundled model" in text
+
+
+def test_the_workflow_reports_the_ocr_sizes() -> None:
+    text = (REPO_ROOT / ".github" / "workflows" / "build.yml").read_text(encoding="utf-8")
+
+    assert "portable ZIP: {0:N1} MB" in text
+    assert "OCR installer: {0:N1} MB" in text
+
+
 def test_the_ocr_archive_has_its_own_name() -> None:
     text = SCRIPT.read_text(encoding="utf-8")
 
