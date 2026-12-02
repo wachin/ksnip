@@ -1542,6 +1542,8 @@ builds and leaves the artifacts in the workflow run.
 | macOS (Intel) | `ksnip-pyqt6-<version>-macOS-x86_64.zip` |
 | Windows 10/11 | `ksnip-pyqt6-<version>-Windows-x64-portable.zip` |
 | Windows 10/11 | `ksnip-pyqt6-<version>-Windows-x64-setup.exe` |
+| Windows 10/11 (opcional) | `ksnip-pyqt6-<version>-Windows-x64-OCR-portable.zip` |
+| Windows 10/11 (opcional) | `ksnip-pyqt6-<version>-Windows-x64-OCR-setup.exe` |
 
 The release job downloads every artifact with `merge-multiple: true`, so all the
 files end up in **one flat folder**, and writes the checksums from that folder with
@@ -1551,15 +1553,15 @@ overwrite each other and each one would describe only its own platform. A test
 (`tests_py/test_ci_release.py`) fails if that pattern is changed.
 
 To publish, push a `v*` tag, or open **Actions → Build packages → Run workflow** and
-type the tag in the `tag` field (for example `v0.3.1`); leaving it empty only builds.
+type the tag in the `tag` field (for example `v0.4.0`); leaving it empty only builds.
 
 To verify a download, put the executables and `SHA256SUMS.txt` in the same folder
 and run:
 
 ```console
 $ sha256sum -c SHA256SUMS.txt
-ksnip-pyqt6-0.3.1-x86_64.AppImage: OK
-ksnip-pyqt6_0.3.1-1_all.deb: OK
+ksnip-pyqt6-0.4.0-x86_64.AppImage: OK
+ksnip-pyqt6_0.4.0-1_all.deb: OK
 ...
 ```
 
@@ -1577,7 +1579,18 @@ translations. AppImage, Windows, and macOS have no Debian package; their
 bundles must include the PyQt6/Qt translation files, otherwise Qt-owned text
 falls back to English.
 
-**OCR models are NOT bundled** in any artifact. Users download them on demand
+**OCR in the packaged Windows builds.** The plain installer and portable ZIP do not
+include an OCR engine: they have no Python interpreter, so PaddleOCR cannot be
+installed there, and their **Options → Model Manager…** entry is hidden on purpose.
+Install the optional **OCR variant** instead
+(`ksnip-pyqt6-<version>-Windows-x64-OCR-setup.exe` or `…-OCR-portable.zip`): it ships
+the **RapidOCR** engine (ONNX Runtime) with pinned PP-OCRv6 Medium models plus
+PP-OCRv5 models for Korean, Cyrillic, Arabic, Devanagari, Greek, Thai and Slavic, so
+OCR works offline on a machine without Python. Choose the language family in
+**Settings → OCR → RapidOCR language**. The two installers can be installed side by
+side.
+
+**OCR models are NOT bundled** in the other artifacts. Users download them on demand
 via **Options → Model Manager…** (see [Model Manager](#model-manager)).
 This complies with Debian policy and keeps downloads small.
 

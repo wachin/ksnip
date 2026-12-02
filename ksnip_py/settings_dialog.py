@@ -3,6 +3,9 @@ from __future__ import annotations
 from dataclasses import dataclass
 from pathlib import Path
 
+from . import ocr_rapidocr
+from .platform_support import windows_packaged_build
+
 from PyQt6.QtCore import Qt
 from PyQt6.QtGui import QColor, QFont, QKeySequence
 from PyQt6.QtWidgets import (
@@ -103,6 +106,7 @@ class SettingsData:
     ocr_enabled: bool
     ocr_backend: str
     ocr_language: str
+    ocr_rapidocr_language: str
     ocr_copy_to_clipboard: bool
     ocr_script_path: str
     ocr_structure_formulas: bool
@@ -609,10 +613,23 @@ class SettingsDialog(QDialog):
         ocr_layout = QFormLayout(ocr_group)
         self.ocr_enabled = QCheckBox(self.tr("Enable OCR actions"), ocr_group)
         self.ocr_backend = QComboBox(ocr_group)
-        self.ocr_backend.addItem(self.tr("PaddleOCR (plain text)"), "paddleocr")
-        self.ocr_backend.addItem(self.tr("PaddleOCR (Markdown tables)"), "paddleocr_structure")
-        self.ocr_backend.addItem(self.tr("PaddleOCR (HTML tables)"), "paddleocr_structure_html")
+        # A packaged Windows build cannot install PaddleOCR (there is no Python
+        # interpreter), so those backends are not offered there at all.
+        if not windows_packaged_build():
+            self.ocr_backend.addItem(self.tr("PaddleOCR (plain text)"), "paddleocr")
+            self.ocr_backend.addItem(self.tr("PaddleOCR (Markdown tables)"), "paddleocr_structure")
+            self.ocr_backend.addItem(self.tr("PaddleOCR (HTML tables)"), "paddleocr_structure_html")
+        if ocr_rapidocr.available():
+            self.ocr_backend.addItem(
+                self.tr("RapidOCR (integrated, no downloads)"), ocr_rapidocr.BACKEND_ID
+            )
         self.ocr_backend.addItem(self.tr("Script"), "script")
+        self.ocr_rapidocr_language = QComboBox(ocr_group)
+        for family_key, family_label in ocr_rapidocr.family_labels().items():
+            self.ocr_rapidocr_language.addItem(family_label, family_key)
+        self.ocr_rapidocr_language.setToolTip(
+            self.tr("Language family of the bundled RapidOCR recognition model")
+        )
         self.ocr_language = QComboBox(ocr_group)
         self.ocr_language.addItem(self.tr("English"), "english")
         self.ocr_language.addItem(self.tr("Spanish"), "spanish")
@@ -630,6 +647,7 @@ class SettingsDialog(QDialog):
         ocr_layout.addRow(self.ocr_enabled)
         ocr_layout.addRow(self.tr("Backend"), self.ocr_backend)
         ocr_layout.addRow(self.tr("Language"), self.ocr_language)
+        ocr_layout.addRow(self.tr("RapidOCR language"), self.ocr_rapidocr_language)
         ocr_layout.addRow(self.ocr_structure_formulas)
         ocr_layout.addRow(self.ocr_copy_to_clipboard)
         ocr_layout.addRow(self.tr("Script Path"), ocr_script_host)
@@ -1052,6 +1070,11 @@ class SettingsDialog(QDialog):
         backend_index = self.ocr_backend.findData(initial.ocr_backend)
         if backend_index >= 0:
             self.ocr_backend.setCurrentIndex(backend_index)
+        rapidocr_language_index = self.ocr_rapidocr_language.findData(
+            initial.ocr_rapidocr_language
+        )
+        if rapidocr_language_index >= 0:
+            self.ocr_rapidocr_language.setCurrentIndex(rapidocr_language_index)
         language_index = self.ocr_language.findData(initial.ocr_language)
         if language_index >= 0:
             self.ocr_language.setCurrentIndex(language_index)
@@ -1135,6 +1158,7 @@ class SettingsDialog(QDialog):
         backend = self.ocr_backend.currentData()
         self.ocr_backend.setEnabled(enabled)
         self.ocr_language.setEnabled(enabled and backend in ("paddleocr", "paddleocr_structure", "paddleocr_structure_html"))
+        self.ocr_rapidocr_language.setEnabled(enabled and backend == ocr_rapidocr.BACKEND_ID)
         # The layout pipelines are the only ones that can emit LaTeX formulas.
         self.ocr_structure_formulas.setEnabled(enabled and backend in ("paddleocr_structure", "paddleocr_structure_html"))
         self.ocr_copy_to_clipboard.setEnabled(enabled)
@@ -1224,6 +1248,7 @@ class SettingsDialog(QDialog):
             ocr_enabled=self.ocr_enabled.isChecked(),
             ocr_backend=str(self.ocr_backend.currentData()),
             ocr_language=str(self.ocr_language.currentData()),
+        ocr_rapidocr_language=str(self.ocr_rapidocr_language.currentData()),
             ocr_copy_to_clipboard=self.ocr_copy_to_clipboard.isChecked(),
             ocr_script_path=self.ocr_script_path.text().strip(),
             ocr_structure_formulas=self.ocr_structure_formulas.isChecked(),

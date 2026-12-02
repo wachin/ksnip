@@ -1,5 +1,24 @@
 # Change log
 
+## ksnip_py 0.4.0 - 2026-12-01
+
+### Optional OCR build for Windows (RapidOCR)
+
+* New: A second Windows installer and portable ZIP (`...-Windows-x64-OCR-setup.exe`,
+  `...-Windows-x64-OCR-portable.zip`) ship the **RapidOCR** engine (ONNX Runtime)
+  with pinned PP-OCRv6 Medium models and extra PP-OCRv5 recognition models for
+  Korean, Cyrillic, Arabic, Devanagari, Greek, Thai and Slavic, so OCR works on a
+  machine without Python and without downloads.
+* New: `Configuración → OCR → Backend` offers *RapidOCR (integrated)* with a
+  language-family selector; the plain Windows build hides the PaddleOCR entries,
+  which cannot work without a Python interpreter.
+* New: The plain Windows build hides **Options → Model Manager…** (nothing can be
+  installed there); the OCR build shows the integrated engine card instead.
+* New: `--ocr-self-test IMAGE` runs the integrated engine from the command line and
+  `--smoke-test` reports the engine and its models, which the release build asserts.
+* Packaging: `packaging/scripts/fetch_ocr_models.py` downloads the models with their
+  SHA-256, and `build-windows-portable.ps1 -Ocr` adds the engine to Nuitka.
+
 ## ksnip_py 0.3.1 - 2026-12-01
 
 ### Windows build: dictionary download manager

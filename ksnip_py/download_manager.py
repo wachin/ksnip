@@ -22,6 +22,9 @@ from PyQt6.QtCore import (
     pyqtSignal,
 )
 from PyQt6.QtGui import QDesktopServices
+from . import ocr_rapidocr
+from .platform_support import windows_packaged_build
+
 from PyQt6.QtWidgets import (
     QApplication,
     QDialog,
@@ -552,8 +555,16 @@ class DownloadManagerDialog(QDialog):
         header_layout.addWidget(subtitle)
 
         if _is_frozen_build():
+            rapidocr_bundled = ocr_rapidocr.available()
             notice = QLabel(
                 self.tr(
+                    "This build includes the integrated RapidOCR engine and its models: "
+                    "there is nothing to download. PaddleOCR models require a source "
+                    "checkout, and an external OCR script can be configured under "
+                    "Settings → OCR."
+                )
+                if rapidocr_bundled
+                else self.tr(
                     "This is a packaged build. Installing Python packages (PaddleOCR, "
                     "PaddlePaddle, PaddleX) is disabled because no Python interpreter is "
                     "shipped with it. Use a source checkout, or configure an external OCR "
@@ -622,6 +633,28 @@ class DownloadManagerDialog(QDialog):
 
     def _get_available_models(self) -> list[ModelInfo]:
         models = []
+
+        # The OCR build of the Windows executables ships this engine and its
+        # models: there is nothing to install, the card only reports the state.
+        if ocr_rapidocr.available():
+            models.append(ModelInfo(
+                id="rapidocr-integrated",
+                name=self.tr("RapidOCR (integrated)"),
+                description=self.tr(
+                    "OCR engine bundled with this build, with models for Latin "
+                    "scripts, Chinese, Japanese, Korean, Cyrillic, Arabic, "
+                    "Devanagari, Greek, Thai and Slavic. Nothing to download."
+                ),
+                size_mb=max(1, round(ocr_rapidocr.model_size_bytes() / 1048576)),
+                check_installed=lambda: ocr_rapidocr.models_ready(),
+                install_action=self._install_rapidocr_integrated,
+                category=self.tr("OCR"),
+                folder=lambda: ocr_rapidocr.models_directory(),
+            ))
+
+        if windows_packaged_build():
+            # PaddleOCR cannot be installed in a packaged Windows build.
+            return models
 
         # PaddleOCR line models
         models.append(ModelInfo(
@@ -983,6 +1016,18 @@ class DownloadManagerDialog(QDialog):
         return self._install_paddle_structure(
             "paddleocr-formula", progress, status, with_formula=True, download_mb=700
         )
+
+    def _install_rapidocr_integrated(
+        self,
+        progress: Callable[[int], None],
+        status: Callable[[str], None],
+    ) -> bool:
+        progress(100)
+        if ocr_rapidocr.models_ready():
+            status(self.tr("The integrated OCR engine is ready"))
+            return True
+        status(self.tr("The models ship with the OCR build of ksnip-pyqt6"))
+        return False
 
     def _install_external_script(
         self,

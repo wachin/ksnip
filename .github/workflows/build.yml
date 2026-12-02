@@ -346,6 +346,173 @@ jobs:
           path: build/*-setup.exe
           if-no-files-found: error
 
+  # ─── Windows portable with OCR (Nuitka + RapidOCR) ─────────────────
+  # Optional variant: ships the RapidOCR engine and its models so OCR works on a
+  # machine without Python. The plain build stays small and hides the model
+  # manager, which can do nothing there.
+  build-windows-portable-ocr:
+    name: Windows portable (Nuitka, OCR)
+    runs-on: windows-2025
+    timeout-minutes: 90
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+        with:
+          submodules: recursive
+
+      - name: Set up Python
+        uses: actions/setup-python@v5
+        with:
+          python-version: ${{ env.PYTHON_VERSION }}
+          architecture: x64
+          cache: pip
+
+      - name: Resolve version
+        shell: pwsh
+        run: |
+          if ("${{ github.ref_type }}" -eq "tag") {
+            $version = "${{ github.ref_name }}".TrimStart("v")
+          } else {
+            $version = (python packaging/scripts/get_version.py).Trim()
+          }
+          "APP_VERSION=$version" >> $env:GITHUB_ENV
+
+      - name: Install Python dependencies
+        run: |
+          python -m pip install --upgrade pip
+          python -m pip install -r requirements.txt
+          python -m pip install "nuitka==4.1.3" ordered-set zstandard
+
+      - name: Build the portable ZIP with OCR
+        shell: pwsh
+        run: powershell -NoProfile -ExecutionPolicy Bypass -File packaging/scripts/build-windows-portable.ps1 -Version $env:APP_VERSION -Ocr
+
+      - name: Inspect the archive
+        shell: pwsh
+        run: |
+          Get-ChildItem build -Filter "*OCR-portable.zip" | Format-Table Name, Length
+          python -c "import zipfile,glob; z=zipfile.ZipFile(glob.glob('build/*OCR-portable.zip')[0]); names=z.namelist(); print(len(names), 'entries'); assert any(n.endswith('/ksnip-pyqt6.exe') for n in names); assert any('/ocr_models/' in n and n.endswith('.onnx') for n in names)"
+
+      - name: Scan the packaged executable with Microsoft Defender
+        shell: pwsh
+        run: |
+          $zip = Get-ChildItem "build" -Filter "*OCR-portable.zip" | Select-Object -First 1
+          $scanDir = Join-Path $env:RUNNER_TEMP "ksnip-defender-scan-ocr"
+          Remove-Item $scanDir -Recurse -Force -ErrorAction SilentlyContinue
+          Expand-Archive -Path $zip.FullName -DestinationPath $scanDir -Force
+          $exe = Get-ChildItem $scanDir -Recurse -Filter "ksnip-pyqt6.exe" | Select-Object -First 1
+          if (-not $exe) { throw "the packaged executable was not found for the Defender scan" }
+          & packaging/scripts/scan-windows-defender.ps1 -Path $exe.FullName -AllowMissing
+
+      - name: Upload the Windows portable ZIP with OCR
+        uses: actions/upload-artifact@v4
+        with:
+          name: windows-portable-ocr
+          path: build/*OCR-portable.zip
+          if-no-files-found: error
+
+  # ─── Windows installer with OCR (NSIS) ─────────────────────────────
+  build-windows-installer-ocr:
+    name: Windows installer (NSIS, OCR)
+    runs-on: windows-2025
+    timeout-minutes: 30
+    needs: build-windows-portable-ocr
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+
+      - name: Download the portable ZIP with OCR
+        uses: actions/download-artifact@v4
+        with:
+          name: windows-portable-ocr
+          path: build
+
+      - name: Resolve version
+        shell: pwsh
+        run: |
+          if ("${{ github.ref_type }}" -eq "tag") {
+            $version = "${{ github.ref_name }}".TrimStart("v")
+          } else {
+            $version = (python packaging/scripts/get_version.py).Trim()
+          }
+          "APP_VERSION=$version" >> $env:GITHUB_ENV
+
+      - name: Install NSIS
+        shell: pwsh
+        run: |
+          $installed = $false
+          for ($attempt = 1; $attempt -le 5; $attempt++) {
+            choco install nsis --version=3.12.0 -y --no-progress
+            if ($LASTEXITCODE -eq 0) {
+              $installed = $true
+              break
+            }
+            Start-Sleep -Seconds (10 * $attempt)
+          }
+          if (-not $installed) {
+            throw "NSIS installation failed after retries"
+          }
+
+      - name: Stage the installer payload
+        shell: pwsh
+        run: |
+          $stage = Join-Path $PWD "build\installer-ocr"
+          $extract = Join-Path $PWD "build\extracted-ocr"
+          New-Item -ItemType Directory -Force -Path $stage, $extract | Out-Null
+          $zip = Get-ChildItem "build" -Filter "*OCR-portable.zip" | Select-Object -First 1
+          Expand-Archive -Path $zip.FullName -DestinationPath $extract -Force
+          $payload = Get-ChildItem $extract -Directory | Select-Object -First 1
+          $target = Join-Path $stage "ksnip-pyqt6"
+          New-Item -ItemType Directory -Force -Path $target | Out-Null
+          Copy-Item (Join-Path $payload.FullName "*") $target -Recurse -Force
+          Copy-Item "LICENSE" (Join-Path $stage "LICENSE") -Force
+          Copy-Item "packaging\windows\ksnip.ico" (Join-Path $stage "ksnip.ico") -Force
+          Copy-Item "packaging\windows\nsis-header.bmp" (Join-Path $stage "nsis-header.bmp") -Force
+          Copy-Item "packaging\windows\nsis-welcome.bmp" (Join-Path $stage "nsis-welcome.bmp") -Force
+          Copy-Item "packaging\windows\ksnip.nsi" (Join-Path $stage "ksnip.nsi") -Force
+
+      - name: Build the installer with OCR
+        shell: pwsh
+        run: |
+          $parts = $env:APP_VERSION.Split(".")
+          while ($parts.Count -lt 4) { $parts += "0" }
+          $windowsVersion = ($parts[0..3] -join ".")
+          $name = "ksnip-pyqt6-$($env:APP_VERSION)-Windows-x64-OCR-setup.exe"
+          $makensis = "C:\Program Files (x86)\NSIS\makensis.exe"
+          if (-not (Test-Path $makensis)) { $makensis = (Get-Command makensis.exe).Source }
+          Push-Location "build\installer-ocr"
+          try {
+            & $makensis "/DVERSION=$windowsVersion" "/DINSTALLER_NAME=$name" "/DAPP_SUFFIX=-OCR" "ksnip.nsi"
+            if ($LASTEXITCODE -ne 0) { throw "makensis failed with exit code $LASTEXITCODE" }
+          } finally {
+            Pop-Location
+          }
+          Move-Item "build\installer-ocr\$name" "build\$name" -Force
+
+      - name: Install and smoke-test the OCR installer
+        shell: pwsh
+        run: |
+          $setup = Get-ChildItem "build" -Filter "*-OCR-setup.exe" | Select-Object -First 1
+          Start-Process -FilePath $setup.FullName -ArgumentList "/S" -Wait
+          $installed = Join-Path $env:LOCALAPPDATA "Programs\ksnip-pyqt6-OCR\ksnip-pyqt6.exe"
+          if (-not (Test-Path $installed)) { throw "the OCR installer did not create $installed" }
+          $env:QT_QPA_PLATFORM = "offscreen"
+          $smoke = Start-Process -FilePath $installed -ArgumentList "--smoke-test" -Wait -PassThru
+          if ($smoke.ExitCode -ne 0) { throw "the installed OCR executable failed --smoke-test with $($smoke.ExitCode)" }
+          $version = Start-Process -FilePath $installed -ArgumentList "--version" -Wait -PassThru
+          if ($version.ExitCode -ne 0) { throw "the installed OCR executable failed --version with $($version.ExitCode)" }
+          Remove-Item Env:\QT_QPA_PLATFORM -ErrorAction SilentlyContinue
+          & packaging/scripts/scan-windows-defender.ps1 -Path $installed, $setup.FullName -AllowMissing
+          $uninstaller = Join-Path $env:LOCALAPPDATA "Programs\ksnip-pyqt6-OCR\uninstall.exe"
+          Start-Process -FilePath $uninstaller -ArgumentList "/S" -Wait
+
+      - name: Upload the installer with OCR
+        uses: actions/upload-artifact@v4
+        with:
+          name: windows-installer-ocr
+          path: build/*OCR-setup.exe
+          if-no-files-found: error
+
   # ─── Release: one flat folder, one checksum ────────────────────────
   # Each build job uploads only its own executable, never a SHA256SUMS.txt: when
   # the artifacts are flattened such files would overwrite each other. This job
@@ -360,6 +527,8 @@ jobs:
       - build-macos
       - build-windows-portable
       - build-windows-installer
+      - build-windows-portable-ocr
+      - build-windows-installer-ocr
     runs-on: ubuntu-24.04
     timeout-minutes: 15
     if: ${{ github.event.inputs.tag != '' || startsWith(github.ref, 'refs/tags/v') }}
@@ -401,6 +570,8 @@ jobs:
             | `ksnip-pyqt6-*-macOS-*.zip` | macOS portable application |
             | `ksnip-pyqt6-*-Windows-x64-portable.zip` | Windows portable: unzip and run `ksnip-pyqt6.exe` |
             | `ksnip-pyqt6-*-Windows-x64-setup.exe` | Windows installer |
+            | `ksnip-pyqt6-*-Windows-x64-OCR-portable.zip` | Windows portable with the RapidOCR engine (OCR works without Python) |
+            | `ksnip-pyqt6-*-Windows-x64-OCR-setup.exe` | Windows installer with the RapidOCR engine |
             | `SHA256SUMS.txt` | SHA-256 of every file above |
 
             Download the files into the same folder and verify them:

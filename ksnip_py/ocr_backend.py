@@ -11,6 +11,7 @@ from pathlib import Path
 from PyQt6.QtCore import QObject, pyqtSignal
 from PyQt6.QtGui import QImage
 
+from . import ocr_rapidocr
 from .external_script import external_script_command
 
 
@@ -40,6 +41,9 @@ _PRIMARY_BACKEND = "paddleocr"
 _STRUCTURE_BACKEND = "paddleocr_structure"
 _STRUCTURE_HTML_BACKEND = "paddleocr_structure_html"
 _SCRIPT_BACKEND = "script"
+_RAPIDOCR_BACKEND = ocr_rapidocr.BACKEND_ID
+#: Backends that need the PaddleOCR packages (impossible in a packaged build).
+_PADDLE_BACKENDS = (_PRIMARY_BACKEND, _STRUCTURE_BACKEND, _STRUCTURE_HTML_BACKEND)
 
 
 @dataclass
@@ -54,6 +58,8 @@ class OcrOptions:
     # LaTeX inside the Markdown.  It downloads an extra model, so it is off by
     # default.
     structure_formulas: bool = False
+    # RapidOCR backend only: language family of the bundled recognition model.
+    rapidocr_language: str = ocr_rapidocr.DEFAULT_FAMILY
 
 
 class OcrBackend:
@@ -70,6 +76,8 @@ class OcrBackend:
                 on_process,
                 language=options.language,
             )
+        if options.backend == _RAPIDOCR_BACKEND:
+            return self._recognize_with_rapidocr(image_path, options.rapidocr_language)
         if options.backend == _PRIMARY_BACKEND:
             return self._recognize_with_paddleocr(image_path, options.language)
         if options.backend == _STRUCTURE_BACKEND:
@@ -91,6 +99,15 @@ class OcrBackend:
                 on_process=on_process,
             )
         raise OcrError(f"Unsupported OCR backend: {options.backend}")
+
+    def _recognize_with_rapidocr(self, image_path: str, language: str) -> str:
+        try:
+            text = ocr_rapidocr.recognize(image_path, language)
+        except Exception as exc:  # noqa: BLE001 - surfaced to the user as OcrError
+            raise OcrError(str(exc)) from exc
+        if not text.strip():
+            raise OcrError("RapidOCR finished but returned no text.")
+        return text
 
     def _recognize_with_script(
         self,

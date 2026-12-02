@@ -21,9 +21,14 @@ Unicode true
 !ifndef PAYLOAD_DIR
   !define PAYLOAD_DIR "ksnip-pyqt6"
 !endif
+; The OCR variant installs side by side with the normal build instead of
+; replacing it: pass /DAPP_SUFFIX=-OCR from the workflow.
+!ifndef APP_SUFFIX
+  !define APP_SUFFIX ""
+!endif
 
-!define APP_NAME "ksnip-pyqt6"
-!define APP_DIR "ksnip-pyqt6"
+!define APP_NAME "ksnip-pyqt6${APP_SUFFIX}"
+!define APP_DIR "ksnip-pyqt6${APP_SUFFIX}"
 !define APP_EXE "ksnip-pyqt6.exe"
 !define COMPANY_NAME "ksnip"
 !define COPYRIGHT "Copyright (c) 2026 ksnip contributors"

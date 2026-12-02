@@ -134,3 +134,6 @@ pyqt6-packaging-research/
 
 # Personal
 8vo/
+
+# OCR models are downloaded at build time by packaging/scripts/fetch_ocr_models.py
+ksnip_py/ocr_models/

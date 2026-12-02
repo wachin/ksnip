@@ -8,9 +8,14 @@
 # Nuitka 4.1.3 is pinned on purpose. Nuitka 2.x attaches the constants blob to
 # the resulting .exe as a 6 MB RT_RCDATA resource; 4.x with MSVC links it into
 # .rdata instead. The clean Lucio reference build uses 4.1.3 and has no RCDATA.
+#
+# -Ocr builds the optional variant that ships the RapidOCR engine and its models
+# (ONNX Runtime), so OCR works on a machine without Python. The plain variant
+# stays small and hides the model manager, which can do nothing there.
 param(
     [Parameter(Mandatory = $true)][string]$Version,
-    [string]$Arch = "x64"
+    [string]$Arch = "x64",
+    [switch]$Ocr
 )
 
 $ErrorActionPreference = "Stop"
@@ -21,7 +26,8 @@ $env:PYTHONIOENCODING = "UTF-8"
 $Root = (Resolve-Path (Join-Path $PSScriptRoot "../..")).Path
 $Build = Join-Path $Root "build"
 $NuitkaOutput = Join-Path $Build "nuitka"
-$PortableName = "ksnip-pyqt6-$Version-Windows-$Arch-portable"
+$Suffix = if ($Ocr) { "OCR-" } else { "" }
+$PortableName = "ksnip-pyqt6-$Version-Windows-$Arch-${Suffix}portable"
 $Staging = Join-Path $Build $PortableName
 $Zip = Join-Path $Build "$PortableName.zip"
 
@@ -34,7 +40,7 @@ Remove-Item (Join-Path $NuitkaOutput "*") -Recurse -Force -ErrorAction SilentlyC
 Remove-Item $Staging -Recurse -Force -ErrorAction SilentlyContinue
 Remove-Item $Zip -Force -ErrorAction SilentlyContinue
 
-Write-Output "Building ksnip-pyqt6 $Version for Windows $Arch"
+Write-Output "Building ksnip-pyqt6 $Version for Windows $Arch (OCR: $([bool]$Ocr))"
 
 # The linguistic toolkit (spell checking, thesaurus and the Dictionary Download
 # Manager) is a git submodule that is installed as a regular package: Nuitka then
@@ -50,38 +56,58 @@ python -c "import pyqt6_linguistic_tools, spylls, pythes"
 if ($LASTEXITCODE -ne 0) { throw "the linguistic toolkit is not importable after installing it" }
 Write-Output "Installed the linguistic toolkit from $ToolkitSource"
 
-python -m nuitka `
-  --standalone `
-  --assume-yes-for-downloads `
-  --remove-output `
-  --msvc=latest `
-  --enable-plugin=pyqt6 `
-  --windows-console-mode=disable `
-  --windows-icon-from-ico="$Root/packaging/windows/ksnip.ico" `
-  --company-name="ksnip" `
-  --product-name="ksnip-pyqt6" `
-  --file-description="ksnip-pyqt6 screenshot and annotation tool" `
-  --file-version="$WindowsVersion" `
-  --product-version="$WindowsVersion" `
-  --copyright="Copyright (c) 2026 ksnip contributors" `
-  --include-package=ksnip_py `
-  --include-data-dir="$Root/ksnip_py/icons=ksnip_py/icons" `
-  --include-data-dir="$Root/ksnip_py/stickers=ksnip_py/stickers" `
-  --include-data-dir="$Root/ksnip_py/translations=ksnip_py/translations" `
-  --include-data-dir="$Root/ksnip_py/licenses=ksnip_py/licenses" `
-  --include-package=pyqt6_linguistic_tools `
-  --include-package=spylls `
-  --include-package=pythes `
-  --include-package-data=pyqt6_linguistic_tools `
-  --nofollow-import-to=PyQt6.QtDBus `
-  --nofollow-import-to=paddleocr `
-  --nofollow-import-to=paddlepaddle `
-  --nofollow-import-to=paddlex `
-  --nofollow-import-to=modelscope `
-  --nofollow-import-to=markdownify `
-  --output-filename="ksnip-pyqt6.exe" `
-  --output-dir="$NuitkaOutput" `
-  (Join-Path $Root "run_ksnip.py")
+# Optional OCR engine. The models are pinned by URL and SHA-256 in
+# ksnip_py/ocr_rapidocr.py and downloaded here, so the installer ships them and
+# the user needs neither Python nor an internet connection for OCR.
+$OcrArgs = @()
+if ($Ocr) {
+    python -m pip install "rapidocr==3.10.0" "onnxruntime==1.32.0"
+    if ($LASTEXITCODE -ne 0) { throw "installing RapidOCR failed with exit code $LASTEXITCODE" }
+    python (Join-Path $Root "packaging/scripts/fetch_ocr_models.py") --dest (Join-Path $Root "ksnip_py/ocr_models")
+    if ($LASTEXITCODE -ne 0) { throw "fetching the OCR models failed with exit code $LASTEXITCODE" }
+    $OcrArgs = @(
+        "--include-package=rapidocr",
+        "--include-package-data=rapidocr",
+        "--include-package=onnxruntime",
+        "--include-data-dir=$Root/ksnip_py/ocr_models=ksnip_py/ocr_models"
+    )
+    Write-Output "Installed RapidOCR and its models"
+}
+
+$NuitkaArgs = @(
+    "--standalone",
+    "--assume-yes-for-downloads",
+    "--remove-output",
+    "--msvc=latest",
+    "--enable-plugin=pyqt6",
+    "--windows-console-mode=disable",
+    "--windows-icon-from-ico=$Root/packaging/windows/ksnip.ico",
+    "--company-name=ksnip",
+    "--product-name=ksnip-pyqt6",
+    "--file-description=ksnip-pyqt6 screenshot and annotation tool",
+    "--file-version=$WindowsVersion",
+    "--product-version=$WindowsVersion",
+    "--copyright=Copyright (c) 2026 ksnip contributors",
+    "--include-package=ksnip_py",
+    "--include-data-dir=$Root/ksnip_py/icons=ksnip_py/icons",
+    "--include-data-dir=$Root/ksnip_py/stickers=ksnip_py/stickers",
+    "--include-data-dir=$Root/ksnip_py/translations=ksnip_py/translations",
+    "--include-data-dir=$Root/ksnip_py/licenses=ksnip_py/licenses",
+    "--include-package=pyqt6_linguistic_tools",
+    "--include-package=spylls",
+    "--include-package=pythes",
+    "--include-package-data=pyqt6_linguistic_tools",
+    "--nofollow-import-to=PyQt6.QtDBus",
+    "--nofollow-import-to=paddleocr",
+    "--nofollow-import-to=paddlepaddle",
+    "--nofollow-import-to=paddlex",
+    "--nofollow-import-to=modelscope",
+    "--nofollow-import-to=markdownify",
+    "--output-filename=ksnip-pyqt6.exe",
+    "--output-dir=$NuitkaOutput"
+) + $OcrArgs + @((Join-Path $Root "run_ksnip.py"))
+
+python -m nuitka @NuitkaArgs
 if ($LASTEXITCODE -ne 0) { throw "Nuitka failed with exit code $LASTEXITCODE" }
 
 $builtExe = Get-ChildItem -Path $NuitkaOutput -Recurse -Filter "ksnip-pyqt6.exe" |
@@ -102,6 +128,16 @@ try {
     # Dictionary Download Manager, so assert the diagnostic instead of the exit code.
     if ($smokeOutput -notmatch "linguistic toolkit available") {
         throw "the packaged build cannot import the linguistic toolkit, so the Dictionary Download Manager stays disabled.`n$smokeOutput"
+    }
+    if ($Ocr) {
+        if ($smokeOutput -notmatch "OCR engine RapidOCR") {
+            throw "the OCR variant cannot import RapidOCR.`n$smokeOutput"
+        }
+        if ($smokeOutput -notmatch "OCR available: True") {
+            throw "the OCR variant cannot find its models.`n$smokeOutput"
+        }
+    } elseif ($smokeOutput -match "OCR engine RapidOCR") {
+        throw "the plain variant must not ship the OCR engine.`n$smokeOutput"
     }
 } finally {
     Remove-Item Env:\QT_QPA_PLATFORM -ErrorAction SilentlyContinue

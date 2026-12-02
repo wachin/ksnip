@@ -59,8 +59,19 @@ def build_argument_parser() -> argparse.ArgumentParser:
     parser.add_argument("-s", "--save", action="store_true", help="Save a screenshot to the configured default location without opening the editor")
     parser.add_argument("-p", "--saveto", metavar="PATH", help="Save a screenshot to PATH without opening the editor")
     parser.add_argument("-o", "--upload", action="store_true", help="Upload a screenshot using the configured script without opening the editor")
-    parser.add_argument("-v", "--version", action="version", version="ksnip-pyqt6 0.3.1")
+    parser.add_argument("-v", "--version", action="version", version="ksnip-pyqt6 0.4.0")
     parser.add_argument("--language", metavar="LOCALE", help="Override the system language, for example es or es_EC")
+    parser.add_argument(
+        "--ocr-self-test-language",
+        default="latin",
+        metavar="FAMILY",
+        help="language family for --ocr-self-test (default: latin)",
+    )
+    parser.add_argument(
+        "--ocr-self-test",
+        metavar="IMAGE",
+        help="OCR IMAGE with the integrated RapidOCR engine, print the text and exit",
+    )
     parser.add_argument(
         "--smoke-test",
         action="store_true",
@@ -128,7 +139,7 @@ def main(argv: list[str] | None = None) -> int:
     app.setOrganizationName("ksnip")
     app.setOrganizationDomain("ksnip.ksnip.org")
     app.setApplicationName("ksnip-pyqt6")
-    app.setApplicationVersion("0.3.1")
+    app.setApplicationVersion("0.4.0")
     app.setDesktopFileName("org.ksnip.ksnip-pyqt6")
     theme = normalize_theme(QSettings().value("application/theme", THEME_SYSTEM))
     init_theme_manager(app).set_mode(theme, emit=False)
@@ -139,6 +150,17 @@ def main(argv: list[str] | None = None) -> int:
     # The bundled linguistic toolkit owns the Dictionary Download Manager UI and
     # ships its own catalogs; installing them keeps that window translated.
     install_toolkit_translations(app, configured_language)
+    if arguments.ocr_self_test:
+        from . import ocr_rapidocr
+
+        try:
+            text = ocr_rapidocr.recognize(
+                str(Path(arguments.ocr_self_test).expanduser()), arguments.ocr_self_test_language
+            )
+        except Exception as exc:  # noqa: BLE001 - reported to the caller
+            raise SystemExit(f"OCR self test failed: {exc}") from exc
+        print(text)
+        return 0
     if arguments.smoke_test:
         icon_path = Path(__file__).resolve().parent / "icons" / "ksnip.svg"
         icon = QIcon(str(icon_path))
@@ -158,6 +180,15 @@ def main(argv: list[str] | None = None) -> int:
             f"smoke test: linguistic toolkit {toolkit_state}"
             f" ({toolkit_error() or 'ok'});"
             f" dictionary manager enabled: {window.dictionaries_action.isEnabled()}",
+            flush=True,
+        )
+        from . import ocr_rapidocr
+
+        ocr_state = "RapidOCR" if ocr_rapidocr.available() else "none"
+        ocr_size = ocr_rapidocr.model_size_bytes() / 1048576 if ocr_state != "none" else 0
+        print(
+            f"smoke test: OCR engine {ocr_state} (models: {ocr_size:.0f} MB);"
+            f" OCR available: {ocr_rapidocr.models_ready() if ocr_state != 'none' else False}",
             flush=True,
         )
         window.close()
