@@ -31,7 +31,9 @@ def test_the_build_has_an_ocr_switch() -> None:
     assert "[switch]$Ocr" in text
     assert 'if ($Ocr) {' in text
     assert "fetch_ocr_models.py" in text
-    assert '"rapidocr==3.10.0" "onnxruntime==1.32.0"' in text
+    assert '"rapidocr==3.10.0" "rapid-table==3.0.2" "onnxruntime==1.32.0"' in text
+    assert "--include-package=rapid_table" in text
+    assert "--include-package-data=rapid_table" in text
 
 
 def test_the_ocr_engine_only_goes_into_the_ocr_variant() -> None:
@@ -77,6 +79,7 @@ def test_the_build_asserts_the_engine_in_the_ocr_variant() -> None:
 
     assert "OCR engine RapidOCR" in text
     assert "OCR available: True" in text
+    assert "tables: True" in text
     assert "the plain variant must not ship the OCR engine" in text
 
 
@@ -126,6 +129,7 @@ def test_the_fetch_script_is_pinned_and_verifies_checksums() -> None:
     text = FETCH.read_text(encoding="utf-8")
 
     assert "from ksnip_py.ocr_rapidocr import" in text
+    assert "TABLE_MODEL" in text
     assert "sha256" in text.lower()
     assert "checksum mismatch" in text
     assert "--families" in text

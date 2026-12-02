@@ -42,6 +42,8 @@ _STRUCTURE_BACKEND = "paddleocr_structure"
 _STRUCTURE_HTML_BACKEND = "paddleocr_structure_html"
 _SCRIPT_BACKEND = "script"
 _RAPIDOCR_BACKEND = ocr_rapidocr.BACKEND_ID
+_RAPIDOCR_TABLE_BACKEND = "rapidocr_structure"
+_RAPIDOCR_TABLE_HTML_BACKEND = "rapidocr_structure_html"
 #: Backends that need the PaddleOCR packages (impossible in a packaged build).
 _PADDLE_BACKENDS = (_PRIMARY_BACKEND, _STRUCTURE_BACKEND, _STRUCTURE_HTML_BACKEND)
 
@@ -78,6 +80,14 @@ class OcrBackend:
             )
         if options.backend == _RAPIDOCR_BACKEND:
             return self._recognize_with_rapidocr(image_path, options.rapidocr_language)
+        if options.backend == _RAPIDOCR_TABLE_BACKEND:
+            return self._recognize_with_rapidocr_table(
+                image_path, options.rapidocr_language, "markdown"
+            )
+        if options.backend == _RAPIDOCR_TABLE_HTML_BACKEND:
+            return self._recognize_with_rapidocr_table(
+                image_path, options.rapidocr_language, "html"
+            )
         if options.backend == _PRIMARY_BACKEND:
             return self._recognize_with_paddleocr(image_path, options.language)
         if options.backend == _STRUCTURE_BACKEND:
@@ -107,6 +117,17 @@ class OcrBackend:
             raise OcrError(str(exc)) from exc
         if not text.strip():
             raise OcrError("RapidOCR finished but returned no text.")
+        return text
+
+    def _recognize_with_rapidocr_table(
+        self, image_path: str, language: str, output: str
+    ) -> str:
+        try:
+            text = ocr_rapidocr.recognize_table(image_path, language, output)
+        except Exception as exc:  # noqa: BLE001 - surfaced to the user as OcrError
+            raise OcrError(str(exc)) from exc
+        if not text.strip():
+            raise OcrError("RapidOCR finished but returned no table.")
         return text
 
     def _recognize_with_script(

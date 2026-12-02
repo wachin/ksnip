@@ -61,7 +61,7 @@ Write-Output "Installed the linguistic toolkit from $ToolkitSource"
 # the user needs neither Python nor an internet connection for OCR.
 $OcrArgs = @()
 if ($Ocr) {
-    python -m pip install "rapidocr==3.10.0" "onnxruntime==1.32.0"
+    python -m pip install "rapidocr==3.10.0" "rapid-table==3.0.2" "onnxruntime==1.32.0"
     if ($LASTEXITCODE -ne 0) { throw "installing RapidOCR failed with exit code $LASTEXITCODE" }
     python (Join-Path $Root "packaging/scripts/fetch_ocr_models.py") --dest (Join-Path $Root "ksnip_py/ocr_models")
     if ($LASTEXITCODE -ne 0) { throw "fetching the OCR models failed with exit code $LASTEXITCODE" }
@@ -69,6 +69,8 @@ if ($Ocr) {
         "--include-package=rapidocr",
         "--include-package-data=rapidocr",
         "--include-package=onnxruntime",
+        "--include-package=rapid_table",
+        "--include-package-data=rapid_table",
         "--include-data-dir=$Root/ksnip_py/ocr_models=ksnip_py/ocr_models"
     )
     Write-Output "Installed RapidOCR and its models"
@@ -147,6 +149,9 @@ try {
         }
         if ($smokeOutput -notmatch "OCR available: True") {
             throw "the OCR variant cannot find its models.`n$smokeOutput"
+        }
+        if ($smokeOutput -notmatch "tables: True") {
+            throw "the OCR variant cannot recognise tables.`n$smokeOutput"
         }
     } elseif ($smokeOutput -match "OCR engine RapidOCR") {
         throw "the plain variant must not ship the OCR engine.`n$smokeOutput"

@@ -10,8 +10,10 @@
   Korean, Cyrillic, Arabic, Devanagari, Greek, Thai and Slavic, so OCR works on a
   machine without Python and without downloads.
 * New: `Configuración → OCR → Backend` offers *RapidOCR (integrated)* with a
-  language-family selector; the plain Windows build hides the PaddleOCR entries,
-  which cannot work without a Python interpreter.
+  language-family selector, plus *RapidOCR (tables + Markdown)* and *(tables +
+  HTML)*: the SLANet+ table model is bundled and the cell text is converted to
+  GitHub-flavoured Markdown (merged cells are laid out as empty cells). The plain
+  Windows build hides the PaddleOCR entries, which cannot work without Python.
 * New: The plain Windows build hides **Options → Model Manager…** (nothing can be
   installed there); the OCR build shows the integrated engine card instead.
 * New: `--ocr-self-test IMAGE` runs the integrated engine from the command line and

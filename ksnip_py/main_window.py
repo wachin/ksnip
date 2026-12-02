@@ -1416,8 +1416,13 @@ class MainWindow(QMainWindow):
                 self.tr("Recognise the text with the integrated RapidOCR engine (no downloads)")
             )
         if _windows_packaged_build():
-            # Tables and layout need PaddleOCR, which a packaged build cannot have.
-            self.ocr_structure_action.setVisible(False)
+            # Tables and layout need PaddleOCR or the integrated table engine;
+            # without any of them the action could only fail.
+            self.ocr_structure_action.setVisible(ocr_rapidocr.table_available())
+            if ocr_rapidocr.table_available():
+                self.ocr_structure_action.setToolTip(
+                    self.tr("Recognise the table and convert it to Markdown")
+                )
 
         self.update_watermark_action = QAction(self._themed_icon("document-open", "pasteEmbedded"), self.tr("Update Watermark Image..."), self)
         self.update_watermark_action.triggered.connect(self.update_watermark_image)
@@ -4553,7 +4558,17 @@ class MainWindow(QMainWindow):
         used_backend = backend or str(self._settings.value("ocr/backend", "paddleocr"))
         if used_backend in ("paddleocr", "paddleocr_structure", "paddleocr_structure_html"):
             if not _paddleocr_importable():
-                if ocr_rapidocr.available():
+                wants_tables = used_backend in (
+                    "paddleocr_structure",
+                    "paddleocr_structure_html",
+                )
+                if wants_tables and ocr_rapidocr.table_available():
+                    used_backend = (
+                        "rapidocr_structure_html"
+                        if used_backend == "paddleocr_structure_html"
+                        else "rapidocr_structure"
+                    )
+                elif not wants_tables and ocr_rapidocr.available():
                     used_backend = ocr_rapidocr.BACKEND_ID
                 elif str(self._settings.value("ocr/script_path", "") or ""):
                     used_backend = "script"
@@ -4599,6 +4614,11 @@ class MainWindow(QMainWindow):
             return self.tr(
                 "Running OCR layout and table recognition…\n"
                 "First run loads several models and may take 1–3 minutes on CPU."
+            )
+        if backend in ("rapidocr_structure", "rapidocr_structure_html"):
+            return self.tr(
+                "Running OCR table recognition with the integrated engine…\n"
+                "The first run loads the models and may take a few seconds."
             )
         if backend == ocr_rapidocr.BACKEND_ID:
             return self.tr(

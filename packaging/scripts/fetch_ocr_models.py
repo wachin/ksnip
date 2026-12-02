@@ -28,6 +28,7 @@ from ksnip_py.ocr_rapidocr import (  # noqa: E402
     FAMILIES,
     MODELS,
     RAPIDOCR_VERSION,
+    TABLE_MODEL,
 )
 
 
@@ -111,11 +112,14 @@ def main(argv: list[str] | None = None) -> int:
     print(f"families: {', '.join(families)}")
     total = 0
     total += _ensure(destination / DETECTOR[0], DETECTOR[1], DETECTOR[2], arguments.force)
+    total += _ensure(
+        destination / TABLE_MODEL[0], TABLE_MODEL[1], TABLE_MODEL[2], arguments.force
+    )
     for key in sorted(model_keys):
         name, url, sha = MODELS[key]
         _ensure(destination / name, url, sha, arguments.force)
         total += 1
-    print(f"done: {len(model_keys) + 1} model files in {destination}")
+    print(f"done: {len(model_keys) + 2} model files in {destination}")
     return 0
 
 

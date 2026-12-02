@@ -186,9 +186,14 @@ def main(argv: list[str] | None = None) -> int:
 
         ocr_state = "RapidOCR" if ocr_rapidocr.available() else "none"
         ocr_size = ocr_rapidocr.model_size_bytes() / 1048576 if ocr_state != "none" else 0
+        table_state = ocr_rapidocr.table_available() if ocr_state != "none" else False
+        table_ready = (
+            ocr_rapidocr.models_ready(tables=True) if table_state else False
+        )
         print(
             f"smoke test: OCR engine {ocr_state} (models: {ocr_size:.0f} MB);"
-            f" OCR available: {ocr_rapidocr.models_ready() if ocr_state != 'none' else False}",
+            f" OCR available: {ocr_rapidocr.models_ready() if ocr_state != 'none' else False};"
+            f" tables: {table_state and table_ready}",
             flush=True,
         )
         window.close()

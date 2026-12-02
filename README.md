@@ -1587,8 +1587,11 @@ Install the optional **OCR variant** instead
 the **RapidOCR** engine (ONNX Runtime) with pinned PP-OCRv6 Medium models plus
 PP-OCRv5 models for Korean, Cyrillic, Arabic, Devanagari, Greek, Thai and Slavic, so
 OCR works offline on a machine without Python. Choose the language family in
-**Settings → OCR → RapidOCR language**. The two installers can be installed side by
-side.
+**Settings → OCR → RapidOCR language**. The build also ships the SLANet+ table model:
+**OCR Text Recognition (tables + Markdown)** turns a screenshot of a table into a
+GitHub-flavoured Markdown table (merged cells become empty cells), and *Settings →
+OCR → Backend* offers the HTML variant too. The two installers can be installed side
+by side.
 
 **OCR models are NOT bundled** in the other artifacts. Users download them on demand
 via **Options → Model Manager…** (see [Model Manager](#model-manager)).

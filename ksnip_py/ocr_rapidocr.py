@@ -33,6 +33,13 @@ DETECTOR = (
     "92078b7355007ccfffcd4c8cd441a3afd4538904d06881b29a155e1e679907c2",
 )
 
+#: Table structure model (SLANet+) used for the tables backends.
+TABLE_MODEL = (
+    "RapidTable_slanet_plus.onnx",
+    "https://www.modelscope.cn/models/RapidAI/RapidTable/resolve/v2.0.0/slanet-plus.onnx",
+    "d57a942af6a2f57d6a4a0372573c696a2379bf5857c45e2ac69993f3b334514b",
+)
+
 #: Recognisers: file name, URL and SHA-256, keyed by the model name.
 MODELS: dict[str, tuple[str, str, str]] = {
     "multi_PP-OCRv6_rec_medium": (
@@ -129,6 +136,16 @@ def engine_error() -> str:
     return ""
 
 
+def table_available() -> bool:
+    """Return whether the table structure engine can be imported."""
+
+    try:
+        import rapid_table  # noqa: F401
+    except Exception:  # noqa: BLE001 - any import problem means "absent"
+        return False
+    return True
+
+
 def family_labels() -> dict[str, str]:
     """Return the selectable language families in display order."""
 
@@ -139,18 +156,22 @@ def normalize_family(family: str) -> str:
     return family if family in FAMILIES else DEFAULT_FAMILY
 
 
-def required_models(family: str) -> list[str]:
-    """Return the model file names needed to OCR *family*."""
+def required_models(family: str, tables: bool = False) -> list[str]:
+    """Return the model file names needed to OCR *family* (and tables)."""
 
     family = normalize_family(family)
     model_key = FAMILIES[family][1]
     names = [DETECTOR[0], MODELS[model_key][0]]
+    if tables:
+        names.append(TABLE_MODEL[0])
     return names
 
 
-def models_ready(family: str = DEFAULT_FAMILY) -> bool:
+def models_ready(family: str = DEFAULT_FAMILY, tables: bool = False) -> bool:
     directory = models_directory()
-    return all((directory / name).is_file() for name in required_models(family))
+    return all(
+        (directory / name).is_file() for name in required_models(family, tables=tables)
+    )
 
 
 def model_size_bytes() -> int:
@@ -208,6 +229,75 @@ def recognize(image_path: str, family: str = DEFAULT_FAMILY) -> str:
     result = engine(image_path)
     texts = list(getattr(result, "txts", ()) or ())
     return "\n".join(text for text in texts if text)
+
+
+def _table_engine(family: str):
+    family = normalize_family(family)
+    model_key = FAMILIES[family][1]
+    cache_key = f"table:{model_key}"
+    with _engine_lock:
+        cached = _engines.get(cache_key)
+        if cached is not None:
+            return cached
+        try:
+            from rapid_table import RapidTable, RapidTableInput
+        except Exception as exc:  # noqa: BLE001
+            raise RuntimeError(
+                "The table engine (rapid-table) is not available in this build. "
+                f"Use the OCR variant of ksnip-pyqt6 ({exc})."
+            ) from exc
+
+        directory = models_directory()
+        table_model = directory / TABLE_MODEL[0]
+        if not table_model.is_file():
+            raise RuntimeError(
+                "The table model is missing from this installation "
+                f"({table_model.name}); install the OCR build of ksnip-pyqt6."
+            )
+        params: dict[str, str] = {}
+        detector = directory / DETECTOR[0]
+        recognizer = directory / MODELS[model_key][0]
+        if detector.is_file():
+            params["Det.model_path"] = str(detector)
+        if recognizer.is_file():
+            params["Rec.model_path"] = str(recognizer)
+        config = RapidTableInput(
+            model_dir_or_path=str(table_model),
+            ocr_params=params,
+        )
+        engine = RapidTable(config)
+        _engines[cache_key] = engine
+        return engine
+
+
+def recognize_table(
+    image_path: str, family: str = DEFAULT_FAMILY, output: str = "markdown"
+) -> str:
+    """Detect a table, read its cells and return Markdown (or the raw HTML)."""
+
+    family = normalize_family(family)
+    if not models_ready(family, tables=True):
+        missing = [
+            name
+            for name in required_models(family, tables=True)
+            if not (models_directory() / name).is_file()
+        ]
+        raise RuntimeError(
+            "The OCR models are missing from this installation "
+            f"({', '.join(missing) or 'unknown'}); install the OCR build of ksnip-pyqt6."
+        )
+    engine = _table_engine(family)
+    result = engine(str(image_path))
+    html_tables = list(getattr(result, "pred_htmls", ()) or ())
+    html = "\n".join(html_tables)
+    if output == "html":
+        return html
+    from .table_markdown import html_tables_to_markdown
+
+    markdown = html_tables_to_markdown(html)
+    if not markdown.strip():
+        raise RuntimeError("No table was recognised in the image.")
+    return markdown
 
 
 def reset_engine_cache() -> None:

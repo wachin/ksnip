@@ -36,6 +36,26 @@ def test_the_models_are_pinned_by_url_and_checksum() -> None:
         assert "/onnx/" in url, name
 
 
+def test_the_table_model_is_pinned() -> None:
+    filename, url, sha = ocr_rapidocr.TABLE_MODEL
+
+    assert filename.endswith(".onnx")
+    assert HTTPS.match(url)
+    assert SHA256.match(sha)
+
+
+def test_the_table_model_is_required_for_tables(tmp_path: Path, monkeypatch: pytest.MonkeyPatch) -> None:
+    monkeypatch.setenv("KSNIP_OCR_MODELS", str(tmp_path))
+    for name in ocr_rapidocr.required_models("latin"):
+        (tmp_path / name).write_bytes(b"fake")
+
+    assert ocr_rapidocr.models_ready("latin") is True
+    assert ocr_rapidocr.models_ready("latin", tables=True) is False
+    with pytest.raises(RuntimeError) as error:
+        ocr_rapidocr.recognize_table("page.png", "latin")
+    assert "table model" in str(error.value) or "missing" in str(error.value)
+
+
 def test_every_family_uses_a_pinned_model() -> None:
     assert ocr_rapidocr.DEFAULT_FAMILY in ocr_rapidocr.FAMILIES
 
@@ -119,6 +139,39 @@ def test_the_backend_dispatches_to_rapidocr(monkeypatch: pytest.MonkeyPatch) -> 
 
     assert backend.recognize_file("image.png", options) == "texto reconocido"
     assert calls == [("image.png", "arabic")]
+
+
+def test_the_table_backend_dispatches(monkeypatch: pytest.MonkeyPatch) -> None:
+    from ksnip_py import ocr_backend
+
+    calls: list[tuple[str, str, str]] = []
+
+    def fake_table(image_path: str, family: str, output: str) -> str:
+        calls.append((image_path, family, output))
+        return "| a | b |"
+
+    monkeypatch.setattr(ocr_rapidocr, "recognize_table", fake_table)
+    backend = ocr_backend.OcrBackend()
+
+    markdown = backend.recognize_file(
+        "image.png",
+        ocr_backend.OcrOptions(
+            backend="rapidocr_structure", language="english", rapidocr_language="cyrillic"
+        ),
+    )
+    html = backend.recognize_file(
+        "image.png",
+        ocr_backend.OcrOptions(
+            backend="rapidocr_structure_html", language="english", rapidocr_language="latin"
+        ),
+    )
+
+    assert markdown == "| a | b |"
+    assert html == "| a | b |"
+    assert calls == [
+        ("image.png", "cyrillic", "markdown"),
+        ("image.png", "latin", "html"),
+    ]
 
 
 def test_the_backend_reports_an_empty_result(monkeypatch: pytest.MonkeyPatch) -> None:

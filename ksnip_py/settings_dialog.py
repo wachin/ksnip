@@ -623,6 +623,13 @@ class SettingsDialog(QDialog):
             self.ocr_backend.addItem(
                 self.tr("RapidOCR (integrated, no downloads)"), ocr_rapidocr.BACKEND_ID
             )
+        if ocr_rapidocr.table_available():
+            self.ocr_backend.addItem(
+                self.tr("RapidOCR (tables + Markdown)"), "rapidocr_structure"
+            )
+            self.ocr_backend.addItem(
+                self.tr("RapidOCR (tables + HTML)"), "rapidocr_structure_html"
+            )
         self.ocr_backend.addItem(self.tr("Script"), "script")
         self.ocr_rapidocr_language = QComboBox(ocr_group)
         for family_key, family_label in ocr_rapidocr.family_labels().items():
@@ -1158,7 +1165,11 @@ class SettingsDialog(QDialog):
         backend = self.ocr_backend.currentData()
         self.ocr_backend.setEnabled(enabled)
         self.ocr_language.setEnabled(enabled and backend in ("paddleocr", "paddleocr_structure", "paddleocr_structure_html"))
-        self.ocr_rapidocr_language.setEnabled(enabled and backend == ocr_rapidocr.BACKEND_ID)
+        self.ocr_rapidocr_language.setEnabled(
+            enabled
+            and backend
+            in (ocr_rapidocr.BACKEND_ID, "rapidocr_structure", "rapidocr_structure_html")
+        )
         # The layout pipelines are the only ones that can emit LaTeX formulas.
         self.ocr_structure_formulas.setEnabled(enabled and backend in ("paddleocr_structure", "paddleocr_structure_html"))
         self.ocr_copy_to_clipboard.setEnabled(enabled)
