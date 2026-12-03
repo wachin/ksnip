@@ -1552,6 +1552,19 @@ files end up in **one flat folder**, and writes the checksums from that folder w
 overwrite each other and each one would describe only its own platform. A test
 (`tests_py/test_ci_release.py`) fails if that pattern is changed.
 
+The OCR pipeline has opt-in timing tests over the three sample images, so the speed
+on each machine can be compared and tracked while improving it:
+
+```bash
+KSNIP_OCR_PERF=1 python -m pytest tests_py/test_ocr_performance.py -s -q
+```
+
+Each run prints the seconds and a rough accuracy score per image and writes
+`build/ocr-performance.json` (override with `KSNIP_OCR_PERF_REPORT`,
+`KSNIP_OCR_PERF_BUDGET` or `KSNIP_OCR_MODELS`). The packaged Windows executable can be
+timed with `ksnip-pyqt6.exe --ocr-self-test IMAGE` (`--ocr-self-test-table` for a
+spreadsheet), which also prints the elapsed time.
+
 To publish, push a `v*` tag, or open **Actions → Build packages → Run workflow** and
 type the tag in the `tag` field (for example `v0.4.0`); leaving it empty only builds.
 
@@ -1592,6 +1605,16 @@ OCR works offline on a machine without Python. Choose the language family in
 GitHub-flavoured Markdown table (merged cells become empty cells), and *Settings →
 OCR → Backend* offers the HTML variant too. The two installers can be installed side
 by side.
+
+**Sample images to test OCR.** The repository ships ready-to-open samples with their
+own instructions, the script that generates them and the expected result:
+
+- [`samples/ocr-tables/`](samples/ocr-tables/): a clean Excel table and a table full
+  of awkward characters (accents, currency, maths, Greek, Cyrillic, Chinese, Arabic
+  and even emoji), both as `.xlsx` and as the PNG to open in ksnip
+  (`C:\D\ksnip-Dev\ksnip\samples\ocr-tables` in this checkout).
+- [`samples/ocr-text/`](samples/ocr-text/): a small, low-contrast, blurred and
+  grainy text image with its exact text for comparison.
 
 **OCR models are NOT bundled** in the other artifacts. Users download them on demand
 via **Options → Model Manager…** (see [Model Manager](#model-manager)).

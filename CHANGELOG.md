@@ -20,6 +20,15 @@
   `--smoke-test` reports the engine and its models, which the release build asserts.
 * Packaging: `packaging/scripts/fetch_ocr_models.py` downloads the models with their
   SHA-256, and `build-windows-portable.ps1 -Ocr` adds the engine to Nuitka.
+* New: OCR samples to try the feature and compare machines:
+  `samples/ocr-tables/` (a clean Excel table plus one full of awkward characters,
+  with the `.xlsx`, the scripts that build them and the expected Markdown) and
+  `samples/ocr-text/` (a small, low-contrast, blurred and grainy text image with its
+  exact text). The README points at both.
+* New: `tests_py/test_ocr_performance.py` times the three sample images and writes
+  `build/ocr-performance.json` with the seconds and a rough accuracy score; it is
+  opt-in with `KSNIP_OCR_PERF=1`. `--ocr-self-test` prints the elapsed time and
+  `--ocr-self-test-table` times the table path of a packaged build.
 
 ## ksnip_py 0.3.1 - 2026-12-01
 

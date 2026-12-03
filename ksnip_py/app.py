@@ -73,6 +73,11 @@ def build_argument_parser() -> argparse.ArgumentParser:
         help="OCR IMAGE with the integrated RapidOCR engine, print the text and exit",
     )
     parser.add_argument(
+        "--ocr-self-test-table",
+        action="store_true",
+        help="with --ocr-self-test, read a table and print Markdown instead of plain text",
+    )
+    parser.add_argument(
         "--smoke-test",
         action="store_true",
         help="Start Qt, load the icon and translations, construct the main window, then exit",
@@ -151,15 +156,31 @@ def main(argv: list[str] | None = None) -> int:
     # ships its own catalogs; installing them keeps that window translated.
     install_toolkit_translations(app, configured_language)
     if arguments.ocr_self_test:
+        import time
+
         from . import ocr_rapidocr
 
+        image = str(Path(arguments.ocr_self_test).expanduser())
+        started = time.perf_counter()
         try:
-            text = ocr_rapidocr.recognize(
-                str(Path(arguments.ocr_self_test).expanduser()), arguments.ocr_self_test_language
-            )
+            if arguments.ocr_self_test_table:
+                text = ocr_rapidocr.recognize_table(
+                    image, arguments.ocr_self_test_language, "markdown"
+                )
+            else:
+                text = ocr_rapidocr.recognize(
+                    image, arguments.ocr_self_test_language
+                )
         except Exception as exc:  # noqa: BLE001 - reported to the caller
             raise SystemExit(f"OCR self test failed: {exc}") from exc
+        elapsed = time.perf_counter() - started
         print(text)
+        mode = ", tables" if arguments.ocr_self_test_table else ""
+        print(
+            f"ocr self test: {elapsed:.2f}s ({arguments.ocr_self_test_language}{mode})",
+            file=sys.stderr,
+            flush=True,
+        )
         return 0
     if arguments.smoke_test:
         icon_path = Path(__file__).resolve().parent / "icons" / "ksnip.svg"

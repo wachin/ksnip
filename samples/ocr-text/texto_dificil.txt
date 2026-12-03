@@ -1,0 +1,5 @@
+Texto pequeño y gris para poner a prueba el OCR.
+La ñ, la ü y las tildes: á é í ó ú, ¿verdad?
+Números confusos: 0/O, 1/l/I, 5/S, 2/Z, 8/B.
+Importe total: 1.234,56 € — descuento del 15 %.
+Referencia: A-1O5/B2-Z8 (parece 105/82).

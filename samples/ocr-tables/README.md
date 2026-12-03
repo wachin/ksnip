@@ -9,6 +9,9 @@ conversion of ksnip without hunting for a screenshot.
 | `tabla_ejemplo.png` | The image to open in ksnip (1506 × 574 px). Black borders and a light header on purpose: that reads much better than the usual dark-blue band. |
 | `tabla_ejemplo.md` | The expected Markdown, taken from the spreadsheet. |
 | `make_sample_table.py` | Builds the workbook with `openpyxl`. |
+| `tabla_caracteres.xlsx` | A second workbook full of awkward characters: accents, currency, maths, quotes, Greek, Cyrillic, Chinese, Arabic and emoji. |
+| `tabla_caracteres.png` | The image to open in ksnip (1506 × 762 px). |
+| `make_symbols_table.py` | Builds the symbols workbook with `openpyxl`. |
 
 ## Try it in ksnip
 
@@ -22,6 +25,24 @@ conversion of ksnip without hunting for a screenshot.
 4. Compare it with `tabla_ejemplo.md`. On the machine this sample was made with, the
    first run takes about 90 seconds with the PP-OCRv6 Medium models; later runs are
    not faster because the engine is not kept in memory between OCR commands.
+
+## What each sample checks
+
+| Sample | What it exercises |
+| --- | --- |
+| `tabla_ejemplo.png` | A clean business table: borders, header, amounts and a merged Total row. |
+| `tabla_caracteres.png` | The limits of the model: `ñ ü ¿? ¡!`, `€ £ ¥ ± × ÷`, `½ √ ≤ ∞`, `§ © ™ … «»`, Greek, Cyrillic, Chinese, Arabic and emoji. Expect the structure and the rare glyphs to degrade: that is the point. |
+| `tabla_ejemplo.md` | The expected Markdown of the clean sample. |
+
+## Observed on the machine the samples were made on (2026-12-03)
+
+Windows 10, Intel CPU, PP-OCRv6 Medium models, measured with
+`KSNIP_OCR_PERF=1 python -m pytest tests_py/test_ocr_performance.py -s -q`:
+
+| Sample | Seconds | Accuracy |
+| --- | --- | --- |
+| `tabla_ejemplo.png` | 127.7 | 1.0 (the Markdown matches `tabla_ejemplo.md`) |
+| `tabla_caracteres.png` | 97.6 | not scored: the model is expected to struggle |
 
 ## Regenerate the files
 

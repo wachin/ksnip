@@ -590,6 +590,34 @@ Detalles que conviene recordar:
   fails if one is missing. The tag was moved to the fix commit and re-pushed
   (`git push --force origin v0.3.0`) because no release had been published yet.
 
+## 2.20 Optional Windows OCR build (RapidOCR) — 2026-12-02
+
+- The Windows executables have no Python/pip, so PaddleOCR cannot be installed there.
+  A second, optional variant ships **RapidOCR** (ONNX Runtime) with pinned models:
+  PP-OCRv6 Medium detector and recogniser (Latin scripts, Chinese, Japanese) plus
+  PP-OCRv5 recognition models for Korean, Cyrillic, Arabic, Devanagari, Greek, Thai
+  and Slavic. `ksnip_py/ocr_rapidocr.py` holds the manifest (URL + SHA-256) and the
+  engines; `packaging/scripts/fetch_ocr_models.py` downloads and verifies them.
+- Table recognition uses **RapidTable** (SLANet+, 7.4 MB) with the same OCR boxes;
+  `ksnip_py/table_markdown.py` converts the HTML to GitHub-flavoured Markdown,
+  materialising colspan/rowspan slots and dropping the empty rows the model wraps
+  around a table.
+- Artifacts: `...-Windows-x64-OCR-portable.zip` (296 MB) and
+  `...-Windows-x64-OCR-setup.exe` (296 MB); the plain build keeps hiding the model
+  manager and the PaddleOCR backends. The NSIS installer takes `APP_SUFFIX` so both
+  installers live side by side. The OCR Nuitka job takes ~40 min in CI; the build
+  smoke test fails if the engine, the models or the table model are missing
+  (`--smoke-test` prints `OCR engine …; OCR available: …; tables: …`).
+- Samples: `samples/ocr-tables/` (clean + awkward-character spreadsheets, `.xlsx`,
+  generator scripts and expected Markdown) and `samples/ocr-text/` (hard-to-read
+  text with its ground truth). Rendered with LibreOffice's native PNG export
+  (96 DPI, upscaled ×2): a PDF at 220 DPI made the table model merge rows/columns.
+- Speed: the Medium models are 5–10× heavier than PaddleOCR's mobile ones, so a
+  small table takes ~40–90 s on a CPU. `tests_py/test_ocr_performance.py`
+  (`KSNIP_OCR_PERF=1`) times the three samples and writes `build/ocr-performance.json`
+  with seconds and a diff-based accuracy score; `--ocr-self-test[-table]` does the
+  same against a packaged build.
+
 ## 2.19 Windows build ships the linguistic toolkit — 2026-12-01
 
 - The 0.3.0 Windows portable ZIP and installer lacked `pyqt6-linguistic-tools`
