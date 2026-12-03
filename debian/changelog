@@ -1,3 +1,13 @@
+ksnip-pyqt6 (0.4.0-1) unstable; urgency=medium
+
+  * New: optional OCR build for Windows with the integrated RapidOCR engine
+    (ONNX Runtime) and its models, so OCR works without Python installed. The
+    plain 64-bit build stays as before and hides the model manager.
+  * New: `--ocr-self-test IMAGE` and an OCR line in `--smoke-test` report the
+    integrated engine state.
+
+ -- wachin <wachin.id@gmail.com>  Tue, 01 Dec 2026 18:55:00 -0500
+
 ksnip-pyqt6 (0.3.1-1) unstable; urgency=medium
 
   * Fix the Windows portable ZIP and installer: they did not ship

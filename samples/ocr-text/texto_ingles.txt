@@ -1,0 +1,7 @@
+Quarterly sales report
+Sales in the first quarter grew 12 % compared with last year. The commercial team closed 248 deals in the three regions where the company operates, and the average invoice per customer rose to EUR 1,634.20.
+The coastal region performed best, with an 18 % increase. In the highlands the growth was more modest, 7 %, although the number of new customers increased considerably during February and March.
+For the second quarter we expect to keep the trend and open two additional markets. The goal is to reach 300 contracts and to reduce the average response time to quotation requests.
+Appendix with hard-to-read text (small, light grey):
+Keys: 0/O, 1/l/I, 5/S, 2/Z, 8/B - amount 1,234.56 GBP, discount 15 %.
+Reference A-1O5/B2-Z8; phone +44 20 7946 0958; code N-42.

@@ -1,5 +1,35 @@
 # Change log
 
+## ksnip_py 0.4.0 - 2026-12-01
+
+### Optional OCR build for Windows (RapidOCR)
+
+* New: A second Windows installer and portable ZIP (`...-Windows-x64-OCR-setup.exe`,
+  `...-Windows-x64-OCR-portable.zip`) ship the **RapidOCR** engine (ONNX Runtime)
+  with pinned PP-OCRv6 Medium models and extra PP-OCRv5 recognition models for
+  Korean, Cyrillic, Arabic, Devanagari, Greek, Thai and Slavic, so OCR works on a
+  machine without Python and without downloads.
+* New: `Configuración → OCR → Backend` offers *RapidOCR (integrated)* with a
+  language-family selector, plus *RapidOCR (tables + Markdown)* and *(tables +
+  HTML)*: the SLANet+ table model is bundled and the cell text is converted to
+  GitHub-flavoured Markdown (merged cells are laid out as empty cells). The plain
+  Windows build hides the PaddleOCR entries, which cannot work without Python.
+* New: The plain Windows build hides **Options → Model Manager…** (nothing can be
+  installed there); the OCR build shows the integrated engine card instead.
+* New: `--ocr-self-test IMAGE` runs the integrated engine from the command line and
+  `--smoke-test` reports the engine and its models, which the release build asserts.
+* Packaging: `packaging/scripts/fetch_ocr_models.py` downloads the models with their
+  SHA-256, and `build-windows-portable.ps1 -Ocr` adds the engine to Nuitka.
+* New: OCR samples to try the feature and compare machines:
+  `samples/ocr-tables/` (a clean Excel table plus one full of awkward characters,
+  with the `.xlsx`, the scripts that build them and the expected Markdown) and
+  `samples/ocr-text/` (a small, low-contrast, blurred and grainy text image with its
+  exact text). The README points at both.
+* New: `tests_py/test_ocr_performance.py` times the three sample images and writes
+  `build/ocr-performance.json` with the seconds and a rough accuracy score; it is
+  opt-in with `KSNIP_OCR_PERF=1`. `--ocr-self-test` prints the elapsed time and
+  `--ocr-self-test-table` times the table path of a packaged build.
+
 ## ksnip_py 0.3.1 - 2026-12-01
 
 ### Windows build: dictionary download manager

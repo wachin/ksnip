@@ -1542,6 +1542,8 @@ builds and leaves the artifacts in the workflow run.
 | macOS (Intel) | `ksnip-pyqt6-<version>-macOS-x86_64.zip` |
 | Windows 10/11 | `ksnip-pyqt6-<version>-Windows-x64-portable.zip` |
 | Windows 10/11 | `ksnip-pyqt6-<version>-Windows-x64-setup.exe` |
+| Windows 10/11 (opcional) | `ksnip-pyqt6-<version>-Windows-x64-OCR-portable.zip` |
+| Windows 10/11 (opcional) | `ksnip-pyqt6-<version>-Windows-x64-OCR-setup.exe` |
 
 The release job downloads every artifact with `merge-multiple: true`, so all the
 files end up in **one flat folder**, and writes the checksums from that folder with
@@ -1550,16 +1552,29 @@ files end up in **one flat folder**, and writes the checksums from that folder w
 overwrite each other and each one would describe only its own platform. A test
 (`tests_py/test_ci_release.py`) fails if that pattern is changed.
 
+The OCR pipeline has opt-in timing tests over the three sample images, so the speed
+on each machine can be compared and tracked while improving it:
+
+```bash
+KSNIP_OCR_PERF=1 python -m pytest tests_py/test_ocr_performance.py -s -q
+```
+
+Each run prints the seconds and a rough accuracy score per image and writes
+`build/ocr-performance.json` (override with `KSNIP_OCR_PERF_REPORT`,
+`KSNIP_OCR_PERF_BUDGET` or `KSNIP_OCR_MODELS`). The packaged Windows executable can be
+timed with `ksnip-pyqt6.exe --ocr-self-test IMAGE` (`--ocr-self-test-table` for a
+spreadsheet), which also prints the elapsed time.
+
 To publish, push a `v*` tag, or open **Actions → Build packages → Run workflow** and
-type the tag in the `tag` field (for example `v0.3.1`); leaving it empty only builds.
+type the tag in the `tag` field (for example `v0.4.0`); leaving it empty only builds.
 
 To verify a download, put the executables and `SHA256SUMS.txt` in the same folder
 and run:
 
 ```console
 $ sha256sum -c SHA256SUMS.txt
-ksnip-pyqt6-0.3.1-x86_64.AppImage: OK
-ksnip-pyqt6_0.3.1-1_all.deb: OK
+ksnip-pyqt6-0.4.0-x86_64.AppImage: OK
+ksnip-pyqt6_0.4.0-1_all.deb: OK
 ...
 ```
 
@@ -1577,7 +1592,45 @@ translations. AppImage, Windows, and macOS have no Debian package; their
 bundles must include the PyQt6/Qt translation files, otherwise Qt-owned text
 falls back to English.
 
-**OCR models are NOT bundled** in any artifact. Users download them on demand
+**OCR in the packaged Windows builds.** The plain installer and portable ZIP do not
+include an OCR engine: they have no Python interpreter, so PaddleOCR cannot be
+installed there, and their **Options → Model Manager…** entry is hidden on purpose.
+Install the optional **OCR variant** instead
+(`ksnip-pyqt6-<version>-Windows-x64-OCR-setup.exe` or `…-OCR-portable.zip`): it ships
+the **RapidOCR** engine (ONNX Runtime) with pinned PP-OCRv6 Medium models plus
+PP-OCRv5 models for Korean, Cyrillic, Arabic, Devanagari, Greek, Thai and Slavic, so
+OCR works offline on a machine without Python. Choose the language family in
+**Settings → OCR → RapidOCR language**. The build also ships the SLANet+ table model:
+**OCR Text Recognition (tables + Markdown)** turns a screenshot of a table into a
+GitHub-flavoured Markdown table (merged cells become empty cells), and *Settings →
+OCR → Backend* offers the HTML variant too. The two installers can be installed side
+by side.
+
+**Which languages does OCR recognise?** The default *latin* family recognises
+English, Spanish and the other Latin-script languages (French, German, Italian,
+Portuguese, Dutch, Polish, Czech, Danish, Swedish, Romanian, Catalan, Basque and so
+on, about 40 in the same model) plus Chinese and Japanese, all with one model: an
+English image needs **no** configuration change even when the interface or the
+operating system is in English, because the OCR language has nothing to do with the
+UI language, it only depends on the model chosen. Korean, Cyrillic, Arabic,
+Devanagari, Greek, Thai and Slavic have their own model, selected in
+**Settings → OCR → RapidOCR language**.
+
+**Sample images to test OCR.** The repository ships ready-to-open samples with their
+own instructions, the script that generates them and the expected result, in Spanish
+and in English:
+
+- [`samples/ocr-tables/`](samples/ocr-tables/): a clean Excel table and a table full
+  of awkward characters (accents, currency, maths, Greek, Cyrillic, Chinese, Arabic
+  and even emoji), both as `.xlsx` and as the PNG to open in ksnip
+  (`C:\D\ksnip-Dev\ksnip\samples\ocr-tables` in this checkout).
+  English versions: `tabla_ejemplo_en.png`, `tabla_caracteres_en.png`.
+- [`samples/ocr-text/`](samples/ocr-text/): three images for the plain OCR entry, a
+  document page with ordinary text plus a hard-to-read grey footnote, the same page
+  in English, and all-difficult small, blurred and grainy pages in both languages,
+  each with its exact text.
+
+**OCR models are NOT bundled** in the other artifacts. Users download them on demand
 via **Options → Model Manager…** (see [Model Manager](#model-manager)).
 This complies with Debian policy and keeps downloads small.
 

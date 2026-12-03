@@ -1,0 +1,5 @@
+Small grey text to put the OCR to the test.
+The letters that usually fail: 0/O, 1/l/I, 5/S, 2/Z, 8/B.
+Amounts and symbols: 1,234.56 GBP, 15 % off, 20 °C ± 0.1.
+Reference A-1O5/B2-Z8 (looks like 105/82).
+A short last line with a password-like string: x7-K9_q2.

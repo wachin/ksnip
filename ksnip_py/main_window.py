@@ -53,7 +53,12 @@ from .capture import (
     portal_capture_was_canceled,
     portal_failure_message,
 )
+from . import ocr_rapidocr
 from .ocr_backend import OcrBackend, OcrOptions, OcrWorker
+from .platform_support import (
+    paddleocr_importable as _paddleocr_importable,
+    windows_packaged_build as _windows_packaged_build,
+)
 from .ocr_plugins import discover_ocr_plugins
 from .ocr_result_dialog import OcrResultDialog
 from .pin_window import PinWindow
@@ -1402,6 +1407,23 @@ class MainWindow(QMainWindow):
         self.ocr_structure_action.setShortcutContext(Qt.ShortcutContext.ApplicationShortcut)
         self.ocr_structure_action.triggered.connect(lambda: self.run_ocr("paddleocr_structure"))
 
+        # What OCR can actually do in this build. The packaged Windows builds
+        # cannot install PaddleOCR (no Python interpreter), so the integrated
+        # RapidOCR engine is the only built-in option there.
+        self.ocr_engine_available = ocr_rapidocr.available()
+        if self.ocr_engine_available:
+            self.ocr_action.setToolTip(
+                self.tr("Recognise the text with the integrated RapidOCR engine (no downloads)")
+            )
+        if _windows_packaged_build():
+            # Tables and layout need PaddleOCR or the integrated table engine;
+            # without any of them the action could only fail.
+            self.ocr_structure_action.setVisible(ocr_rapidocr.table_available())
+            if ocr_rapidocr.table_available():
+                self.ocr_structure_action.setToolTip(
+                    self.tr("Recognise the table and convert it to Markdown")
+                )
+
         self.update_watermark_action = QAction(self._themed_icon("document-open", "pasteEmbedded"), self.tr("Update Watermark Image..."), self)
         self.update_watermark_action.triggered.connect(self.update_watermark_image)
 
@@ -1416,6 +1438,10 @@ class MainWindow(QMainWindow):
         self.model_manager_action = QAction(self._load_icon("model_manager"), self.tr("Model Manager…"), self)
         self.model_manager_action.setToolTip(self.tr("Download and manage OCR models and other components"))
         self.model_manager_action.triggered.connect(self.open_model_manager)
+        if _windows_packaged_build() and not self.ocr_engine_available:
+            # Nothing can be installed in this build and the engine is absent:
+            # an empty manager only wastes the user's time.
+            self.model_manager_action.setVisible(False)
 
         self.dictionaries_action = QAction(
             self._load_icon("pyqt6_linguistic_tools"),
@@ -4530,10 +4556,36 @@ class MainWindow(QMainWindow):
         # If a specific backend is requested (via menu action), use it.
         # Otherwise fall back to the configured backend in settings.
         used_backend = backend or str(self._settings.value("ocr/backend", "paddleocr"))
+        if used_backend in ("paddleocr", "paddleocr_structure", "paddleocr_structure_html"):
+            if not _paddleocr_importable():
+                wants_tables = used_backend in (
+                    "paddleocr_structure",
+                    "paddleocr_structure_html",
+                )
+                if wants_tables and ocr_rapidocr.table_available():
+                    used_backend = (
+                        "rapidocr_structure_html"
+                        if used_backend == "paddleocr_structure_html"
+                        else "rapidocr_structure"
+                    )
+                elif not wants_tables and ocr_rapidocr.available():
+                    used_backend = ocr_rapidocr.BACKEND_ID
+                elif str(self._settings.value("ocr/script_path", "") or ""):
+                    used_backend = "script"
+                else:
+                    self._show_error(
+                        self.tr(
+                            "OCR is not available in this build. Install the OCR variant "
+                            "of ksnip-pyqt6 or configure an external OCR script in "
+                            "Settings → OCR."
+                        )
+                    )
+                    return
 
         options = OcrOptions(
             backend=used_backend,
             language=str(self._settings.value("ocr/language", "english")),
+            rapidocr_language=str(self._settings.value("ocr/rapidocr_language", ocr_rapidocr.DEFAULT_FAMILY)),
             script_path=str(self._settings.value("ocr/script_path", "")),
             structure_script_path=str(self._settings.value("ocr/structure_script_path", "")),
             structure_formulas=self._setting_bool("ocr/structure_formulas", False),
@@ -4562,6 +4614,16 @@ class MainWindow(QMainWindow):
             return self.tr(
                 "Running OCR layout and table recognition…\n"
                 "First run loads several models and may take 1–3 minutes on CPU."
+            )
+        if backend in ("rapidocr_structure", "rapidocr_structure_html"):
+            return self.tr(
+                "Running OCR table recognition with the integrated engine…\n"
+                "The first run loads the models and may take a few seconds."
+            )
+        if backend == ocr_rapidocr.BACKEND_ID:
+            return self.tr(
+                "Running OCR with the integrated RapidOCR engine…\n"
+                "The first run loads the models and may take a few seconds."
             )
         return self.tr("Running OCR text recognition...")
 
@@ -5214,6 +5276,9 @@ class MainWindow(QMainWindow):
             ocr_enabled=self._setting_bool("ocr/enabled", True),
             ocr_backend=str(self._settings.value("ocr/backend", "paddleocr")),
             ocr_language=str(self._settings.value("ocr/language", "english")),
+            ocr_rapidocr_language=str(
+                self._settings.value("ocr/rapidocr_language", ocr_rapidocr.DEFAULT_FAMILY)
+            ),
             ocr_copy_to_clipboard=self._setting_bool("ocr/copy_to_clipboard", False),
             ocr_script_path=str(self._settings.value("ocr/script_path", "")),
             ocr_structure_formulas=self._setting_bool("ocr/structure_formulas", False),
@@ -5333,6 +5398,7 @@ class MainWindow(QMainWindow):
         self._settings.setValue("ocr/enabled", data.ocr_enabled)
         self._settings.setValue("ocr/backend", data.ocr_backend)
         self._settings.setValue("ocr/language", data.ocr_language)
+        self._settings.setValue("ocr/rapidocr_language", data.ocr_rapidocr_language)
         self._settings.setValue("ocr/copy_to_clipboard", data.ocr_copy_to_clipboard)
         self._settings.setValue("ocr/script_path", data.ocr_script_path)
         self._settings.setValue("ocr/structure_formulas", data.ocr_structure_formulas)
