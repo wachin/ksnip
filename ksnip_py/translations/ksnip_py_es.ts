@@ -2741,6 +2741,16 @@ Directorio: %2</translation>
       <translation>Activar acciones de OCR</translation>
     </message>
     <message>
+      <location filename="../settings_dialog.py" line="611" />
+      <source>Pre-load the OCR engine at start-up (faster first OCR)</source>
+      <translation>Precargar el motor OCR al iniciar (primer OCR más rápido)</translation>
+    </message>
+    <message>
+      <location filename="../settings_dialog.py" line="612" />
+      <source>Loads the integrated RapidOCR engine in the background a few seconds after the window opens. Disable it to save memory.</source>
+      <translation>Carga el motor RapidOCR integrado en segundo plano unos segundos después de abrir la ventana. Desactívalo para ahorrar memoria.</translation>
+    </message>
+    <message>
       <location filename="../settings_dialog.py" line="612" />
       <source>PaddleOCR (plain text)</source>
       <translation>PaddleOCR (texto plano)</translation>

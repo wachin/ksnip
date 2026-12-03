@@ -228,6 +228,8 @@ class MainWindow(QMainWindow):
         self._watermark_preparer = WatermarkPreparer()
         self._script_uploader = ScriptUploader()
         self._ocr_backend = OcrBackend()
+        self._ocr_prewarm_done = False
+        self._ocr_prewarm_family = ""
         self._ocr_plugins = discover_ocr_plugins()
         self._ocr_plugin = self._ocr_plugins[0] if self._ocr_plugins else None
         self._ocr_thread: QThread | None = None
@@ -2263,6 +2265,10 @@ class MainWindow(QMainWindow):
         # shortly after the window appears, while the user is not typing.
         if QGuiApplication.platformName() != "offscreen":
             QTimer.singleShot(1500, prewarm_spell_checking)
+            # Loading the OCR models takes a few seconds on Windows: warm the
+            # engine in the background so the first OCR does not pay for it.
+            if self._setting_bool("ocr/prewarm", True):
+                QTimer.singleShot(3000, self._prewarm_ocr_engine)
         screen = QGuiApplication.primaryScreen()
         if screen is None:
             self._startup_position = None
@@ -2287,6 +2293,34 @@ class MainWindow(QMainWindow):
         position = available.center() - QPoint(frame.width() // 2, frame.height() // 2)
         position.setY(max(available.top() + self.TITLE_BAR_CLEARANCE, position.y()))
         self._place_window(position)
+
+    def _prewarm_ocr_engine(self) -> None:
+        """Build the integrated OCR engine in the background after start-up."""
+
+        from . import ocr_rapidocr
+
+        if self._ocr_prewarm_done or QGuiApplication.platformName() == "offscreen":
+            return
+        if not self._setting_bool("ocr/prewarm", True):
+            return
+        if not ocr_rapidocr.available():
+            return
+        family = str(
+            self._settings.value("ocr/rapidocr_language", ocr_rapidocr.DEFAULT_FAMILY)
+        )
+        if not ocr_rapidocr.models_ready(family):
+            return
+        backend = str(self._settings.value("ocr/backend", "paddleocr"))
+        uses_rapidocr = backend in (
+            ocr_rapidocr.BACKEND_ID,
+            "rapidocr_structure",
+            "rapidocr_structure_html",
+        ) or (backend.startswith("paddleocr") and not _paddleocr_importable())
+        if not uses_rapidocr:
+            return
+        self._ocr_prewarm_done = True
+        self._ocr_prewarm_family = family
+        ocr_rapidocr.prewarm(family, tables=True)
 
     def _place_window(self, target: QPoint) -> None:
         """Move the window and correct the shift the frame decoration adds.
@@ -5274,6 +5308,7 @@ class MainWindow(QMainWindow):
             upload_output_filter=str(self._settings.value("upload/output_filter", "")),
             upload_stop_on_stderr=self._setting_bool("upload/stop_on_stderr", False),
             ocr_enabled=self._setting_bool("ocr/enabled", True),
+            ocr_prewarm=self._setting_bool("ocr/prewarm", True),
             ocr_backend=str(self._settings.value("ocr/backend", "paddleocr")),
             ocr_language=str(self._settings.value("ocr/language", "english")),
             ocr_rapidocr_language=str(
@@ -5395,7 +5430,9 @@ class MainWindow(QMainWindow):
         self._settings.setValue("upload/copy_output", data.upload_copy_output)
         self._settings.setValue("upload/output_filter", data.upload_output_filter)
         self._settings.setValue("upload/stop_on_stderr", data.upload_stop_on_stderr)
+        previous_ocr_family = self._ocr_prewarm_family
         self._settings.setValue("ocr/enabled", data.ocr_enabled)
+        self._settings.setValue("ocr/prewarm", data.ocr_prewarm)
         self._settings.setValue("ocr/backend", data.ocr_backend)
         self._settings.setValue("ocr/language", data.ocr_language)
         self._settings.setValue("ocr/rapidocr_language", data.ocr_rapidocr_language)
@@ -5406,6 +5443,14 @@ class MainWindow(QMainWindow):
             [(name, QColor(fill), QColor(underline)) for name, fill, underline in data.spellcheck_scheme],
             self._settings,
         )
+        # A new language family means a new engine: warm it in the background.
+        if (
+            data.ocr_prewarm
+            and data.ocr_rapidocr_language != previous_ocr_family
+            and self._ocr_prewarm_family
+        ):
+            self._ocr_prewarm_done = False
+            QTimer.singleShot(0, self._prewarm_ocr_engine)
         # Open editors keep their highlighter: apply the new scheme at once.
         refresh_spellcheck_surface()
 

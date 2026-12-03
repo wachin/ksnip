@@ -104,6 +104,7 @@ class SettingsData:
     upload_output_filter: str
     upload_stop_on_stderr: bool
     ocr_enabled: bool
+    ocr_prewarm: bool
     ocr_backend: str
     ocr_language: str
     ocr_rapidocr_language: str
@@ -612,6 +613,15 @@ class SettingsDialog(QDialog):
         ocr_group = QGroupBox(self.tr("OCR"), self)
         ocr_layout = QFormLayout(ocr_group)
         self.ocr_enabled = QCheckBox(self.tr("Enable OCR actions"), ocr_group)
+        self.ocr_prewarm = QCheckBox(
+            self.tr("Pre-load the OCR engine at start-up (faster first OCR)"), ocr_group
+        )
+        self.ocr_prewarm.setToolTip(
+            self.tr(
+                "Loads the integrated RapidOCR engine in the background a few seconds "
+                "after the window opens. Disable it to save memory."
+            )
+        )
         self.ocr_backend = QComboBox(ocr_group)
         # A packaged Windows build cannot install PaddleOCR (there is no Python
         # interpreter), so those backends are not offered there at all.
@@ -652,6 +662,7 @@ class SettingsDialog(QDialog):
         ocr_script_host = QWidget(ocr_group)
         ocr_script_host.setLayout(ocr_script_row)
         ocr_layout.addRow(self.ocr_enabled)
+        ocr_layout.addRow(self.ocr_prewarm)
         ocr_layout.addRow(self.tr("Backend"), self.ocr_backend)
         ocr_layout.addRow(self.tr("Language"), self.ocr_language)
         ocr_layout.addRow(self.tr("RapidOCR language"), self.ocr_rapidocr_language)
@@ -1074,6 +1085,7 @@ class SettingsDialog(QDialog):
         self.upload_output_filter.setText(initial.upload_output_filter)
         self.upload_stop_on_stderr.setChecked(initial.upload_stop_on_stderr)
         self.ocr_enabled.setChecked(initial.ocr_enabled)
+        self.ocr_prewarm.setChecked(initial.ocr_prewarm)
         backend_index = self.ocr_backend.findData(initial.ocr_backend)
         if backend_index >= 0:
             self.ocr_backend.setCurrentIndex(backend_index)
@@ -1257,6 +1269,7 @@ class SettingsDialog(QDialog):
             upload_output_filter=self.upload_output_filter.text(),
             upload_stop_on_stderr=self.upload_stop_on_stderr.isChecked(),
             ocr_enabled=self.ocr_enabled.isChecked(),
+        ocr_prewarm=self.ocr_prewarm.isChecked(),
             ocr_backend=str(self.ocr_backend.currentData()),
             ocr_language=str(self.ocr_language.currentData()),
         ocr_rapidocr_language=str(self.ocr_rapidocr_language.currentData()),
