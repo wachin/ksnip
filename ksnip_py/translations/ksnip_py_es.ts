@@ -2751,6 +2751,31 @@ Directorio: %2</translation>
       <translation>Carga el motor RapidOCR integrado en segundo plano unos segundos después de abrir la ventana. Desactívalo para ahorrar memoria.</translation>
     </message>
     <message>
+      <location filename="../settings_dialog.py" line="646" />
+      <source>Fast (small images, lower accuracy)</source>
+      <translation>Rápido (imágenes pequeñas, menor precisión)</translation>
+    </message>
+    <message>
+      <location filename="../settings_dialog.py" line="649" />
+      <source>Balanced (recommended)</source>
+      <translation>Equilibrado (recomendado)</translation>
+    </message>
+    <message>
+      <location filename="../settings_dialog.py" line="650" />
+      <source>Accurate (slowest)</source>
+      <translation>Preciso (el más lento)</translation>
+    </message>
+    <message>
+      <location filename="../settings_dialog.py" line="652" />
+      <source>RapidOCR detection resolution: lower is faster but can miss small text</source>
+      <translation>Resolución de detección de RapidOCR: más baja es más rápido, pero puede perder texto pequeño</translation>
+    </message>
+    <message>
+      <location filename="../settings_dialog.py" line="669" />
+      <source>Speed profile</source>
+      <translation>Perfil de velocidad</translation>
+    </message>
+    <message>
       <location filename="../settings_dialog.py" line="612" />
       <source>PaddleOCR (plain text)</source>
       <translation>PaddleOCR (texto plano)</translation>

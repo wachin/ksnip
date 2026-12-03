@@ -108,6 +108,7 @@ class SettingsData:
     ocr_backend: str
     ocr_language: str
     ocr_rapidocr_language: str
+    ocr_rapidocr_speed: str
     ocr_copy_to_clipboard: bool
     ocr_script_path: str
     ocr_structure_formulas: bool
@@ -647,6 +648,17 @@ class SettingsDialog(QDialog):
         self.ocr_rapidocr_language.setToolTip(
             self.tr("Language family of the bundled RapidOCR recognition model")
         )
+        self.ocr_rapidocr_speed = QComboBox(ocr_group)
+        self.ocr_rapidocr_speed.addItem(
+            self.tr("Fast (small images, lower accuracy)"), "fast"
+        )
+        self.ocr_rapidocr_speed.addItem(self.tr("Balanced (recommended)"), "balanced")
+        self.ocr_rapidocr_speed.addItem(self.tr("Accurate (slowest)"), "accurate")
+        self.ocr_rapidocr_speed.setToolTip(
+            self.tr(
+                "RapidOCR detection resolution: lower is faster but can miss small text"
+            )
+        )
         self.ocr_language = QComboBox(ocr_group)
         self.ocr_language.addItem(self.tr("English"), "english")
         self.ocr_language.addItem(self.tr("Spanish"), "spanish")
@@ -666,6 +678,7 @@ class SettingsDialog(QDialog):
         ocr_layout.addRow(self.tr("Backend"), self.ocr_backend)
         ocr_layout.addRow(self.tr("Language"), self.ocr_language)
         ocr_layout.addRow(self.tr("RapidOCR language"), self.ocr_rapidocr_language)
+        ocr_layout.addRow(self.tr("Speed profile"), self.ocr_rapidocr_speed)
         ocr_layout.addRow(self.ocr_structure_formulas)
         ocr_layout.addRow(self.ocr_copy_to_clipboard)
         ocr_layout.addRow(self.tr("Script Path"), ocr_script_host)
@@ -1094,6 +1107,9 @@ class SettingsDialog(QDialog):
         )
         if rapidocr_language_index >= 0:
             self.ocr_rapidocr_language.setCurrentIndex(rapidocr_language_index)
+        speed_index = self.ocr_rapidocr_speed.findData(initial.ocr_rapidocr_speed)
+        if speed_index >= 0:
+            self.ocr_rapidocr_speed.setCurrentIndex(speed_index)
         language_index = self.ocr_language.findData(initial.ocr_language)
         if language_index >= 0:
             self.ocr_language.setCurrentIndex(language_index)
@@ -1177,11 +1193,13 @@ class SettingsDialog(QDialog):
         backend = self.ocr_backend.currentData()
         self.ocr_backend.setEnabled(enabled)
         self.ocr_language.setEnabled(enabled and backend in ("paddleocr", "paddleocr_structure", "paddleocr_structure_html"))
-        self.ocr_rapidocr_language.setEnabled(
-            enabled
-            and backend
-            in (ocr_rapidocr.BACKEND_ID, "rapidocr_structure", "rapidocr_structure_html")
+        rapidocr_backend = enabled and backend in (
+            ocr_rapidocr.BACKEND_ID,
+            "rapidocr_structure",
+            "rapidocr_structure_html",
         )
+        self.ocr_rapidocr_language.setEnabled(rapidocr_backend)
+        self.ocr_rapidocr_speed.setEnabled(rapidocr_backend)
         # The layout pipelines are the only ones that can emit LaTeX formulas.
         self.ocr_structure_formulas.setEnabled(enabled and backend in ("paddleocr_structure", "paddleocr_structure_html"))
         self.ocr_copy_to_clipboard.setEnabled(enabled)
@@ -1273,6 +1291,7 @@ class SettingsDialog(QDialog):
             ocr_backend=str(self.ocr_backend.currentData()),
             ocr_language=str(self.ocr_language.currentData()),
         ocr_rapidocr_language=str(self.ocr_rapidocr_language.currentData()),
+        ocr_rapidocr_speed=str(self.ocr_rapidocr_speed.currentData()),
             ocr_copy_to_clipboard=self.ocr_copy_to_clipboard.isChecked(),
             ocr_script_path=self.ocr_script_path.text().strip(),
             ocr_structure_formulas=self.ocr_structure_formulas.isChecked(),

@@ -62,6 +62,8 @@ class OcrOptions:
     structure_formulas: bool = False
     # RapidOCR backend only: language family of the bundled recognition model.
     rapidocr_language: str = ocr_rapidocr.DEFAULT_FAMILY
+    # RapidOCR backend only: speed profile (fast/balanced/accurate).
+    rapidocr_speed: str = ocr_rapidocr.DEFAULT_PROFILE
 
 
 class OcrBackend:
@@ -79,14 +81,16 @@ class OcrBackend:
                 language=options.language,
             )
         if options.backend == _RAPIDOCR_BACKEND:
-            return self._recognize_with_rapidocr(image_path, options.rapidocr_language)
+            return self._recognize_with_rapidocr(
+                image_path, options.rapidocr_language, options.rapidocr_speed
+            )
         if options.backend == _RAPIDOCR_TABLE_BACKEND:
             return self._recognize_with_rapidocr_table(
-                image_path, options.rapidocr_language, "markdown"
+                image_path, options.rapidocr_language, "markdown", options.rapidocr_speed
             )
         if options.backend == _RAPIDOCR_TABLE_HTML_BACKEND:
             return self._recognize_with_rapidocr_table(
-                image_path, options.rapidocr_language, "html"
+                image_path, options.rapidocr_language, "html", options.rapidocr_speed
             )
         if options.backend == _PRIMARY_BACKEND:
             return self._recognize_with_paddleocr(image_path, options.language)
@@ -110,9 +114,11 @@ class OcrBackend:
             )
         raise OcrError(f"Unsupported OCR backend: {options.backend}")
 
-    def _recognize_with_rapidocr(self, image_path: str, language: str) -> str:
+    def _recognize_with_rapidocr(
+        self, image_path: str, language: str, speed: str = ocr_rapidocr.DEFAULT_PROFILE
+    ) -> str:
         try:
-            text = ocr_rapidocr.recognize(image_path, language)
+            text = ocr_rapidocr.recognize(image_path, language, speed)
         except Exception as exc:  # noqa: BLE001 - surfaced to the user as OcrError
             raise OcrError(str(exc)) from exc
         if not text.strip():
@@ -120,10 +126,14 @@ class OcrBackend:
         return text
 
     def _recognize_with_rapidocr_table(
-        self, image_path: str, language: str, output: str
+        self,
+        image_path: str,
+        language: str,
+        output: str,
+        speed: str = ocr_rapidocr.DEFAULT_PROFILE,
     ) -> str:
         try:
-            text = ocr_rapidocr.recognize_table(image_path, language, output)
+            text = ocr_rapidocr.recognize_table(image_path, language, output, speed)
         except Exception as exc:  # noqa: BLE001 - surfaced to the user as OcrError
             raise OcrError(str(exc)) from exc
         if not text.strip():

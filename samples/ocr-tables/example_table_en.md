@@ -6,3 +6,4 @@
 | Louis Walker | 52 | Austin | louis.walker@example.com | 2,100.00 |
 | Sophie Turner | 38 | Seattle | sophie.turner@example.com | 765.25 |
 | Charles Reed | 45 | Miami | charles.reed@example.com | 1,890.40 |
+| Total 8,416.90 |  |  |  |  |

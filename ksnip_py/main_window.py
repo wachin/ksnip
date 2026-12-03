@@ -230,6 +230,7 @@ class MainWindow(QMainWindow):
         self._ocr_backend = OcrBackend()
         self._ocr_prewarm_done = False
         self._ocr_prewarm_family = ""
+        self._ocr_prewarm_profile = ""
         self._ocr_plugins = discover_ocr_plugins()
         self._ocr_plugin = self._ocr_plugins[0] if self._ocr_plugins else None
         self._ocr_thread: QThread | None = None
@@ -2320,6 +2321,9 @@ class MainWindow(QMainWindow):
             return
         self._ocr_prewarm_done = True
         self._ocr_prewarm_family = family
+        self._ocr_prewarm_profile = str(
+            self._settings.value("ocr/rapidocr_speed", ocr_rapidocr.DEFAULT_PROFILE)
+        )
         ocr_rapidocr.prewarm(family, tables=True)
 
     def _place_window(self, target: QPoint) -> None:
@@ -4620,6 +4624,7 @@ class MainWindow(QMainWindow):
             backend=used_backend,
             language=str(self._settings.value("ocr/language", "english")),
             rapidocr_language=str(self._settings.value("ocr/rapidocr_language", ocr_rapidocr.DEFAULT_FAMILY)),
+    rapidocr_speed=str(self._settings.value("ocr/rapidocr_speed", ocr_rapidocr.DEFAULT_PROFILE)),
             script_path=str(self._settings.value("ocr/script_path", "")),
             structure_script_path=str(self._settings.value("ocr/structure_script_path", "")),
             structure_formulas=self._setting_bool("ocr/structure_formulas", False),
@@ -5309,6 +5314,9 @@ class MainWindow(QMainWindow):
             upload_stop_on_stderr=self._setting_bool("upload/stop_on_stderr", False),
             ocr_enabled=self._setting_bool("ocr/enabled", True),
             ocr_prewarm=self._setting_bool("ocr/prewarm", True),
+            ocr_rapidocr_speed=str(
+                self._settings.value("ocr/rapidocr_speed", ocr_rapidocr.DEFAULT_PROFILE)
+            ),
             ocr_backend=str(self._settings.value("ocr/backend", "paddleocr")),
             ocr_language=str(self._settings.value("ocr/language", "english")),
             ocr_rapidocr_language=str(
@@ -5436,6 +5444,7 @@ class MainWindow(QMainWindow):
         self._settings.setValue("ocr/backend", data.ocr_backend)
         self._settings.setValue("ocr/language", data.ocr_language)
         self._settings.setValue("ocr/rapidocr_language", data.ocr_rapidocr_language)
+        self._settings.setValue("ocr/rapidocr_speed", data.ocr_rapidocr_speed)
         self._settings.setValue("ocr/copy_to_clipboard", data.ocr_copy_to_clipboard)
         self._settings.setValue("ocr/script_path", data.ocr_script_path)
         self._settings.setValue("ocr/structure_formulas", data.ocr_structure_formulas)
@@ -5446,7 +5455,10 @@ class MainWindow(QMainWindow):
         # A new language family means a new engine: warm it in the background.
         if (
             data.ocr_prewarm
-            and data.ocr_rapidocr_language != previous_ocr_family
+            and (
+                data.ocr_rapidocr_language != previous_ocr_family
+                or data.ocr_rapidocr_speed != self._ocr_prewarm_profile
+            )
             and self._ocr_prewarm_family
         ):
             self._ocr_prewarm_done = False

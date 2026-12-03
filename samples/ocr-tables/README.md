@@ -97,7 +97,8 @@ including every accent.
 - OCR is not byte-exact: this sample comes out complete on the machine it was made
   with, but the exact grid depends on the model. Use it to judge the quality on
   yours, not as an automated fixture.
-- The merged **Total** row at the bottom is a known weak spot of the SLANet+ table
-  model: it usually drops it, so the generated Markdown ends with the six data rows.
-  The `colspan` support of the Markdown conversion is covered by
-  `tests_py/test_table_markdown.py` instead.
+- The merged **Total** row at the bottom is a weak spot of the SLANet+ table model:
+  it is recovered for `example_table_en.png` (the Markdown ends with
+  `| Total 8,416.90 | …`) and dropped for `tabla_ejemplo.png`, so the Spanish sample
+  ends with the six data rows. The `colspan` support of the Markdown conversion is
+  covered by `tests_py/test_table_markdown.py`.

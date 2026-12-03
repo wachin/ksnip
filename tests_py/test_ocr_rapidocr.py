@@ -102,7 +102,7 @@ def test_recognize_joins_the_lines_of_the_engine(tmp_path: Path, monkeypatch: py
             return FakeResult()
 
     engine = FakeEngine()
-    monkeypatch.setattr(ocr_rapidocr, "_engine", lambda family: engine)
+    monkeypatch.setattr(ocr_rapidocr, "_engine", lambda family, profile="balanced": engine)
 
     text = ocr_rapidocr.recognize("page.png", "latin")
 
@@ -156,7 +156,14 @@ def _fake_ocr_stack(monkeypatch: pytest.MonkeyPatch) -> dict:
 
     class FakeRapidTable:
         def __init__(self, cfg) -> None:
+            self.cfg = cfg
             captured["table_params"].append(cfg.kwargs)
+
+        def __call__(self, image, ocr_results=None):
+            captured.setdefault("ocr_results", []).append(ocr_results)
+            return types.SimpleNamespace(
+                pred_htmls=["<table><tr><td>A</td></tr></table>"]
+            )
 
     rapidocr_module = types.ModuleType("rapidocr")
     rapidocr_module.RapidOCR = FakeRapidOCR
@@ -168,7 +175,7 @@ def _fake_ocr_stack(monkeypatch: pytest.MonkeyPatch) -> dict:
     return captured
 
 
-def test_the_table_engine_reuses_the_text_parameters(
+def test_the_table_engine_does_not_build_its_own_ocr(
     tmp_path: Path, monkeypatch: pytest.MonkeyPatch
 ) -> None:
     for name in ocr_rapidocr.required_models("latin", tables=True):
@@ -177,13 +184,11 @@ def test_the_table_engine_reuses_the_text_parameters(
     ocr_rapidocr.reset_engine_cache()
     captured = _fake_ocr_stack(monkeypatch)
 
-    ocr_rapidocr._engine("latin")
     ocr_rapidocr._table_engine("latin")
 
-    text_params = captured["ocr_params"][0]
-    table_params = captured["table_params"][0]["ocr_params"]
-    assert text_params == table_params
-    assert text_params["Global.use_cls"] is False
+    kwargs = captured["table_params"][0]
+    assert kwargs["use_ocr"] is False
+    assert kwargs["model_dir_or_path"].endswith(ocr_rapidocr.TABLE_MODEL[0])
 
 
 def test_each_speed_profile_gets_its_own_engine(
@@ -202,6 +207,63 @@ def test_each_speed_profile_gets_its_own_engine(
     assert len(captured["ocr_params"]) == 2
     assert captured["ocr_params"][0]["Det.limit_side_len"] == 960
     assert captured["ocr_params"][1]["Det.limit_side_len"] == 1280
+
+
+def test_the_table_path_reuses_the_shared_ocr(
+    tmp_path: Path, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    import sys
+    import types
+
+    for name in ocr_rapidocr.required_models("latin", tables=True):
+        (tmp_path / name).write_bytes(b"fake")
+    monkeypatch.setenv("KSNIP_OCR_MODELS", str(tmp_path))
+    ocr_rapidocr.reset_engine_cache()
+
+    captured: dict = {"ocr_constructions": 0, "table_kwargs": None, "ocr_results": None}
+
+    class FakeResult:
+        boxes = [[[0, 0], [10, 0], [10, 10], [0, 10]]]
+        txts = ["A"]
+        scores = [0.99]
+
+    class FakeRapidOCR:
+        def __init__(self, params=None) -> None:
+            captured["ocr_constructions"] += 1
+
+        def __call__(self, image):
+            return FakeResult()
+
+    class FakeRapidTableInput:
+        def __init__(self, **kwargs) -> None:
+            captured["table_kwargs"] = kwargs
+
+    class FakeRapidTable:
+        def __init__(self, cfg) -> None:
+            self.cfg = cfg
+
+        def __call__(self, image, ocr_results=None):
+            captured["ocr_results"] = ocr_results
+            return types.SimpleNamespace(
+                pred_htmls=["<table><tr><td>A</td></tr></table>"]
+            )
+
+    rapidocr_module = types.ModuleType("rapidocr")
+    rapidocr_module.RapidOCR = FakeRapidOCR
+    rapid_table_module = types.ModuleType("rapid_table")
+    rapid_table_module.RapidTable = FakeRapidTable
+    rapid_table_module.RapidTableInput = FakeRapidTableInput
+    monkeypatch.setitem(sys.modules, "rapidocr", rapidocr_module)
+    monkeypatch.setitem(sys.modules, "rapid_table", rapid_table_module)
+
+    markdown = ocr_rapidocr.recognize_table("table.png", "latin", "markdown")
+
+    # One shared OCR engine, no second one created by RapidTable.
+    assert captured["ocr_constructions"] == 1
+    assert captured["table_kwargs"]["use_ocr"] is False
+    payload = captured["ocr_results"][0]
+    assert payload[1] == ["A"]
+    assert "| A |" in markdown
 
 
 def test_prewarm_is_skipped_without_the_engine(monkeypatch: pytest.MonkeyPatch) -> None:
@@ -248,7 +310,7 @@ def test_the_backend_dispatches_to_rapidocr(monkeypatch: pytest.MonkeyPatch) -> 
 
     calls: list[tuple[str, str]] = []
 
-    def fake_recognize(image_path: str, family: str) -> str:
+    def fake_recognize(image_path: str, family: str, speed: str = "balanced") -> str:
         calls.append((image_path, family))
         return "texto reconocido"
 
@@ -269,7 +331,9 @@ def test_the_table_backend_dispatches(monkeypatch: pytest.MonkeyPatch) -> None:
 
     calls: list[tuple[str, str, str]] = []
 
-    def fake_table(image_path: str, family: str, output: str) -> str:
+    def fake_table(
+        image_path: str, family: str, output: str, speed: str = "balanced"
+    ) -> str:
         calls.append((image_path, family, output))
         return "| a | b |"
 

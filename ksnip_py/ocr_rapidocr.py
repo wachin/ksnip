@@ -260,7 +260,9 @@ def _engine(family: str, profile: str = DEFAULT_PROFILE):
         return engine
 
 
-def recognize(image_path: str, family: str = DEFAULT_FAMILY) -> str:
+def recognize(
+    image_path: str, family: str = DEFAULT_FAMILY, profile: str = DEFAULT_PROFILE
+) -> str:
     """OCR *image_path* and return the recognised lines joined by newlines."""
 
     family = normalize_family(family)
@@ -274,7 +276,7 @@ def recognize(image_path: str, family: str = DEFAULT_FAMILY) -> str:
             "The OCR models are missing from this installation "
             f"({', '.join(missing) or 'unknown'}); install the OCR build of ksnip-pyqt6."
         )
-    return _text_result(_engine(family), image_path)
+    return _text_result(_engine(family, profile), image_path)
 
 
 def _table_engine(family: str, profile: str = DEFAULT_PROFILE):
@@ -301,18 +303,26 @@ def _table_engine(family: str, profile: str = DEFAULT_PROFILE):
                 "The table model is missing from this installation "
                 f"({table_model.name}); install the OCR build of ksnip-pyqt6."
             )
+        # use_ocr=False keeps RapidTable from building a second RapidOCR instance
+        # with its own ONNX sessions: the OCR is done once by _engine() and passed
+        # as ocr_results. use_ocr is set back to True because __call__ only runs the
+        # table matcher when it is on (the internal engine stays None).
         config = RapidTableInput(
             model_dir_or_path=str(table_model),
-            # Same OCR parameters as the plain text path (see _engine_params).
-            ocr_params=_engine_params(model_key, profile),
+            use_ocr=False,
         )
         engine = RapidTable(config)
+        engine.cfg.use_ocr = True
+        _silence_table_progress()
         _engines[cache_key] = engine
         return engine
 
 
 def recognize_table(
-    image_path: str, family: str = DEFAULT_FAMILY, output: str = "markdown"
+    image_path: str,
+    family: str = DEFAULT_FAMILY,
+    output: str = "markdown",
+    profile: str = DEFAULT_PROFILE,
 ) -> str:
     """Detect a table, read its cells and return Markdown (or the raw HTML)."""
 
@@ -327,31 +337,80 @@ def recognize_table(
             "The OCR models are missing from this installation "
             f"({', '.join(missing) or 'unknown'}); install the OCR build of ksnip-pyqt6."
         )
-    engine = _table_engine(family)
+    html = _table_html(family, profile, image_path)
     if output == "html":
-        result = engine(str(image_path))
-        return "\n".join(list(getattr(result, "pred_htmls", ()) or ()))
-    markdown = _table_result(engine, image_path)
+        return html
+    from .table_markdown import html_tables_to_markdown
+
+    markdown = html_tables_to_markdown(html)
     if not markdown.strip():
         raise RuntimeError("No table was recognised in the image.")
     return markdown
 
 
+def _sequence(value) -> list:
+    """Convert an engine field (list, tuple or ndarray) to a plain list."""
+
+    if value is None:
+        return []
+    if isinstance(value, (list, tuple)):
+        return list(value)
+    try:
+        return list(value)
+    except TypeError:
+        return []
+
+
 def _text_result(engine, image_path: str) -> str:
     with _inference_lock:
         result = engine(str(image_path))
-    texts = list(getattr(result, "txts", ()) or ())
+    texts = _sequence(getattr(result, "txts", None))
     return "\n".join(text for text in texts if text)
 
 
-def _table_result(engine, image_path: str) -> str:
+def _ocr_payload(engine, image_path: str) -> list:
+    """Run the shared OCR and return ``[boxes, texts, scores]`` for RapidTable."""
+
     with _inference_lock:
         result = engine(str(image_path))
-    html_tables = list(getattr(result, "pred_htmls", ()) or ())
-    html = "\n".join(html_tables)
+    return [
+        _sequence(getattr(result, "boxes", None)),
+        _sequence(getattr(result, "txts", None)),
+        _sequence(getattr(result, "scores", None)),
+    ]
+
+
+def _silence_table_progress() -> None:
+    """Disable rapid-table's tqdm bar (it can fail when stderr is None)."""
+
+    try:
+        import rapid_table.main as table_main
+    except Exception:  # noqa: BLE001 - the package is optional
+        return
+    if getattr(table_main, "_ksnip_quiet", False):
+        return
+
+    def _passthrough(iterable, *args, **kwargs):
+        return iterable
+
+    table_main.tqdm = _passthrough
+    table_main._ksnip_quiet = True
+
+
+def _table_html(family: str, profile: str, image_path: str) -> str:
+    """Recognise a table with the shared OCR engine instead of a second one."""
+
+    table_engine = _table_engine(family, profile)
+    ocr_result = _ocr_payload(_engine(family, profile), image_path)
+    with _inference_lock:
+        result = table_engine(str(image_path), ocr_results=[ocr_result])
+    return "\n".join(_sequence(getattr(result, "pred_htmls", None)))
+
+
+def _table_result(family: str, profile: str, image_path: str) -> str:
     from .table_markdown import html_tables_to_markdown
 
-    return html_tables_to_markdown(html)
+    return html_tables_to_markdown(_table_html(family, profile, image_path))
 
 
 def _warmup_image() -> Path:
@@ -410,7 +469,7 @@ def prewarm(family: str = DEFAULT_FAMILY, tables: bool = True) -> bool:
             _text_result(_engine(family), image)
             if tables and table_available() and models_ready(family, tables=True):
                 try:
-                    _table_result(_table_engine(family), image)
+                    _table_result(family, DEFAULT_PROFILE, image)
                 except Exception:  # noqa: BLE001 - the table warm-up is optional
                     pass
         except Exception as exc:  # noqa: BLE001 - reported through prewarm_state()
@@ -430,6 +489,7 @@ def self_test(
     *,
     repeat: int = 1,
     tables: bool = False,
+    profile: str = DEFAULT_PROFILE,
 ) -> dict:
     """Run the engine and return the detailed timings used by --ocr-self-test.
 
@@ -454,7 +514,7 @@ def self_test(
         )
 
     started = time.perf_counter()
-    engine = _table_engine(family) if tables else _engine(family)
+    engine = _table_engine(family, profile) if tables else _engine(family, profile)
     engine_seconds = time.perf_counter() - started
 
     cold = 0.0
@@ -463,7 +523,7 @@ def self_test(
     for index in range(repeat):
         started = time.perf_counter()
         text = (
-            _table_result(engine, image_path)
+            _table_result(family, profile, image_path)
             if tables
             else _text_result(engine, image_path)
         )
