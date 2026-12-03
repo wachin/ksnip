@@ -1613,9 +1613,10 @@ own instructions, the script that generates them and the expected result:
   of awkward characters (accents, currency, maths, Greek, Cyrillic, Chinese, Arabic
   and even emoji), both as `.xlsx` and as the PNG to open in ksnip
   (`C:\D\ksnip-Dev\ksnip\samples\ocr-tables` in this checkout).
-- [`samples/ocr-text/`](samples/ocr-text/): two images for the plain OCR entry, a
-  document page with ordinary text plus a hard-to-read grey footnote and an
-  all-difficult small, blurred and grainy one, each with its exact text.
+- [`samples/ocr-text/`](samples/ocr-text/): three images for the plain OCR entry, a
+  document page with ordinary text plus a hard-to-read grey footnote, the same page
+  in English, and an all-difficult small, blurred and grainy one, each with its exact
+  text.
 
 **OCR models are NOT bundled** in the other artifacts. Users download them on demand
 via **Options → Model Manager…** (see [Model Manager](#model-manager)).
