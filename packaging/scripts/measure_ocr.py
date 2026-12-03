@@ -97,8 +97,19 @@ def main(argv: list[str] | None = None) -> int:
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("--repeat", type=int, default=1, help="recognitions per image")
     parser.add_argument("--language", default=ocr_rapidocr.DEFAULT_FAMILY)
+    parser.add_argument(
+        "--profile",
+        default=ocr_rapidocr.DEFAULT_PROFILE,
+        choices=sorted(ocr_rapidocr.SPEED_PROFILES),
+        help="RapidOCR speed profile",
+    )
     parser.add_argument("--json", type=Path, help="write the measurements as JSON")
     parser.add_argument("--markdown", action="store_true", help="print a Markdown table")
+    parser.add_argument(
+        "--compare",
+        action="store_true",
+        help="run the accurate and balanced profiles back to back (fair comparison)",
+    )
     parser.add_argument(
         "--only",
         default="",
@@ -107,54 +118,69 @@ def main(argv: list[str] | None = None) -> int:
     arguments = parser.parse_args(argv)
 
     environment = _environment()
+    environment["profile"] = arguments.profile
     filters = [part.strip().lower() for part in arguments.only.split(",") if part.strip()]
-    samples = [
-        sample
-        for sample in DEFAULT_SAMPLES
-        if not filters or any(fragment in sample[0].lower() for fragment in filters)
-    ]
+    samples = []
+    for sample in DEFAULT_SAMPLES:
+        label = sample[0].lower()
+        slug = re.sub(r"[^a-z0-9]+", "-", label).strip("-")
+        if not filters or any(
+            fragment in label or fragment in slug for fragment in filters
+        ):
+            samples.append(sample)
 
+    profiles = ["accurate", "balanced"] if arguments.compare else [arguments.profile]
     results = []
     for label, image, tables in samples:
         if not image.is_file():
             print(f"missing sample: {image}", file=sys.stderr)
             continue
-        started = time.perf_counter()
-        timings = ocr_rapidocr.self_test(
-            str(image), arguments.language, repeat=arguments.repeat, tables=tables
-        )
-        wall = time.perf_counter() - started
-        results.append(
-            {
-                "sample": label,
-                "path": str(image.relative_to(REPO_ROOT)),
-                "kind": "table" if tables else "text",
-                "cold": round(timings["cold"], 2),
-                "warm": round(timings["warm"], 2),
-                "total": round(timings["total"], 2),
-                "import": round(timings["import"], 2),
-                "engine": round(timings["engine"], 2),
-                "wall": round(wall, 2),
-                "characters": timings["characters"],
-                "accuracy": _accuracy(image, timings["text"]),
-            }
-        )
-        print(
-            f"{label:<22} cold={timings['cold']:7.2f}s warm={timings['warm']:7.2f}s "
-            f"import={timings['import']:.2f}s engine={timings['engine']:.2f}s",
-            file=sys.stderr,
-            flush=True,
-        )
+        for profile in profiles:
+            started = time.perf_counter()
+            timings = ocr_rapidocr.self_test(
+                str(image),
+                arguments.language,
+                repeat=arguments.repeat,
+                tables=tables,
+                profile=profile,
+            )
+            wall = time.perf_counter() - started
+            results.append(
+                {
+                    "sample": label,
+                    "path": str(image.relative_to(REPO_ROOT)),
+                    "kind": "table" if tables else "text",
+                    "profile": profile,
+                    "cold": round(timings["cold"], 2),
+                    "warm": round(timings["warm"], 2),
+                    "total": round(timings["total"], 2),
+                    "import": round(timings["import"], 2),
+                    "engine": round(timings["engine"], 2),
+                    "wall": round(wall, 2),
+                    "characters": timings["characters"],
+                    "accuracy": _accuracy(image, timings["text"]),
+                }
+            )
+            print(
+                f"{label:<22} {profile:<9} cold={timings['cold']:7.2f}s "
+                f"warm={timings['warm']:7.2f}s import={timings['import']:.2f}s "
+                f"engine={timings['engine']:.2f}s",
+                file=sys.stderr,
+                flush=True,
+            )
 
     if arguments.markdown:
         print()
-        print("| Sample | Kind | Cold | Warm | Import | Engine | Characters | Accuracy |")
-        print("| --- | --- | ---: | ---: | ---: | ---: | ---: | ---: |")
+        print(
+            "| Sample | Profile | Kind | Cold | Warm | Import | Engine | Characters | Accuracy |"
+        )
+        print("| --- | --- | --- | ---: | ---: | ---: | ---: | ---: | ---: |")
         for row in results:
             print(
-                f"| `{row['path']}` | {row['kind']} | {row['cold']:.2f} s | "
-                f"{row['warm']:.2f} s | {row['import']:.2f} s | {row['engine']:.2f} s | "
-                f"{row['characters']} | {row['accuracy'] if row['accuracy'] is not None else '—'} |"
+                f"| `{row['path']}` | {row['profile']} | {row['kind']} | "
+                f"{row['cold']:.2f} s | {row['warm']:.2f} s | {row['import']:.2f} s | "
+                f"{row['engine']:.2f} s | {row['characters']} | "
+                f"{row['accuracy'] if row['accuracy'] is not None else '—'} |"
             )
         print()
         print("Environment:")

@@ -26,6 +26,27 @@ script**.
 > ksnip-pyqt6 from source in the same environment:
 > `python -m ksnip_py`. The frozen `.exe` will not do that.
 
+## The integrated OCR build (RapidOCR, no Python needed)
+
+The `...-Windows-x64-OCR-setup.exe` and `...-Windows-x64-OCR-portable.zip` artifacts
+include the **RapidOCR** engine (ONNX Runtime) and its models, so the steps below are
+only needed for the plain build. In the OCR variant:
+
+- **Options → OCR Text Recognition** uses the bundled PP-OCRv6 model (the language
+  family is chosen in *Settings → OCR → RapidOCR language*; the default `latin`
+  covers English, Spanish and the other Latin-script languages).
+- **Options → OCR Text Recognition (tables + Markdown)** also reads spreadsheets
+  with the SLANet+ table model and prints GitHub-flavoured Markdown.
+- *Settings → OCR → Pre-load the OCR engine at start-up* (on by default) loads the
+  engine three seconds after the window opens, so the first OCR is not slower; turn
+  it off to save memory.
+- *Settings → OCR → Speed profile* trades resolution for time: `balanced` (default,
+  1280 px), `fast` (960 px) and `accurate` (the previous 736 px behaviour).
+- *Options → Model Manager…* is hidden in this variant: there is nothing to install.
+
+The measured timings, the before/after comparison and the accuracy per profile are
+in [`docs/ocr-performance-windows.md`](ocr-performance-windows.md).
+
 ## Requirements
 
 - Windows 10 or Windows 11, 64-bit.

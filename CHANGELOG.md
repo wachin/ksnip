@@ -1,5 +1,25 @@
 # Change log
 
+## Unreleased
+
+### Faster OCR on Windows (OCR build)
+
+* The integrated RapidOCR engine no longer upscales small screenshots: the detection
+  limit is `max` (1280 px by default) instead of `min`/736 px, the orientation
+  classifier is skipped and the CPU memory arena is reused. On the samples this is
+  29-41 % faster than the previous behaviour with the same accuracy (measured in the
+  same process; see `docs/ocr-performance-windows.md`).
+* New *Settings -> OCR -> Speed profile* (`fast` 960 px, `balanced` 1280 px,
+  `accurate` = the previous behaviour) and *Pre-load the OCR engine at start-up*
+  (pre-warms the engine three seconds after the window opens; on by default).
+* The table path (`tables + Markdown`) reuses the text engine instead of building a
+  second RapidOCR with its own ONNX sessions, and rapid-table's progress bar is
+  silenced. The matcher now also recovers the merged *Total* row of the English
+  sample table.
+* `--ocr-self-test` reports the import, engine construction, cold and warm inference
+  times, `--ocr-self-test-repeat N` repeats the recognition, and
+  `packaging/scripts/measure_ocr.py` measures the samples and compares profiles.
+
 ## ksnip_py 0.4.0 - 2026-12-01
 
 ### Optional OCR build for Windows (RapidOCR)

@@ -1608,6 +1608,14 @@ GitHub-flavoured Markdown table (merged cells become empty cells), and *Settings
 OCR → Backend* offers the HTML variant too. The two installers can be installed side
 by side.
 
+The OCR build pre-loads the engine a few seconds after start-up (can be disabled in
+*Settings → OCR → Pre-load the OCR engine at start-up*) and offers a speed profile
+under *Settings → OCR → Speed profile*: `balanced` (default) is about 30 % faster than
+the previous behaviour with the same accuracy on the samples, `fast` is faster still
+and `accurate` keeps the old resolution. The measurements are in
+[`docs/ocr-performance-windows.md`](docs/ocr-performance-windows.md) and the setup
+notes in [`docs/WINDOWS_OCR_SETUP.md`](docs/WINDOWS_OCR_SETUP.md).
+
 **Which languages does OCR recognise?** The default *latin* family recognises
 English, Spanish and the other Latin-script languages (French, German, Italian,
 Portuguese, Dutch, Polish, Czech, Danish, Swedish, Romanian, Catalan, Basque and so
