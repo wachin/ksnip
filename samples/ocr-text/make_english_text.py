@@ -16,8 +16,8 @@ from pathlib import Path
 from PIL import Image, ImageDraw, ImageFont
 
 HERE = Path(__file__).resolve().parent
-TARGET = HERE / "texto_ingles.png"
-GROUND_TRUTH = HERE / "texto_ingles.txt"
+TARGET = HERE / "english_text.png"
+GROUND_TRUTH = HERE / "english_text.txt"
 
 FONT_CANDIDATES = (
     "C:/Windows/Fonts/segoeui.ttf",

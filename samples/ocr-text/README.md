@@ -7,21 +7,21 @@ tables one):
 | --- | --- |
 | `texto_normal.png` | A document-like page: bold title, three paragraphs of ordinary dark text and, at the bottom, a light grey box with small grey text (a footnote in a scan). Most of it is easy; the last block is the hard part. |
 | `texto_dificil.png` | All of it is hostile: small grey text on light grey, rotated 1.2°, softened with a Gaussian blur and film grain. |
-| `texto_ingles.png` | The same document layout in English. It proves that OCR follows the recognition model, not the UI or system language: the default `latin` family reads it without touching any setting. |
+| `english_text.png` | The same document layout in English. It proves that OCR follows the recognition model, not the UI or system language: the default `latin` family reads it without touching any setting. |
 | `difficult_text_en.png` | The all-difficult image in English, so English-speaking developers can compare the output with `difficult_text_en.txt`. |
 | `texto_normal.txt` | The exact text of the normal page, to compare the OCR output. |
 | `texto_dificil.txt` | The exact text of the hard image. |
-| `texto_ingles.txt` | The exact text of the English page. |
+| `english_text.txt` | The exact text of the English page. |
 | `difficult_text_en.txt` | The exact text of the English all-difficult image. |
 | `make_normal_text.py` | Renders `texto_normal.png` and its `.txt` with Pillow. |
 | `make_difficult_text.py` | Renders `texto_dificil.png` and its `.txt` with Pillow. |
-| `make_english_text.py` | Renders `texto_ingles.png` and its `.txt` with Pillow. |
+| `make_english_text.py` | Renders `english_text.png` and its `.txt` with Pillow. |
 
 ## Try them in ksnip
 
 1. Open the image: **File → Open…**.
 2. Run **Options → OCR Text Recognition**.
-3. Compare the result with the matching `.txt`. `texto_ingles.png` needs **no**
+3. Compare the result with the matching `.txt`. `english_text.png` needs **no**
    configuration change: the default `latin` family covers English and Spanish (and
    the other Latin-script languages). In `texto_normal.png` the interesting
    part is the grey box: `0/O`, `1/l/I`, `5/S`, `2/Z`, `8/B`, `1.234,56 €`, `15 %`,
@@ -65,7 +65,7 @@ samples were made on (2026-12-03, Windows 10, Intel CPU, PP-OCRv6 Medium models)
 | Sample | Seconds | Accuracy |
 | --- | --- | --- |
 | `texto_normal.png` | 140.7 | 0.996 |
-| `texto_ingles.png` | not timed (functional sample) | 0.999 |
+| `english_text.png` | not timed (functional sample) | 0.999 |
 | `texto_dificil.png` | 43.2 | 0.996 (only `1/l/I` differs) |
 | `tabla_ejemplo.png` | 99.9 | 1.0 |
 | `tabla_caracteres.png` | 117.0 | not scored |
