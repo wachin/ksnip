@@ -82,7 +82,16 @@ def _table_grid(rows: list[list[tuple[str, int, int]]]) -> list[list[str]]:
         return []
     width = max(column for _row, column in grid) + 1
     height = max(row for row, _column in grid) + 1
-    return [[grid.get((row, column), "") for column in range(width)] for row in range(height)]
+    expanded = [
+        [grid.get((row, column), "") for column in range(width)] for row in range(height)
+    ]
+    # The structure model sometimes wraps the table in an empty row: drop the
+    # leading/trailing ones so the first real row becomes the Markdown header.
+    while expanded and all(not cell for cell in expanded[0]):
+        expanded.pop(0)
+    while expanded and all(not cell for cell in expanded[-1]):
+        expanded.pop()
+    return expanded
 
 
 def _escape(text: str) -> str:

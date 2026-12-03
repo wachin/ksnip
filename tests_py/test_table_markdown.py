@@ -75,5 +75,20 @@ def test_text_without_a_table_returns_nothing() -> None:
     assert html_tables_to_markdown("<p>hola</p>") == ""
 
 
+def test_leading_and_trailing_empty_rows_are_dropped() -> None:
+    html = (
+        "<table><tr><td></td><td></td></tr>"
+        "<tr><td>Nombre</td><td>Edad</td></tr>"
+        "<tr><td>Ana</td><td>31</td></tr>"
+        "<tr><td></td><td></td></tr></table>"
+    )
+
+    assert html_tables_to_markdown(html).splitlines() == [
+        "| Nombre | Edad |",
+        "| --- | --- |",
+        "| Ana | 31 |",
+    ]
+
+
 def test_an_empty_table_returns_nothing() -> None:
     assert html_tables_to_markdown("<table></table>") == ""

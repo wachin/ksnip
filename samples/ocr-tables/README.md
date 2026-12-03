@@ -1,0 +1,68 @@
+# OCR table sample
+
+A small spreadsheet turned into a PNG, to try the table recognition and Markdown
+conversion of ksnip without hunting for a screenshot.
+
+| File | What it is |
+| --- | --- |
+| `tabla_ejemplo.xlsx` | The source workbook: a header row, six data rows, accents (María Muñoz, José Peña, Luis Ñacato), a right-aligned amount column and a merged **Total** row. |
+| `tabla_ejemplo.png` | The image to open in ksnip (1506 × 574 px). Black borders and a light header on purpose: that reads much better than the usual dark-blue band. |
+| `tabla_ejemplo.md` | The expected Markdown, taken from the spreadsheet. |
+| `make_sample_table.py` | Builds the workbook with `openpyxl`. |
+
+## Try it in ksnip
+
+1. Open the image: **File → Open…** and choose `tabla_ejemplo.png`.
+2. Run the table OCR: **Options → OCR Text Recognition (tables + Markdown)** (the
+   same entry is in the tray menu). In the OCR variant of the Windows build this
+   uses the integrated RapidOCR engine and the SLANet+ table model. With a source
+   checkout it needs `paddleocr`, or the same OCR variant.
+3. The result appears in the OCR dialog; enable **Settings → OCR → Copy OCR result
+   to clipboard automatically** to paste it straight into a document.
+4. Compare it with `tabla_ejemplo.md`. On the machine this sample was made with, the
+   first run takes about 90 seconds with the PP-OCRv6 Medium models; later runs are
+   not faster because the engine is not kept in memory between OCR commands.
+
+## Regenerate the files
+
+From the repository root, with LibreOffice and ImageMagick 7 installed:
+
+```bash
+python samples/ocr-tables/make_sample_table.py
+
+tmp=$(mktemp -d)
+soffice --headless --convert-to png --outdir "$tmp" samples/ocr-tables/tabla_ejemplo.xlsx
+magick "$tmp/tabla_ejemplo.png" -trim +repage -bordercolor white -border 20 \
+    -filter Lanczos -resize 200% samples/ocr-tables/tabla_ejemplo.png
+rm -rf "$tmp"
+```
+
+On Windows (PowerShell) the same steps are:
+
+```powershell
+python samples\ocr-tables\make_sample_table.py
+$tmp = Join-Path $env:TEMP "ocr-sample"
+New-Item -ItemType Directory -Force -Path $tmp | Out-Null
+& "C:\Program Files\LibreOffice\program\soffice.exe" --headless --convert-to png `
+    --outdir $tmp samples\ocr-tables\tabla_ejemplo.xlsx
+& "C:\Program Files\ImageMagick-7.1.2-Q8\magick.exe" (Join-Path $tmp "tabla_ejemplo.png") `
+    -trim +repage -bordercolor white -border 20 -filter Lanczos -resize 200% `
+    samples\ocr-tables\tabla_ejemplo.png
+```
+
+Why the native LibreOffice PNG and not a PDF at 220 DPI? Both were tried: the PDF
+route produced bigger, crisper text but the table model merged columns and rows,
+while the compact native export (96 DPI, then upscaled ×2) is recognised correctly,
+including every accent.
+
+## Notes
+
+- The PNG is committed so the sample can be opened without LibreOffice installed;
+  the workbook is there to change the data and regenerate it.
+- OCR is not byte-exact: this sample comes out complete on the machine it was made
+  with, but the exact grid depends on the model. Use it to judge the quality on
+  yours, not as an automated fixture.
+- The merged **Total** row at the bottom is a known weak spot of the SLANet+ table
+  model: it usually drops it, so the generated Markdown ends with the six data rows.
+  The `colspan` support of the Markdown conversion is covered by
+  `tests_py/test_table_markdown.py` instead.
