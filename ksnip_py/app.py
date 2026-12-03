@@ -78,6 +78,16 @@ def build_argument_parser() -> argparse.ArgumentParser:
         help="with --ocr-self-test, read a table and print Markdown instead of plain text",
     )
     parser.add_argument(
+        "--ocr-self-test-repeat",
+        type=int,
+        default=1,
+        metavar="N",
+        help=(
+            "with --ocr-self-test, run the recognition N times to report the cold and "
+            "warm timings (default: 1)"
+        ),
+    )
+    parser.add_argument(
         "--smoke-test",
         action="store_true",
         help="Start Qt, load the icon and translations, construct the main window, then exit",
@@ -156,28 +166,26 @@ def main(argv: list[str] | None = None) -> int:
     # ships its own catalogs; installing them keeps that window translated.
     install_toolkit_translations(app, configured_language)
     if arguments.ocr_self_test:
-        import time
-
         from . import ocr_rapidocr
 
         image = str(Path(arguments.ocr_self_test).expanduser())
-        started = time.perf_counter()
         try:
-            if arguments.ocr_self_test_table:
-                text = ocr_rapidocr.recognize_table(
-                    image, arguments.ocr_self_test_language, "markdown"
-                )
-            else:
-                text = ocr_rapidocr.recognize(
-                    image, arguments.ocr_self_test_language
-                )
+            timings = ocr_rapidocr.self_test(
+                image,
+                arguments.ocr_self_test_language,
+                repeat=arguments.ocr_self_test_repeat,
+                tables=arguments.ocr_self_test_table,
+            )
         except Exception as exc:  # noqa: BLE001 - reported to the caller
             raise SystemExit(f"OCR self test failed: {exc}") from exc
-        elapsed = time.perf_counter() - started
-        print(text)
+        print(timings["text"])
         mode = ", tables" if arguments.ocr_self_test_table else ""
         print(
-            f"ocr self test: {elapsed:.2f}s ({arguments.ocr_self_test_language}{mode})",
+            f"ocr self test: {timings['total']:.2f}s "
+            f"({arguments.ocr_self_test_language}{mode}) "
+            f"import={timings['import']:.2f}s engine={timings['engine']:.2f}s "
+            f"cold={timings['cold']:.2f}s warm={timings['warm']:.2f}s "
+            f"repeat={timings['repeat']} chars={timings['characters']}",
             file=sys.stderr,
             flush=True,
         )

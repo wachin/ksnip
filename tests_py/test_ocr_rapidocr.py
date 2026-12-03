@@ -110,6 +110,129 @@ def test_recognize_joins_the_lines_of_the_engine(tmp_path: Path, monkeypatch: py
     assert engine.paths == ["page.png"]
 
 
+def test_the_engine_parameters_are_centralised(
+    tmp_path: Path, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    for name in ocr_rapidocr.required_models("latin"):
+        (tmp_path / name).write_bytes(b"fake")
+    monkeypatch.setenv("KSNIP_OCR_MODELS", str(tmp_path))
+
+    params = ocr_rapidocr._engine_params("multi_PP-OCRv6_rec_medium")
+
+    assert params["Global.use_cls"] is False
+    assert params["Global.log_level"] == "error"
+    assert params["Det.limit_type"] == "max"
+    assert params["Det.limit_side_len"] == 1280
+    assert params["EngineConfig.onnxruntime.enable_cpu_mem_arena"] is True
+    assert params["Det.model_path"].endswith(ocr_rapidocr.DETECTOR[0])
+    assert params["Rec.model_path"].endswith("PP-OCRv6_rec_medium.onnx")
+
+
+def test_the_speed_profiles_have_the_expected_limits() -> None:
+    assert ocr_rapidocr.SPEED_PROFILES["fast"] == ("max", 960)
+    assert ocr_rapidocr.SPEED_PROFILES["balanced"] == ("max", 1280)
+    assert ocr_rapidocr.SPEED_PROFILES["accurate"] == ("min", 736)
+    assert ocr_rapidocr.normalize_profile("unknown") == ocr_rapidocr.DEFAULT_PROFILE
+
+
+def _fake_ocr_stack(monkeypatch: pytest.MonkeyPatch) -> dict:
+    """Install fake rapidocr/rapid_table modules and return what they receive."""
+
+    import sys
+    import types
+
+    captured: dict = {"ocr_params": [], "table_params": []}
+
+    class FakeRapidOCR:
+        def __init__(self, params=None) -> None:
+            captured["ocr_params"].append(params or {})
+
+        def __call__(self, image):
+            return types.SimpleNamespace(txts=["warm up"], boxes=None, scores=None)
+
+    class FakeRapidTableInput:
+        def __init__(self, **kwargs) -> None:
+            self.kwargs = kwargs
+
+    class FakeRapidTable:
+        def __init__(self, cfg) -> None:
+            captured["table_params"].append(cfg.kwargs)
+
+    rapidocr_module = types.ModuleType("rapidocr")
+    rapidocr_module.RapidOCR = FakeRapidOCR
+    rapid_table_module = types.ModuleType("rapid_table")
+    rapid_table_module.RapidTable = FakeRapidTable
+    rapid_table_module.RapidTableInput = FakeRapidTableInput
+    monkeypatch.setitem(sys.modules, "rapidocr", rapidocr_module)
+    monkeypatch.setitem(sys.modules, "rapid_table", rapid_table_module)
+    return captured
+
+
+def test_the_table_engine_reuses_the_text_parameters(
+    tmp_path: Path, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    for name in ocr_rapidocr.required_models("latin", tables=True):
+        (tmp_path / name).write_bytes(b"fake")
+    monkeypatch.setenv("KSNIP_OCR_MODELS", str(tmp_path))
+    ocr_rapidocr.reset_engine_cache()
+    captured = _fake_ocr_stack(monkeypatch)
+
+    ocr_rapidocr._engine("latin")
+    ocr_rapidocr._table_engine("latin")
+
+    text_params = captured["ocr_params"][0]
+    table_params = captured["table_params"][0]["ocr_params"]
+    assert text_params == table_params
+    assert text_params["Global.use_cls"] is False
+
+
+def test_each_speed_profile_gets_its_own_engine(
+    tmp_path: Path, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    for name in ocr_rapidocr.required_models("latin"):
+        (tmp_path / name).write_bytes(b"fake")
+    monkeypatch.setenv("KSNIP_OCR_MODELS", str(tmp_path))
+    ocr_rapidocr.reset_engine_cache()
+    captured = _fake_ocr_stack(monkeypatch)
+
+    ocr_rapidocr._engine("latin", "fast")
+    ocr_rapidocr._engine("latin", "balanced")
+    ocr_rapidocr._engine("latin", "fast")
+
+    assert len(captured["ocr_params"]) == 2
+    assert captured["ocr_params"][0]["Det.limit_side_len"] == 960
+    assert captured["ocr_params"][1]["Det.limit_side_len"] == 1280
+
+
+def test_prewarm_is_skipped_without_the_engine(monkeypatch: pytest.MonkeyPatch) -> None:
+    monkeypatch.setattr(ocr_rapidocr, "available", lambda: False)
+    monkeypatch.setattr(ocr_rapidocr, "_prewarm_state", "idle")
+
+    assert ocr_rapidocr.prewarm("latin") is False
+    assert ocr_rapidocr.prewarm_state()[0] == "unavailable"
+
+
+def test_prewarm_builds_one_engine_and_reports_done(
+    tmp_path: Path, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    for name in ocr_rapidocr.required_models("latin"):
+        (tmp_path / name).write_bytes(b"fake")
+    monkeypatch.setenv("KSNIP_OCR_MODELS", str(tmp_path))
+    monkeypatch.setattr(ocr_rapidocr, "_prewarm_state", "idle")
+    monkeypatch.setattr(ocr_rapidocr, "_prewarm_error", "")
+    warm_image = tmp_path / "warm.png"
+    warm_image.write_bytes(b"fake")
+    monkeypatch.setattr(ocr_rapidocr, "_warmup_image", lambda: warm_image)
+    ocr_rapidocr.reset_engine_cache()
+    captured = _fake_ocr_stack(monkeypatch)
+
+    assert ocr_rapidocr.prewarm("latin", tables=False) is True
+    ocr_rapidocr._prewarm_thread.join(10)
+
+    assert ocr_rapidocr.prewarm_state()[0] == "done"
+    assert len(captured["ocr_params"]) == 1
+
+
 def test_the_models_folder_is_configurable(tmp_path: Path, monkeypatch: pytest.MonkeyPatch) -> None:
     monkeypatch.setenv("KSNIP_OCR_MODELS", str(tmp_path))
 

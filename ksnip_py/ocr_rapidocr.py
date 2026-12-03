@@ -103,8 +103,29 @@ FAMILIES: dict[str, tuple[str, str]] = {
 
 DEFAULT_FAMILY = "latin"
 
+#: Speed profiles: ``(Det.limit_type, Det.limit_side_len)``.
+#:
+#: ``balanced`` and ``fast`` use ``limit_type="max"``, which only downscales large
+#: images: small screenshots are no longer upscaled to 1280 px (the previous
+#: ``limit_type="min"`` upscaled a 900x420 image to about 1579x736). ``accurate``
+#: keeps the exact previous behaviour.
+SPEED_PROFILES: dict[str, tuple[str, int]] = {
+    "fast": ("max", 960),
+    "balanced": ("max", 1280),
+    "accurate": ("min", 736),
+}
+DEFAULT_PROFILE = "balanced"
+
 _engines: dict[str, Any] = {}
 _engine_lock = threading.Lock()
+# Serialises the inferences: the pre-warm and a real OCR must never run on the same
+# ONNX session at once, and the OCR runs in a worker thread, so waiting here does
+# not block the interface.
+_inference_lock = threading.RLock()
+_prewarm_thread: threading.Thread | None = None
+_prewarm_state = "idle"  # idle | running | done | failed | unavailable
+_prewarm_error = ""
+_warmup_image_path: Path | None = None
 
 
 def models_directory() -> Path:
@@ -183,11 +204,47 @@ def model_size_bytes() -> int:
     return sum(path.stat().st_size for path in directory.glob("*.onnx"))
 
 
-def _engine(family: str):
+def normalize_profile(profile: str) -> str:
+    return profile if profile in SPEED_PROFILES else DEFAULT_PROFILE
+
+
+def _engine_params(model_key: str, profile: str = DEFAULT_PROFILE) -> dict[str, Any]:
+    """Return the RapidOCR parameters shared by the text and the table engines.
+
+    Every key is a dotted path into rapidocr 3.10.0's ``config.yaml``:
+    ``Global.use_cls``, ``Global.log_level``, ``Det.limit_type``,
+    ``Det.limit_side_len``, ``Det.model_path``, ``Rec.model_path`` and
+    ``EngineConfig.onnxruntime.enable_cpu_mem_arena``.
+    """
+
+    limit_type, limit_side_len = SPEED_PROFILES[normalize_profile(profile)]
+    directory = models_directory()
+    params: dict[str, Any] = {
+        # Screenshots are not rotated: the orientation classifier only costs time.
+        "Global.use_cls": False,
+        # Keep the app's stderr clean; the engine logged every model path at INFO.
+        "Global.log_level": "error",
+        "Det.limit_type": limit_type,
+        "Det.limit_side_len": limit_side_len,
+        # Reuse the CPU arena between inferences instead of allocating per session.
+        "EngineConfig.onnxruntime.enable_cpu_mem_arena": True,
+    }
+    detector = directory / DETECTOR[0]
+    recognizer = directory / MODELS[model_key][0]
+    if detector.is_file():
+        params["Det.model_path"] = str(detector)
+    if recognizer.is_file():
+        params["Rec.model_path"] = str(recognizer)
+    return params
+
+
+def _engine(family: str, profile: str = DEFAULT_PROFILE):
     family = normalize_family(family)
     model_key = FAMILIES[family][1]
+    profile = normalize_profile(profile)
+    cache_key = f"{profile}:{model_key}"
     with _engine_lock:
-        cached = _engines.get(model_key)
+        cached = _engines.get(cache_key)
         if cached is not None:
             return cached
         try:
@@ -198,16 +255,8 @@ def _engine(family: str):
                 f"ksnip-pyqt6 or a source checkout ({exc})."
             ) from exc
 
-        directory = models_directory()
-        params: dict[str, str] = {}
-        detector = directory / DETECTOR[0]
-        recognizer = directory / MODELS[model_key][0]
-        if detector.is_file():
-            params["Det.model_path"] = str(detector)
-        if recognizer.is_file():
-            params["Rec.model_path"] = str(recognizer)
-        engine = RapidOCR(params=params) if params else RapidOCR()
-        _engines[model_key] = engine
+        engine = RapidOCR(params=_engine_params(model_key, profile))
+        _engines[cache_key] = engine
         return engine
 
 
@@ -225,16 +274,14 @@ def recognize(image_path: str, family: str = DEFAULT_FAMILY) -> str:
             "The OCR models are missing from this installation "
             f"({', '.join(missing) or 'unknown'}); install the OCR build of ksnip-pyqt6."
         )
-    engine = _engine(family)
-    result = engine(image_path)
-    texts = list(getattr(result, "txts", ()) or ())
-    return "\n".join(text for text in texts if text)
+    return _text_result(_engine(family), image_path)
 
 
-def _table_engine(family: str):
+def _table_engine(family: str, profile: str = DEFAULT_PROFILE):
     family = normalize_family(family)
     model_key = FAMILIES[family][1]
-    cache_key = f"table:{model_key}"
+    profile = normalize_profile(profile)
+    cache_key = f"table:{profile}:{model_key}"
     with _engine_lock:
         cached = _engines.get(cache_key)
         if cached is not None:
@@ -254,16 +301,10 @@ def _table_engine(family: str):
                 "The table model is missing from this installation "
                 f"({table_model.name}); install the OCR build of ksnip-pyqt6."
             )
-        params: dict[str, str] = {}
-        detector = directory / DETECTOR[0]
-        recognizer = directory / MODELS[model_key][0]
-        if detector.is_file():
-            params["Det.model_path"] = str(detector)
-        if recognizer.is_file():
-            params["Rec.model_path"] = str(recognizer)
         config = RapidTableInput(
             model_dir_or_path=str(table_model),
-            ocr_params=params,
+            # Same OCR parameters as the plain text path (see _engine_params).
+            ocr_params=_engine_params(model_key, profile),
         )
         engine = RapidTable(config)
         _engines[cache_key] = engine
@@ -287,17 +328,161 @@ def recognize_table(
             f"({', '.join(missing) or 'unknown'}); install the OCR build of ksnip-pyqt6."
         )
     engine = _table_engine(family)
-    result = engine(str(image_path))
-    html_tables = list(getattr(result, "pred_htmls", ()) or ())
-    html = "\n".join(html_tables)
     if output == "html":
-        return html
-    from .table_markdown import html_tables_to_markdown
-
-    markdown = html_tables_to_markdown(html)
+        result = engine(str(image_path))
+        return "\n".join(list(getattr(result, "pred_htmls", ()) or ()))
+    markdown = _table_result(engine, image_path)
     if not markdown.strip():
         raise RuntimeError("No table was recognised in the image.")
     return markdown
+
+
+def _text_result(engine, image_path: str) -> str:
+    with _inference_lock:
+        result = engine(str(image_path))
+    texts = list(getattr(result, "txts", ()) or ())
+    return "\n".join(text for text in texts if text)
+
+
+def _table_result(engine, image_path: str) -> str:
+    with _inference_lock:
+        result = engine(str(image_path))
+    html_tables = list(getattr(result, "pred_htmls", ()) or ())
+    html = "\n".join(html_tables)
+    from .table_markdown import html_tables_to_markdown
+
+    return html_tables_to_markdown(html)
+
+
+def _warmup_image() -> Path:
+    """Create (once) a tiny image with text for the pre-warm inference."""
+
+    global _warmup_image_path
+    if _warmup_image_path is not None and _warmup_image_path.is_file():
+        return _warmup_image_path
+    import tempfile
+
+    from PIL import Image, ImageDraw, ImageFont
+
+    image = Image.new("RGB", (420, 120), "white")
+    draw = ImageDraw.Draw(image)
+    try:
+        font = ImageFont.truetype("C:/Windows/Fonts/segoeui.ttf", 28)
+    except OSError:
+        font = ImageFont.load_default()
+    draw.text((16, 40), "Warm up 123", fill="black", font=font)
+    path = Path(tempfile.gettempdir()) / "ksnip-ocr-warmup.png"
+    image.save(path)
+    _warmup_image_path = path
+    return path
+
+
+def prewarm_state() -> tuple[str, str]:
+    """Return ``(state, error)`` for the pre-warm, for diagnostics and tests."""
+
+    return _prewarm_state, _prewarm_error
+
+
+def prewarm(family: str = DEFAULT_FAMILY, tables: bool = True) -> bool:
+    """Build the engine and run one inference in a daemon thread.
+
+    Returns False when the engine or the models are unavailable, or when a pre-warm
+    is already running. The first real OCR waits on ``_inference_lock`` instead of
+    creating a second engine.
+    """
+
+    global _prewarm_thread, _prewarm_state, _prewarm_error
+
+    family = normalize_family(family)
+    if _prewarm_state == "running":
+        return False
+    if not available() or not models_ready(family):
+        _prewarm_state = "unavailable"
+        return False
+
+    _prewarm_state = "running"
+    _prewarm_error = ""
+
+    def run() -> None:
+        global _prewarm_state, _prewarm_error
+        try:
+            image = str(_warmup_image())
+            _text_result(_engine(family), image)
+            if tables and table_available() and models_ready(family, tables=True):
+                try:
+                    _table_result(_table_engine(family), image)
+                except Exception:  # noqa: BLE001 - the table warm-up is optional
+                    pass
+        except Exception as exc:  # noqa: BLE001 - reported through prewarm_state()
+            _prewarm_error = f"{type(exc).__name__}: {exc}"
+            _prewarm_state = "failed"
+        else:
+            _prewarm_state = "done"
+
+    _prewarm_thread = threading.Thread(target=run, name="ksnip-ocr-prewarm", daemon=True)
+    _prewarm_thread.start()
+    return True
+
+
+def self_test(
+    image_path: str,
+    family: str = DEFAULT_FAMILY,
+    *,
+    repeat: int = 1,
+    tables: bool = False,
+) -> dict:
+    """Run the engine and return the detailed timings used by --ocr-self-test.
+
+    The first inference pays for loading the ONNX sessions, so it is reported as
+    ``cold``; the following ones are averaged as ``warm``.
+    """
+
+    import time
+
+    family = normalize_family(family)
+    repeat = max(1, int(repeat))
+
+    started = time.perf_counter()
+    if not available():
+        raise RuntimeError(engine_error() or "RapidOCR is not available in this build.")
+    import_seconds = time.perf_counter() - started
+
+    if not models_ready(family, tables=tables):
+        raise RuntimeError(
+            "The OCR models are missing from this installation; install the OCR "
+            "build of ksnip-pyqt6."
+        )
+
+    started = time.perf_counter()
+    engine = _table_engine(family) if tables else _engine(family)
+    engine_seconds = time.perf_counter() - started
+
+    cold = 0.0
+    warm: list[float] = []
+    text = ""
+    for index in range(repeat):
+        started = time.perf_counter()
+        text = (
+            _table_result(engine, image_path)
+            if tables
+            else _text_result(engine, image_path)
+        )
+        elapsed = time.perf_counter() - started
+        if index == 0:
+            cold = elapsed
+        else:
+            warm.append(elapsed)
+
+    return {
+        "import": import_seconds,
+        "engine": engine_seconds,
+        "cold": cold,
+        "warm": (sum(warm) / len(warm)) if warm else cold,
+        "total": cold + sum(warm),
+        "repeat": repeat,
+        "characters": len(text),
+        "text": text,
+    }
 
 
 def reset_engine_cache() -> None:
