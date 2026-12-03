@@ -8,11 +8,11 @@ tables one):
 | `texto_normal.png` | A document-like page: bold title, three paragraphs of ordinary dark text and, at the bottom, a light grey box with small grey text (a footnote in a scan). Most of it is easy; the last block is the hard part. |
 | `texto_dificil.png` | All of it is hostile: small grey text on light grey, rotated 1.2°, softened with a Gaussian blur and film grain. |
 | `texto_ingles.png` | The same document layout in English. It proves that OCR follows the recognition model, not the UI or system language: the default `latin` family reads it without touching any setting. |
-| `texto_dificil_en.png` | The all-difficult image in English, so English-speaking developers can compare the output with `texto_dificil_en.txt`. |
+| `difficult_text_en.png` | The all-difficult image in English, so English-speaking developers can compare the output with `difficult_text_en.txt`. |
 | `texto_normal.txt` | The exact text of the normal page, to compare the OCR output. |
 | `texto_dificil.txt` | The exact text of the hard image. |
 | `texto_ingles.txt` | The exact text of the English page. |
-| `texto_dificil_en.txt` | The exact text of the English all-difficult image. |
+| `difficult_text_en.txt` | The exact text of the English all-difficult image. |
 | `make_normal_text.py` | Renders `texto_normal.png` and its `.txt` with Pillow. |
 | `make_difficult_text.py` | Renders `texto_dificil.png` and its `.txt` with Pillow. |
 | `make_english_text.py` | Renders `texto_ingles.png` and its `.txt` with Pillow. |
@@ -40,8 +40,8 @@ python samples/ocr-text/make_difficult_text.py --english
 python samples/ocr-text/make_english_text.py
 ```
 
-`make_difficult_text.py --english` writes `texto_dificil_en.png` and
-`texto_dificil_en.txt`; without the flag it writes the Spanish pair.
+`make_difficult_text.py --english` writes `difficult_text_en.png` and
+`difficult_text_en.txt`; without the flag it writes the Spanish pair.
 
 The English page is intentionally kept out of the timing set to keep that run short;
 it is checked with `--ocr-self-test` or by opening it in ksnip.

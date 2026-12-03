@@ -1624,7 +1624,7 @@ and in English:
   of awkward characters (accents, currency, maths, Greek, Cyrillic, Chinese, Arabic
   and even emoji), both as `.xlsx` and as the PNG to open in ksnip
   (`C:\D\ksnip-Dev\ksnip\samples\ocr-tables` in this checkout).
-  English versions: `tabla_ejemplo_en.png`, `tabla_caracteres_en.png`.
+  English versions: `example_table_en.png`, `characters_table_en.png`.
 - [`samples/ocr-text/`](samples/ocr-text/): three images for the plain OCR entry, a
   document page with ordinary text plus a hard-to-read grey footnote, the same page
   in English, and all-difficult small, blurred and grainy pages in both languages,

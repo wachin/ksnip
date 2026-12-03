@@ -7,7 +7,7 @@ Run from the repository root with Pillow installed::
 
 The image is deliberately hostile: small grey text on a light grey background, a
 slight rotation, Gaussian blur and film grain. ``texto_dificil.txt`` (or
-``texto_dificil_en.txt``) holds the exact text, so the OCR output can be compared
+``difficult_text_en.txt``) holds the exact text, so the OCR output can be compared
 with it line by line.
 """
 
@@ -59,9 +59,9 @@ def main(argv: list[str] | None = None) -> int:
     parser.add_argument("--english", action="store_true", help="write the English sample")
     arguments = parser.parse_args(argv)
     lines = LINES_EN if arguments.english else LINES_ES
-    suffix = "_en" if arguments.english else ""
-    target = HERE / f"texto_dificil{suffix}.png"
-    ground_truth = HERE / f"texto_dificil{suffix}.txt"
+    stem = "difficult_text_en" if arguments.english else "texto_dificil"
+    target = HERE / f"{stem}.png"
+    ground_truth = HERE / f"{stem}.txt"
 
     width, height = 900, 420
     image = Image.new("RGB", (width, height), BACKGROUND)

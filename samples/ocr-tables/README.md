@@ -12,8 +12,8 @@ conversion of ksnip without hunting for a screenshot.
 | `tabla_caracteres.xlsx` | A second workbook full of awkward characters: accents, currency, maths, quotes, Greek, Cyrillic, Chinese, Arabic and emoji. |
 | `tabla_caracteres.png` | The image to open in ksnip (1506 × 762 px). |
 | `make_symbols_table.py` | Builds the symbols workbook with `openpyxl`. |
-| `tabla_ejemplo_en.xlsx`, `tabla_ejemplo_en.png`, `tabla_ejemplo_en.md` | The English version of the clean table (US number format). Most developers read English, so the sample text is in English. |
-| `tabla_caracteres_en.xlsx`, `tabla_caracteres_en.png` | The English version of the symbols table. |
+| `example_table_en.xlsx`, `example_table_en.png`, `example_table_en.md` | The English version of the clean table (US number format). Most developers read English, so the sample text is in English. |
+| `characters_table_en.xlsx`, `characters_table_en.png` | The English version of the symbols table. |
 
 ## Try it in ksnip
 
@@ -35,7 +35,7 @@ conversion of ksnip without hunting for a screenshot.
 | `tabla_ejemplo.png` | A clean business table: borders, header, amounts and a merged Total row. |
 | `tabla_caracteres.png` | The limits of the model: `ñ ü ¿? ¡!`, `€ £ ¥ ± × ÷`, `½ √ ≤ ∞`, `§ © ™ … «»`, Greek, Cyrillic, Chinese, Arabic and emoji. Expect the structure and the rare glyphs to degrade: that is the point. |
 | `tabla_ejemplo.md` | The expected Markdown of the clean sample. |
-| `tabla_ejemplo_en.md` | The expected Markdown of the English clean sample. |
+| `example_table_en.md` | The expected Markdown of the English clean sample. |
 
 ## Observed on the machine the samples were made on (2026-12-03)
 
@@ -54,9 +54,9 @@ files):
 
 ```bash
 python samples/ocr-tables/make_sample_table.py            # tabla_ejemplo.xlsx
-python samples/ocr-tables/make_sample_table.py --english  # tabla_ejemplo_en.xlsx
+python samples/ocr-tables/make_sample_table.py --english  # example_table_en.xlsx
 python samples/ocr-tables/make_symbols_table.py           # tabla_caracteres.xlsx
-python samples/ocr-tables/make_symbols_table.py --english # tabla_caracteres_en.xlsx
+python samples/ocr-tables/make_symbols_table.py --english # characters_table_en.xlsx
 ```
 
 

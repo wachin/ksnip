@@ -5,7 +5,7 @@ Run from the repository root::
     python samples/ocr-tables/make_symbols_table.py            # Spanish sample
     python samples/ocr-tables/make_symbols_table.py --english  # English sample
 
-It writes ``tabla_caracteres.xlsx`` (or ``tabla_caracteres_en.xlsx`` with
+It writes ``tabla_caracteres.xlsx`` (or ``characters_table_en.xlsx`` with
 ``--english``) next to this file. The PNG is rendered with LibreOffice's native PNG
 export (see README.md) because that grid is recognised much better than a PDF
 rendered at high DPI.
@@ -38,7 +38,7 @@ ROWS = (
 )
 
 ENGLISH = {
-    "suffix": "_en",
+    "target": "characters_table_en.xlsx",
     "sheet": "Characters",
     "headers": ("Category", "Characters", "Real example", "Value"),
     "rows": (
@@ -55,7 +55,7 @@ ENGLISH = {
 }
 
 SPANISH = {
-    "suffix": "",
+    "target": "tabla_caracteres.xlsx",
     "sheet": "Caracteres",
     "headers": ("Categoría", "Caracteres", "Ejemplo real", "Valor"),
     "rows": ROWS,
@@ -67,7 +67,7 @@ def main(argv: list[str] | None = None) -> int:
     parser.add_argument("--english", action="store_true", help="write the English sample")
     arguments = parser.parse_args(argv)
     sample = ENGLISH if arguments.english else SPANISH
-    target = HERE / f"tabla_caracteres{sample['suffix']}.xlsx"
+    target = HERE / sample["target"]
 
     workbook = Workbook()
     sheet = workbook.active

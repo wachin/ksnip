@@ -5,7 +5,7 @@ Run from the repository root::
     python samples/ocr-tables/make_sample_table.py            # Spanish sample
     python samples/ocr-tables/make_sample_table.py --english  # English sample
 
-It writes ``tabla_ejemplo.xlsx`` (or ``tabla_ejemplo_en.xlsx`` with ``--english``)
+It writes ``tabla_ejemplo.xlsx`` (or ``example_table_en.xlsx`` with ``--english``)
 next to this file. The PNG is produced from that workbook with LibreOffice and
 ImageMagick (see README.md in this folder) so the image really looks like a
 spreadsheet, including the merged "Total" row that exercises the colspan handling of
@@ -28,7 +28,7 @@ HERE = Path(__file__).resolve().parent
 
 SAMPLES = {
     "es": {
-        "suffix": "",
+        "target": "tabla_ejemplo.xlsx",
         "sheet": "Ventas",
         "headers": ("Nombre y apellidos", "Edad", "Ciudad", "Correo electrónico", "Importe (USD)"),
         "rows": (
@@ -43,7 +43,7 @@ SAMPLES = {
         "number_format": '#,##0.00',
     },
     "en": {
-        "suffix": "_en",
+        "target": "example_table_en.xlsx",
         "sheet": "Sales",
         "headers": ("Full name", "Age", "City", "Email address", "Amount (USD)"),
         "rows": (
@@ -70,7 +70,7 @@ def main(argv: list[str] | None = None) -> int:
     arguments = parser.parse_args(argv)
 
     sample = SAMPLES["en" if arguments.english else "es"]
-    target = HERE / f"tabla_ejemplo{sample['suffix']}.xlsx"
+    target = HERE / sample["target"]
 
     workbook = Workbook()
     sheet = workbook.active
