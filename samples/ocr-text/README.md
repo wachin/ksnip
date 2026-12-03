@@ -89,4 +89,5 @@ ksnip-pyqt6.exe --ocr-self-test-table samples\ocr-tables\tabla_ejemplo.png
 ```
 
 Each one prints the text and, on stderr, a line such as
-`ocr self test: 31.42s (latin)`.
+`ocr self test: 31.42s (latin)`. The numbers measured with the released Windows build
+are in [`../../docs/OCR_PERFORMANCE.md`](../../docs/OCR_PERFORMANCE.md).

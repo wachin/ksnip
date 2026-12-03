@@ -1563,7 +1563,9 @@ Each run prints the seconds and a rough accuracy score per image and writes
 `build/ocr-performance.json` (override with `KSNIP_OCR_PERF_REPORT`,
 `KSNIP_OCR_PERF_BUDGET` or `KSNIP_OCR_MODELS`). The packaged Windows executable can be
 timed with `ksnip-pyqt6.exe --ocr-self-test IMAGE` (`--ocr-self-test-table` for a
-spreadsheet), which also prints the elapsed time.
+spreadsheet), which also prints the elapsed time. The results measured with the
+released build on Windows are recorded in
+[`docs/OCR_PERFORMANCE.md`](docs/OCR_PERFORMANCE.md).
 
 To publish, push a `v*` tag, or open **Actions → Build packages → Run workflow** and
 type the tag in the `tag` field (for example `v0.4.0`); leaving it empty only builds.
