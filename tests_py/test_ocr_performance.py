@@ -44,6 +44,12 @@ REPORT_PATH = Path(
 
 SAMPLES = (
     {
+        "name": "texto_normal",
+        "kind": "text",
+        "image": REPO_ROOT / "samples" / "ocr-text" / "texto_normal.png",
+        "ground_truth": REPO_ROOT / "samples" / "ocr-text" / "texto_normal.txt",
+    },
+    {
         "name": "texto_dificil",
         "kind": "text",
         "image": REPO_ROOT / "samples" / "ocr-text" / "texto_dificil.png",
@@ -92,6 +98,28 @@ def _normalize(text: str) -> str:
     return re.sub(r"\s+", " ", text).strip()
 
 
+def _path_summary() -> dict:
+    """Group the measured samples by OCR path (plain text vs tables)."""
+
+    summary = {}
+    for kind in ("text", "table"):
+        entries = [entry for entry in _results if entry["kind"] == kind]
+        if not entries:
+            continue
+        accuracies = [entry["accuracy"] for entry in entries if entry["accuracy"] is not None]
+        summary[kind] = {
+            "samples": len(entries),
+            "total_seconds": round(sum(entry["seconds"] for entry in entries), 2),
+            "average_seconds": round(
+                sum(entry["seconds"] for entry in entries) / len(entries), 2
+            ),
+            "average_accuracy": round(sum(accuracies) / len(accuracies), 3)
+            if accuracies
+            else None,
+        }
+    return summary
+
+
 def _accuracy(actual: str, expected: str | None) -> float | None:
     if not expected or not expected.exists():
         return None
@@ -113,6 +141,7 @@ def write_report():
         "platform": platform.platform(),
         "python": platform.python_version(),
         "processor": platform.processor(),
+        "paths": _path_summary(),
         "results": _results,
     }
     REPORT_PATH.write_text(json.dumps(payload, indent=2, ensure_ascii=False) + "\n", encoding="utf-8")
@@ -150,3 +179,20 @@ def test_ocr_sample_timing(ocr_engine, sample) -> None:
         f"{sample['name']} took {elapsed:.1f}s, over the {BUDGET_SECONDS:.0f}s budget; "
         "raise KSNIP_OCR_PERF_BUDGET if this machine is simply slow"
     )
+
+
+def test_the_two_ocr_paths_are_compared(ocr_engine) -> None:
+    """Summarise the plain-text path against the tables path (runs last)."""
+
+    summary = _path_summary()
+    assert "text" in summary, "the text samples did not run"
+    assert "table" in summary, "the table samples did not run"
+
+    for kind, label in (("text", "plain text"), ("table", "tables")):
+        data = summary[kind]
+        print(
+            f"\n{label:<12} {data['samples']} samples, "
+            f"average {data['average_seconds']:6.2f}s, "
+            f"total {data['total_seconds']:7.2f}s, "
+            f"accuracy {data['average_accuracy']}"
+        )

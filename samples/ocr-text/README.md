@@ -1,41 +1,76 @@
-# Hard-to-read text sample
+# Text samples for the plain OCR option
 
-A deliberately hostile image for the OCR: small grey text on a light grey background,
-rotated 1.2°, softened with a Gaussian blur and film grain. It is the worst case a
-screenshot usually throws at the engine (low contrast, tiny glyphs, confusable
-characters), which makes it useful to compare accuracy between engines and versions.
+Two images for **Options → OCR Text Recognition** (the plain text path, not the
+tables one):
 
 | File | What it is |
 | --- | --- |
-| `texto_dificil.png` | The image to open in ksnip (900 × 420 px). |
-| `texto_dificil.txt` | The exact text, so the OCR output can be compared line by line. |
-| `make_difficult_text.py` | Renders both files with Pillow. |
+| `texto_normal.png` | A document-like page: bold title, three paragraphs of ordinary dark text and, at the bottom, a light grey box with small grey text (a footnote in a scan). Most of it is easy; the last block is the hard part. |
+| `texto_dificil.png` | All of it is hostile: small grey text on light grey, rotated 1.2°, softened with a Gaussian blur and film grain. |
+| `texto_normal.txt` | The exact text of the normal page, to compare the OCR output. |
+| `texto_dificil.txt` | The exact text of the hard image. |
+| `make_normal_text.py` | Renders `texto_normal.png` and its `.txt` with Pillow. |
+| `make_difficult_text.py` | Renders `texto_dificil.png` and its `.txt` with Pillow. |
 
-## Try it in ksnip
+## Try them in ksnip
 
-1. Open the image: **File → Open…** and choose `texto_dificil.png`.
+1. Open the image: **File → Open…**.
 2. Run **Options → OCR Text Recognition**.
-3. Compare with `texto_dificil.txt`. Accents and the confusable pairs
-   (`0/O`, `1/l/I`, `5/S`, `2/Z`, `8/B`) are the interesting part.
+3. Compare the result with the matching `.txt`. In `texto_normal.png` the interesting
+   part is the grey box: `0/O`, `1/l/I`, `5/S`, `2/Z`, `8/B`, `1.234,56 €`, `15 %`,
+   `Ñ-42`. In `texto_dificil.png` everything is small and low contrast on purpose.
 
-## Observed on the machine the sample was made on (2026-12-03)
-
-Windows 10, Intel CPU, PP-OCRv6 Medium models, measured with
-`KSNIP_OCR_PERF=1 python -m pytest tests_py/test_ocr_performance.py -s -q`:
-**43.2 seconds** and a diff-based accuracy of **0.996** (only the
-`1/l/I` line differs: `1/I/I`), which is about as good as this image allows.
+Use these images with the **plain** OCR entry. The spreadsheets in
+[`../ocr-tables/`](../ocr-tables/) are for **OCR Text Recognition (tables +
+Markdown)**.
 
 ## Regenerate the files
 
 ```bash
+python samples/ocr-text/make_normal_text.py
 python samples/ocr-text/make_difficult_text.py
 ```
 
-The script uses `C:/Windows/Fonts/segoeui.ttf` when it exists and falls back to Arial
-or DejaVu Sans, so it also runs on Linux. It overwrites both files.
+Both scripts use `C:/Windows/Fonts/segoeui.ttf` when it exists and fall back to
+Arial or DejaVu Sans, so they also run on Linux. They overwrite the PNG and the
+`.txt` of their sample.
 
-## Notes
+## Timing them
 
-- The image is committed so it can be opened without Pillow.
-- The text mixes a sentence, accents, confusable characters and currency/percent
-  amounts on purpose; a perfect result is not expected, only a stable comparison.
+The timing tests recognise every sample in `samples/` and compare the two paths:
+
+```bash
+KSNIP_OCR_PERF=1 python -m pytest tests_py/test_ocr_performance.py -s -q
+```
+
+It prints the seconds and accuracy per image plus a `plain text` vs `tables`
+summary, and writes `build/ocr-performance.json`. Measured on the machine the
+samples were made on (2026-12-03, Windows 10, Intel CPU, PP-OCRv6 Medium models):
+
+| Sample | Seconds | Accuracy |
+| --- | --- | --- |
+| `texto_normal.png` | 140.7 | 0.996 |
+| `texto_dificil.png` | 43.2 | 0.996 (only `1/l/I` differs) |
+| `tabla_ejemplo.png` | 99.9 | 1.0 |
+| `tabla_caracteres.png` | 117.0 | not scored |
+
+Grouped by path (the summary the test prints and stores under `paths`):
+
+| Path | Samples | Average | Accuracy |
+| --- | --- | --- | --- |
+| Plain text | 2 | 92.0 s | 0.996 |
+| Tables | 2 | 108.4 s | 1.0 |
+
+A page full of text (`texto_normal.png`) is the slowest case here: the plain path runs
+detection and recognition over every line. The timings move by 20–30 % between runs
+depending on CPU load, so compare several runs before drawing conclusions.
+
+The packaged Windows build can be timed without pytest:
+
+```powershell
+ksnip-pyqt6.exe --ocr-self-test samples\ocr-text\texto_normal.png
+ksnip-pyqt6.exe --ocr-self-test-table samples\ocr-tables\tabla_ejemplo.png
+```
+
+Each one prints the text and, on stderr, a line such as
+`ocr self test: 31.42s (latin)`.
