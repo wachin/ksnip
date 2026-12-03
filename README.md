@@ -1606,17 +1606,29 @@ GitHub-flavoured Markdown table (merged cells become empty cells), and *Settings
 OCR → Backend* offers the HTML variant too. The two installers can be installed side
 by side.
 
+**Which languages does OCR recognise?** The default *latin* family recognises
+English, Spanish and the other Latin-script languages (French, German, Italian,
+Portuguese, Dutch, Polish, Czech, Danish, Swedish, Romanian, Catalan, Basque and so
+on, about 40 in the same model) plus Chinese and Japanese, all with one model: an
+English image needs **no** configuration change even when the interface or the
+operating system is in English, because the OCR language has nothing to do with the
+UI language, it only depends on the model chosen. Korean, Cyrillic, Arabic,
+Devanagari, Greek, Thai and Slavic have their own model, selected in
+**Settings → OCR → RapidOCR language**.
+
 **Sample images to test OCR.** The repository ships ready-to-open samples with their
-own instructions, the script that generates them and the expected result:
+own instructions, the script that generates them and the expected result, in Spanish
+and in English:
 
 - [`samples/ocr-tables/`](samples/ocr-tables/): a clean Excel table and a table full
   of awkward characters (accents, currency, maths, Greek, Cyrillic, Chinese, Arabic
   and even emoji), both as `.xlsx` and as the PNG to open in ksnip
   (`C:\D\ksnip-Dev\ksnip\samples\ocr-tables` in this checkout).
+  English versions: `tabla_ejemplo_en.png`, `tabla_caracteres_en.png`.
 - [`samples/ocr-text/`](samples/ocr-text/): three images for the plain OCR entry, a
   document page with ordinary text plus a hard-to-read grey footnote, the same page
-  in English, and an all-difficult small, blurred and grainy one, each with its exact
-  text.
+  in English, and all-difficult small, blurred and grainy pages in both languages,
+  each with its exact text.
 
 **OCR models are NOT bundled** in the other artifacts. Users download them on demand
 via **Options → Model Manager…** (see [Model Manager](#model-manager)).
