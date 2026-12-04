@@ -2777,18 +2777,18 @@ Directorio: %2</translation>
     </message>
     <message>
       <location filename="../main_window.py" line="1403" />
-      <source>Text OCR (small model, 1-4 s, accuracy 0.99) ⬅</source>
-      <translation>Texto OCR (modelo pequeño, 1-4 s, precisión 0,99) ⬅</translation>
+      <source>Text OCR (small model, 1-4 s, accuracy 0.99, weaker on symbols) ⬅</source>
+      <translation>Texto OCR (modelo pequeño, 1-4 s, precisión 0,99, peor en símbolos) ⬅</translation>
     </message>
     <message>
       <location filename="../main_window.py" line="1420" />
-      <source>Text OCR (large model, 33-105 s, accuracy 0.99)</source>
-      <translation>Texto OCR (modelo grande, 33-105 s, precisión 0,99)</translation>
+      <source>Text OCR (large model, 33-105 s, accuracy 0.99-1.0)</source>
+      <translation>Texto OCR (modelo grande, 33-105 s, precisión 0,99-1,0)</translation>
     </message>
     <message>
       <location filename="../main_window.py" line="1440" />
-      <source>Tables + Markdown (small model, 3-5 s, accuracy 1.0) ⬅</source>
-      <translation>Tablas + Markdown (modelo pequeño, 3-5 s, precisión 1,0) ⬅</translation>
+      <source>Tables + Markdown (small model, 3-5 s, accuracy 0.99, weaker on symbols) ⬅</source>
+      <translation>Tablas + Markdown (modelo pequeño, 3-5 s, precisión 0,99, peor en símbolos) ⬅</translation>
     </message>
     <message>
       <location filename="../main_window.py" line="1456" />
@@ -2797,23 +2797,23 @@ Directorio: %2</translation>
     </message>
     <message>
       <location filename="../main_window.py" line="1410" />
-      <source>Fastest: integrated RapidOCR with the small PP-OCRv6 models (about 1-4 s per capture, accuracy 0.99 on the samples)</source>
-      <translation>El más rápido: RapidOCR integrado con los modelos pequeños PP-OCRv6 (unos 1-4 s por captura, precisión 0,99 en las muestras)</translation>
+      <source>Fastest: integrated RapidOCR with the small PP-OCRv6 models (about 1-4 s per capture, accuracy 0.99 on ordinary text). Rare symbols, Cyrillic, Arabic or Chinese can come out worse than with the large model.</source>
+      <translation>El más rápido: RapidOCR integrado con los modelos pequeños PP-OCRv6 (unos 1-4 s por captura, precisión 0,99 en texto normal). Los símbolos raros, el cirílico, el árabe o el chino pueden salir peor que con el modelo grande.</translation>
     </message>
     <message>
       <location filename="../main_window.py" line="1427" />
-      <source>Most precise: integrated RapidOCR with the large PP-OCRv6 models (about 33-105 s per capture)</source>
-      <translation>El más preciso: RapidOCR integrado con los modelos grandes PP-OCRv6 (unos 33-105 s por captura)</translation>
+      <source>Most precise: integrated RapidOCR with the large PP-OCRv6 models (about 33-105 s per capture). It reads rare symbols, diacritics and non-Latin scripts noticeably better.</source>
+      <translation>El más preciso: RapidOCR integrado con los modelos grandes PP-OCRv6 (unos 33-105 s por captura). Lee claramente mejor los símbolos raros, las tildes y las escrituras no latinas.</translation>
     </message>
     <message>
       <location filename="../main_window.py" line="1447" />
-      <source>Fastest table reading: small PP-OCRv6 models with the SLANet+ table model (about 3-5 s, accuracy 1.0 on the samples)</source>
-      <translation>Lectura de tablas más rápida: modelos pequeños PP-OCRv6 con el modelo de tablas SLANet+ (unos 3-5 s, precisión 1,0 en las muestras)</translation>
+      <source>Fastest table reading: small PP-OCRv6 models with the SLANet+ table model (about 3-5 s, accuracy 0.99 on the clean samples). Tables full of rare symbols or non-Latin text degrade more than with the large model.</source>
+      <translation>Lectura de tablas más rápida: modelos pequeños PP-OCRv6 con el modelo de tablas SLANet+ (unos 3-5 s, precisión 0,99 en las muestras limpias). Las tablas llenas de símbolos raros o texto no latino se degradan más que con el modelo grande.</translation>
     </message>
     <message>
       <location filename="../main_window.py" line="1463" />
-      <source>Most precise table reading: large PP-OCRv6 models with the SLANet+ table model (about 66-80 s)</source>
-      <translation>Lectura de tablas más precisa: modelos grandes PP-OCRv6 con el modelo de tablas SLANet+ (unos 66-80 s)</translation>
+      <source>Most precise table reading: large PP-OCRv6 models with the SLANet+ table model (about 66-80 s). It keeps the rare glyphs and the diacritics that the small model loses.</source>
+      <translation>Lectura de tablas más precisa: modelos grandes PP-OCRv6 con el modelo de tablas SLANet+ (unos 66-80 s). Conserva los glifos raros y las tildes que pierde el modelo pequeño.</translation>
     </message>
     <message>
       <location filename="../settings_dialog.py" line="612" />

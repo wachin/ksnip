@@ -162,6 +162,24 @@ and the tables keep every data row. The differences found:
 - `characters_table_en.png` degrades more with the small models (rare glyphs), and it
   has no reference to score.
 
+**Hard characters: large vs small.** The symbols table is the clearest difference.
+Same image, same profile, only the models change:
+
+| Cell | Large | Small |
+| --- | --- | --- |
+| `Characters` (es) | `ñ Ñū Ü á é í ó ú ¿? i!` | `Ña Ü á é ióú ¿? !` |
+| `Symbols` | `@#%&€£¥$±x÷` | `@#%&€£¥$±×÷` |
+| `Punctuation` | `§© © T™ 1 « »` | `§©™M` |
+| `Maths` | `1½ 1/4 % √ ≈ ≤ ≥ ∞` | `1½4%√≈≤≥∞` |
+| `Greek` | `Aθνα Eλλδα Ωμγα` | `θνα Eλλδα Ωμγα` |
+| Total characters | 516 | 481 |
+
+The small model loses the `ñ`/`ü`, the diacritics of `é í ó ú`, the `¡`, the spaces
+inside the cells and several punctuation marks; it even invented a `日` in the
+Arabic/emoji row. Both read the Cyrillic and Chinese cells badly, but the large one
+keeps more text. That is the accuracy point the averages hide: **ordinary Latin text
+is almost identical, symbol-heavy content is not**.
+
 **Size:** the two small models are 29.7 MB on disk, **25.3 MB compressed** (0.85
 ratio). The OCR artifact is 296 MB, so keeping them gives ~**321 MB**. The size
 target was raised from 300 MB to **350 MB** and the build now ships them by default

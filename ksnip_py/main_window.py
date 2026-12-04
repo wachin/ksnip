@@ -1439,33 +1439,38 @@ class MainWindow(QMainWindow):
             # labels so the user can pick without opening the documentation.
             self.ocr_action.setText(
                 self.tr(
-                    "Text OCR (small model, 1-4 s, accuracy 0.99) ⬅"
+                    "Text OCR (small model, 1-4 s, accuracy 0.99, weaker on symbols) ⬅"
                 )
             )
             self.ocr_action.setToolTip(
                 self.tr(
                     "Fastest: integrated RapidOCR with the small PP-OCRv6 models (about "
-                    "1-4 s per capture, accuracy 0.99 on the samples)"
+                    "1-4 s per capture, accuracy 0.99 on ordinary text). Rare symbols, "
+                    "Cyrillic, Arabic or Chinese can come out worse than with the large "
+                    "model."
                 )
             )
             self.ocr_text_large_action.setText(
-                self.tr("Text OCR (large model, 33-105 s, accuracy 0.99)")
+                self.tr("Text OCR (large model, 33-105 s, accuracy 0.99-1.0)")
             )
             self.ocr_text_large_action.setToolTip(
                 self.tr(
                     "Most precise: integrated RapidOCR with the large PP-OCRv6 models "
-                    "(about 33-105 s per capture)"
+                    "(about 33-105 s per capture). It reads rare symbols, diacritics and "
+                    "non-Latin scripts noticeably better."
                 )
             )
             self.ocr_structure_action.setText(
                 self.tr(
-                    "Tables + Markdown (small model, 3-5 s, accuracy 1.0) ⬅"
+                    "Tables + Markdown (small model, 3-5 s, accuracy 0.99, weaker on symbols) ⬅"
                 )
             )
             self.ocr_structure_action.setToolTip(
                 self.tr(
                     "Fastest table reading: small PP-OCRv6 models with the SLANet+ table "
-                    "model (about 3-5 s, accuracy 1.0 on the samples)"
+                    "model (about 3-5 s, accuracy 0.99 on the clean samples). Tables full "
+                    "of rare symbols or non-Latin text degrade more than with the large "
+                    "model."
                 )
             )
             self.ocr_tables_large_action.setText(
@@ -1474,7 +1479,8 @@ class MainWindow(QMainWindow):
             self.ocr_tables_large_action.setToolTip(
                 self.tr(
                     "Most precise table reading: large PP-OCRv6 models with the SLANet+ "
-                    "table model (about 66-80 s)"
+                    "table model (about 66-80 s). It keeps the rare glyphs and the "
+                    "diacritics that the small model loses."
                 )
             )
             tables = ocr_rapidocr.table_available()

@@ -18,10 +18,13 @@
   sample table.
 * The *Options* menu offers four OCR entries in the OCR build, labelled with the
   measured time and accuracy: *Text OCR (small model, 1-4 s, accuracy 0.99)* and
-  *Tables + Markdown (small model, 3-5 s, accuracy 1.0)* (both marked with an arrow as
-  the recommendation) plus the *large model* variants (33-105 s and 66-80 s), so the
-  user can choose between speed and precision. The classic entries stay for PaddleOCR
-  and the external script.
+  *Tables + Markdown (small model, 3-5 s, accuracy 0.99, weaker on symbols)* (both
+  marked with an arrow as the recommendation) plus the *large model* variants
+  (33-105 s and 66-80 s), so the user can choose between speed and precision. The
+  labels warn that the small models are weaker on rare symbols: on the symbols table
+  the large model produced 516 characters and the small one 481, losing the ñ, the ü,
+  several diacritics and the spaces. The classic entries stay for PaddleOCR and the
+  external script.
 * `--ocr-self-test` now prints the stage breakdown (detection / classification /
   recognition, and the table structure apart from its OCR), the number of lines, the
   detector input size and the CPU use; `--ocr-self-test-profile` and
