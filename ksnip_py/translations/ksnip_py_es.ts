@@ -2776,6 +2776,46 @@ Directorio: %2</translation>
       <translation>Perfil de velocidad</translation>
     </message>
     <message>
+      <location filename="../main_window.py" line="1403" />
+      <source>Text OCR (small model, 1-4 s, accuracy 0.99) ⬅</source>
+      <translation>Texto OCR (modelo pequeño, 1-4 s, precisión 0,99) ⬅</translation>
+    </message>
+    <message>
+      <location filename="../main_window.py" line="1420" />
+      <source>Text OCR (large model, 33-105 s, accuracy 0.99)</source>
+      <translation>Texto OCR (modelo grande, 33-105 s, precisión 0,99)</translation>
+    </message>
+    <message>
+      <location filename="../main_window.py" line="1440" />
+      <source>Tables + Markdown (small model, 3-5 s, accuracy 1.0) ⬅</source>
+      <translation>Tablas + Markdown (modelo pequeño, 3-5 s, precisión 1,0) ⬅</translation>
+    </message>
+    <message>
+      <location filename="../main_window.py" line="1456" />
+      <source>Tables + Markdown (large model, 66-80 s, accuracy 1.0)</source>
+      <translation>Tablas + Markdown (modelo grande, 66-80 s, precisión 1,0)</translation>
+    </message>
+    <message>
+      <location filename="../main_window.py" line="1410" />
+      <source>Fastest: integrated RapidOCR with the small PP-OCRv6 models (about 1-4 s per capture, accuracy 0.99 on the samples)</source>
+      <translation>El más rápido: RapidOCR integrado con los modelos pequeños PP-OCRv6 (unos 1-4 s por captura, precisión 0,99 en las muestras)</translation>
+    </message>
+    <message>
+      <location filename="../main_window.py" line="1427" />
+      <source>Most precise: integrated RapidOCR with the large PP-OCRv6 models (about 33-105 s per capture)</source>
+      <translation>El más preciso: RapidOCR integrado con los modelos grandes PP-OCRv6 (unos 33-105 s por captura)</translation>
+    </message>
+    <message>
+      <location filename="../main_window.py" line="1447" />
+      <source>Fastest table reading: small PP-OCRv6 models with the SLANet+ table model (about 3-5 s, accuracy 1.0 on the samples)</source>
+      <translation>Lectura de tablas más rápida: modelos pequeños PP-OCRv6 con el modelo de tablas SLANet+ (unos 3-5 s, precisión 1,0 en las muestras)</translation>
+    </message>
+    <message>
+      <location filename="../main_window.py" line="1463" />
+      <source>Most precise table reading: large PP-OCRv6 models with the SLANet+ table model (about 66-80 s)</source>
+      <translation>Lectura de tablas más precisa: modelos grandes PP-OCRv6 con el modelo de tablas SLANet+ (unos 66-80 s)</translation>
+    </message>
+    <message>
       <location filename="../settings_dialog.py" line="612" />
       <source>PaddleOCR (plain text)</source>
       <translation>PaddleOCR (texto plano)</translation>

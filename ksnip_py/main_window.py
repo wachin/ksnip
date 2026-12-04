@@ -1402,22 +1402,87 @@ class MainWindow(QMainWindow):
 
         self.ocr_action = QAction(self._themed_icon("edit-find", "text"), self.tr("OCR Text Recognition"), self)
         self.ocr_action.setShortcutContext(Qt.ShortcutContext.ApplicationShortcut)
-        # Honour the backend configured in Settings -> OCR.  In particular,
-        # packaged builds without PaddlePaddle must be able to use the external
-        # script backend through the normal OCR action.
-        self.ocr_action.triggered.connect(lambda _checked=False: self.run_ocr(None))
+        # With the integrated engine this runs the small model; without it, the
+        # backend configured in Settings -> OCR (PaddleOCR or an external script).
+        self.ocr_action.triggered.connect(lambda _checked=False: self._run_default_ocr())
+        self.ocr_text_large_action = QAction(
+            self._themed_icon("edit-find", "text"),
+            self.tr("Text OCR (large model)"),
+            self,
+        )
+        self.ocr_text_large_action.setShortcutContext(Qt.ShortcutContext.ApplicationShortcut)
+        self.ocr_text_large_action.triggered.connect(
+            lambda: self.run_ocr(ocr_rapidocr.BACKEND_ID, models="medium")
+        )
         self.ocr_structure_action = QAction(self._themed_icon("edit-find", "text"), self.tr("OCR Text Recognition (tables + Markdown)"), self)
         self.ocr_structure_action.setShortcutContext(Qt.ShortcutContext.ApplicationShortcut)
-        self.ocr_structure_action.triggered.connect(lambda: self.run_ocr("paddleocr_structure"))
+        self.ocr_structure_action.triggered.connect(
+            lambda: self.run_ocr("paddleocr_structure", models="small_both")
+        )
+        self.ocr_tables_large_action = QAction(
+            self._themed_icon("edit-find", "text"),
+            self.tr("Tables + Markdown (large model)"),
+            self,
+        )
+        self.ocr_tables_large_action.setShortcutContext(Qt.ShortcutContext.ApplicationShortcut)
+        self.ocr_tables_large_action.triggered.connect(
+            lambda: self.run_ocr("paddleocr_structure", models="medium")
+        )
 
         # What OCR can actually do in this build. The packaged Windows builds
         # cannot install PaddleOCR (no Python interpreter), so the integrated
         # RapidOCR engine is the only built-in option there.
         self.ocr_engine_available = ocr_rapidocr.available()
         if self.ocr_engine_available:
-            self.ocr_action.setToolTip(
-                self.tr("Recognise the text with the integrated RapidOCR engine (no downloads)")
+            # The measured times and accuracies come from docs/ocr-performance-windows.md
+            # (Windows 10, Intel Kaby Lake, 4 logical cores) and are repeated in the
+            # labels so the user can pick without opening the documentation.
+            self.ocr_action.setText(
+                self.tr(
+                    "Text OCR (small model, 1-4 s, accuracy 0.99) ⬅"
+                )
             )
+            self.ocr_action.setToolTip(
+                self.tr(
+                    "Fastest: integrated RapidOCR with the small PP-OCRv6 models (about "
+                    "1-4 s per capture, accuracy 0.99 on the samples)"
+                )
+            )
+            self.ocr_text_large_action.setText(
+                self.tr("Text OCR (large model, 33-105 s, accuracy 0.99)")
+            )
+            self.ocr_text_large_action.setToolTip(
+                self.tr(
+                    "Most precise: integrated RapidOCR with the large PP-OCRv6 models "
+                    "(about 33-105 s per capture)"
+                )
+            )
+            self.ocr_structure_action.setText(
+                self.tr(
+                    "Tables + Markdown (small model, 3-5 s, accuracy 1.0) ⬅"
+                )
+            )
+            self.ocr_structure_action.setToolTip(
+                self.tr(
+                    "Fastest table reading: small PP-OCRv6 models with the SLANet+ table "
+                    "model (about 3-5 s, accuracy 1.0 on the samples)"
+                )
+            )
+            self.ocr_tables_large_action.setText(
+                self.tr("Tables + Markdown (large model, 66-80 s, accuracy 1.0)")
+            )
+            self.ocr_tables_large_action.setToolTip(
+                self.tr(
+                    "Most precise table reading: large PP-OCRv6 models with the SLANet+ "
+                    "table model (about 66-80 s)"
+                )
+            )
+            tables = ocr_rapidocr.table_available()
+            self.ocr_structure_action.setVisible(tables)
+            self.ocr_tables_large_action.setVisible(tables)
+        if not self.ocr_engine_available:
+            self.ocr_text_large_action.setVisible(False)
+            self.ocr_tables_large_action.setVisible(False)
         if _windows_packaged_build():
             # Tables and layout need PaddleOCR or the integrated table engine;
             # without any of them the action could only fail.
@@ -2156,7 +2221,9 @@ class MainWindow(QMainWindow):
         options_menu = self._top_menu(self.tr("&Options"))
         options_menu.addAction(self.pin_action)
         options_menu.addAction(self.ocr_action)
+        options_menu.addAction(self.ocr_text_large_action)
         options_menu.addAction(self.ocr_structure_action)
+        options_menu.addAction(self.ocr_tables_large_action)
         options_menu.addAction(self.settings_action)
         options_menu.addSeparator()
         options_menu.addAction(self.model_manager_action)
@@ -2241,7 +2308,9 @@ class MainWindow(QMainWindow):
         menu.addAction(self.copy_action)
         menu.addAction(self.upload_action)
         menu.addAction(self.ocr_action)
+        menu.addAction(self.ocr_text_large_action)
         menu.addAction(self.ocr_structure_action)
+        menu.addAction(self.ocr_tables_large_action)
         menu.addSeparator()
         menu.addAction(self.quit_action)
         tray_icon.setContextMenu(menu)
@@ -4581,7 +4650,15 @@ class MainWindow(QMainWindow):
         if result.output:
             QMessageBox.information(self, self.tr("Upload Successful"), result.output)
 
-    def run_ocr(self, backend: str | None = None) -> None:
+    def _run_default_ocr(self) -> None:
+        """Menu "OCR Text Recognition": small models when they are available."""
+
+        if self.ocr_engine_available:
+            self.run_ocr(ocr_rapidocr.BACKEND_ID, models="small_both")
+        else:
+            self.run_ocr(None)
+
+    def run_ocr(self, backend: str | None = None, models: str | None = None) -> None:
         canvas = self.current_canvas()
         if canvas is None or not canvas.has_image():
             return
@@ -4624,7 +4701,8 @@ class MainWindow(QMainWindow):
             backend=used_backend,
             language=str(self._settings.value("ocr/language", "english")),
             rapidocr_language=str(self._settings.value("ocr/rapidocr_language", ocr_rapidocr.DEFAULT_FAMILY)),
-    rapidocr_speed=str(self._settings.value("ocr/rapidocr_speed", ocr_rapidocr.DEFAULT_PROFILE)),
+            rapidocr_speed=str(self._settings.value("ocr/rapidocr_speed", ocr_rapidocr.DEFAULT_PROFILE)),
+            rapidocr_models=models or "",
             script_path=str(self._settings.value("ocr/script_path", "")),
             structure_script_path=str(self._settings.value("ocr/structure_script_path", "")),
             structure_formulas=self._setting_bool("ocr/structure_formulas", False),
@@ -4979,7 +5057,9 @@ class MainWindow(QMainWindow):
         self.upload_action.setEnabled(has_image)
         enabled = has_image and self._setting_bool("ocr/enabled", True)
         self.ocr_action.setEnabled(enabled)
+        self.ocr_text_large_action.setEnabled(enabled)
         self.ocr_structure_action.setEnabled(enabled)
+        self.ocr_tables_large_action.setEnabled(enabled)
         self.new_capture_last_rect_action.setEnabled(has_last_rectangular_area())
         self.delete_action.setEnabled(has_selected_item)
         self.duplicate_action.setEnabled(has_selected_item)

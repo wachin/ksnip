@@ -64,6 +64,8 @@ class OcrOptions:
     rapidocr_language: str = ocr_rapidocr.DEFAULT_FAMILY
     # RapidOCR backend only: speed profile (fast/balanced/accurate).
     rapidocr_speed: str = ocr_rapidocr.DEFAULT_PROFILE
+    # RapidOCR backend only: explicit model set (empty = derive it from the profile).
+    rapidocr_models: str = ""
 
 
 class OcrBackend:
@@ -82,15 +84,26 @@ class OcrBackend:
             )
         if options.backend == _RAPIDOCR_BACKEND:
             return self._recognize_with_rapidocr(
-                image_path, options.rapidocr_language, options.rapidocr_speed
+                image_path,
+                options.rapidocr_language,
+                options.rapidocr_speed,
+                options.rapidocr_models,
             )
         if options.backend == _RAPIDOCR_TABLE_BACKEND:
             return self._recognize_with_rapidocr_table(
-                image_path, options.rapidocr_language, "markdown", options.rapidocr_speed
+                image_path,
+                options.rapidocr_language,
+                "markdown",
+                options.rapidocr_speed,
+                options.rapidocr_models,
             )
         if options.backend == _RAPIDOCR_TABLE_HTML_BACKEND:
             return self._recognize_with_rapidocr_table(
-                image_path, options.rapidocr_language, "html", options.rapidocr_speed
+                image_path,
+                options.rapidocr_language,
+                "html",
+                options.rapidocr_speed,
+                options.rapidocr_models,
             )
         if options.backend == _PRIMARY_BACKEND:
             return self._recognize_with_paddleocr(image_path, options.language)
@@ -115,14 +128,18 @@ class OcrBackend:
         raise OcrError(f"Unsupported OCR backend: {options.backend}")
 
     def _recognize_with_rapidocr(
-        self, image_path: str, language: str, speed: str = ocr_rapidocr.DEFAULT_PROFILE
+        self,
+        image_path: str,
+        language: str,
+        speed: str = ocr_rapidocr.DEFAULT_PROFILE,
+        models: str = "",
     ) -> str:
         try:
             text = ocr_rapidocr.recognize(
                 image_path,
                 language,
                 speed,
-                model_set=ocr_rapidocr.model_set_for_profile(speed),
+                model_set=models or ocr_rapidocr.model_set_for_profile(speed),
             )
         except Exception as exc:  # noqa: BLE001 - surfaced to the user as OcrError
             raise OcrError(str(exc)) from exc
@@ -136,6 +153,7 @@ class OcrBackend:
         language: str,
         output: str,
         speed: str = ocr_rapidocr.DEFAULT_PROFILE,
+        models: str = "",
     ) -> str:
         try:
             text = ocr_rapidocr.recognize_table(
@@ -143,7 +161,7 @@ class OcrBackend:
                 language,
                 output,
                 speed,
-                model_set=ocr_rapidocr.model_set_for_profile(speed),
+                model_set=models or ocr_rapidocr.model_set_for_profile(speed),
             )
         except Exception as exc:  # noqa: BLE001 - surfaced to the user as OcrError
             raise OcrError(str(exc)) from exc
