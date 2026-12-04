@@ -2,6 +2,25 @@
 
 ## Unreleased
 
+### OCR crash on Windows fixed and a diagnostic log added
+
+* Fixed the crash that looked like a freeze: **onnxruntime must be imported before
+  PyQt6 on Windows**. Importing it afterwards (the OCR worker did it on first use)
+  killed the process with an access violation (0xC0000005) right after
+  `[RapidTable] Using engine_name: onnxruntime`, with no traceback. `app.py` now
+  imports it before PyQt6 and the OCR worker reuses the loaded module; a table with
+  the small models takes ~5 s again.
+* New **Options → Diagnostics**: *Start logging to file…*, *Stop logging* and *Open
+  log folder*. The log records the open image (full path and size), the chosen OCR
+  entry with its engine and models, the click time, the elapsed time, the number of
+  characters and the end time, plus OCR heartbeats every 10 s (so a stuck OCR is
+  visible), tray/window events, Qt warnings and uncaught exceptions. Starting a new
+  session renames the previous file to `name.previous-<timestamp>.log`, and the log
+  resumes automatically after a restart. Each file ends with `session-stop`; if it is
+  missing, the process was killed or hung.
+* The start-up OCR pre-warm is off by default on Windows (opt-in in Settings) so the
+  first OCR never runs while the engine is still being built in the background.
+
 ### OCR on Windows is RapidOCR only
 
 * On Windows the application never uses PaddleOCR: its backends are hidden from

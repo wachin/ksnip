@@ -5,6 +5,17 @@ import os
 import sys
 from pathlib import Path
 
+# On Windows, importing onnxruntime AFTER PyQt6 loads its native libraries crashes
+# the process with an access violation (0xC0000005) inside onnxruntime's pybind
+# module; it looked exactly like a hang (the window vanished without a traceback).
+# Import it here, before the PyQt6 imports below, so the OCR worker only uses the
+# already-loaded module.
+if sys.platform == "win32":
+    try:
+        import onnxruntime  # noqa: F401
+    except Exception:  # noqa: BLE001 - the OCR engine is optional
+        pass
+
 from PyQt6.QtCore import QLibraryInfo, QSettings, QTimer
 from PyQt6.QtGui import QIcon
 from PyQt6.QtWidgets import QApplication
@@ -155,6 +166,23 @@ def should_show_for_remote_request(arguments: argparse.Namespace) -> bool:
     return arguments.capture_mode is None and not direct_processing
 
 
+def _preload_native_ocr_modules() -> None:
+    """Load onnxruntime before Qt (see the comment in main())."""
+
+    try:
+        import onnxruntime  # noqa: F401
+    except Exception:  # noqa: BLE001 - the OCR engine is optional
+        return
+    try:
+        import rapidocr  # noqa: F401
+    except Exception:  # noqa: BLE001
+        pass
+    try:
+        import rapid_table  # noqa: F401
+    except Exception:  # noqa: BLE001
+        pass
+
+
 def main(argv: list[str] | None = None) -> int:
     raw_arguments = sys.argv[1:] if argv is None else argv
     parser = build_argument_parser()
@@ -163,6 +191,10 @@ def main(argv: list[str] | None = None) -> int:
         parser.error("use either IMAGE or --edit, not both")
 
     configure_qt_platform_theme()
+    # Import onnxruntime BEFORE Qt exists. On Windows, importing it after the
+    # QApplication is created crashes the process with an access violation
+    # (0xC0000005) inside onnxruntime's pybind module, which looked like a hang.
+    _preload_native_ocr_modules()
     app = QApplication([sys.argv[0]])
     app.setOrganizationName("ksnip")
     app.setOrganizationDomain("ksnip.ksnip.org")

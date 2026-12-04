@@ -161,6 +161,23 @@ def available() -> bool:
     return True
 
 
+def preload() -> None:
+    """Import the native OCR modules on the calling thread.
+
+    Importing onnxruntime for the first time inside the OCR worker thread crashed
+    the application with an access violation on Windows (exit code 0xC0000005, the
+    process vanished right after '[RapidTable] Using engine_name: onnxruntime').
+    Importing them in the UI thread before the worker starts avoids it; the modules
+    stay cached for the rest of the session.
+    """
+
+    for name in ("onnxruntime", "rapidocr", "rapid_table"):
+        try:
+            __import__(name)
+        except Exception:  # noqa: BLE001 - absence is handled by available()
+            continue
+
+
 def engine_error() -> str:
     """Return why the engine is unavailable, or an empty string."""
 
@@ -597,6 +614,8 @@ def prewarm(family: str = DEFAULT_FAMILY, tables: bool = True) -> bool:
         else:
             _prewarm_state = "done"
 
+    # The worker thread must not import onnxruntime for the first time.
+    preload()
     _prewarm_thread = threading.Thread(target=run, name="ksnip-ocr-prewarm", daemon=True)
     _prewarm_thread.start()
     return True

@@ -4,6 +4,7 @@ from datetime import datetime
 from pathlib import Path
 import re
 import sys
+import time
 
 from PyQt6.QtCore import QBuffer, QByteArray, QEvent, QEventLoop, QIODevice, QPoint, QRect, QRectF, QSettings, QSize, QThread, QTimer, Qt, QUrl
 from PyQt6.QtGui import QAction, QActionGroup, QColor, QCursor, QDesktopServices, QFont, QGuiApplication, QIcon, QIconEngine, QImage, QKeySequence, QPainter, QPalette, QPen, QPixmap, QPolygon
@@ -53,6 +54,7 @@ from .capture import (
     portal_capture_was_canceled,
     portal_failure_message,
 )
+from . import diagnostics
 from . import ocr_rapidocr
 from .ocr_backend import OcrBackend, OcrOptions, OcrWorker
 from .platform_support import (
@@ -311,6 +313,14 @@ class MainWindow(QMainWindow):
         self._update_actions()
         self.new_tab()
         self._apply_tool_selection_from_settings()
+        self._ocr_started_at: float | None = None
+        self._ocr_option_label = ""
+        self._ocr_watchdog = QTimer(self)
+        self._ocr_watchdog.setInterval(10000)
+        self._ocr_watchdog.timeout.connect(self._log_ocr_heartbeat)
+        diagnostics.install_exception_hook()
+        diagnostics.install_qt_message_handler()
+        self._resume_diagnostics()
 
     def _icon_base_path(self) -> Path:
         return Path(__file__).resolve().parent / "icons"
@@ -1519,6 +1529,27 @@ class MainWindow(QMainWindow):
             # an empty manager only wastes the user's time.
             self.model_manager_action.setVisible(False)
 
+        self.start_log_action = QAction(
+            self._themed_icon("document-save", "document-open"),
+            self.tr("Start logging to file…"),
+            self,
+        )
+        self.start_log_action.setToolTip(
+            self.tr("Record what the application does, for diagnosing OCR problems")
+        )
+        self.start_log_action.triggered.connect(self.start_logging)
+        self.stop_log_action = QAction(
+            self._themed_icon("process-stop", "document-save"),
+            self.tr("Stop logging"),
+            self,
+        )
+        self.stop_log_action.triggered.connect(self.stop_logging)
+        self.open_log_folder_action = QAction(
+            self._load_icon("document-open"),
+            self.tr("Open log folder"),
+            self,
+        )
+        self.open_log_folder_action.triggered.connect(self.open_log_folder)
         self.dictionaries_action = QAction(
             self._load_icon("pyqt6_linguistic_tools"),
             self.tr("Dictionary Download Manager…"),
@@ -2236,6 +2267,10 @@ class MainWindow(QMainWindow):
         options_menu.addSeparator()
         options_menu.addAction(self.model_manager_action)
         options_menu.addAction(self.dictionaries_action)
+        diagnostics_menu = options_menu.addMenu(self.tr("Diagnostics"))
+        diagnostics_menu.addAction(self.start_log_action)
+        diagnostics_menu.addAction(self.stop_log_action)
+        diagnostics_menu.addAction(self.open_log_folder_action)
 
         watermark_menu = options_menu.addMenu(self.tr("Watermark"))
         watermark_menu.addAction(self.update_watermark_action)
@@ -2345,7 +2380,7 @@ class MainWindow(QMainWindow):
             QTimer.singleShot(1500, prewarm_spell_checking)
             # Loading the OCR models takes a few seconds on Windows: warm the
             # engine in the background so the first OCR does not pay for it.
-            if self._setting_bool("ocr/prewarm", True):
+            if self._setting_bool("ocr/prewarm", self._prewarm_default()):
                 QTimer.singleShot(3000, self._prewarm_ocr_engine)
         screen = QGuiApplication.primaryScreen()
         if screen is None:
@@ -2379,7 +2414,7 @@ class MainWindow(QMainWindow):
 
         if self._ocr_prewarm_done or QGuiApplication.platformName() == "offscreen":
             return
-        if not self._setting_bool("ocr/prewarm", True):
+        if not self._setting_bool("ocr/prewarm", self._prewarm_default()):
             return
         if not ocr_rapidocr.available():
             return
@@ -4471,6 +4506,7 @@ class MainWindow(QMainWindow):
         self._update_actions()
 
     def show_from_tray(self) -> None:
+        diagnostics.event("tray-show")
         # A window hidden while minimized still carries the minimized flag.
         # Several window managers emit a transient WindowStateChange right
         # after the window is mapped again, which changeEvent would interpret
@@ -4516,6 +4552,7 @@ class MainWindow(QMainWindow):
         # Closing or minimizing to the tray does not reach closeEvent(), so this
         # is where the last capture geometry has to be remembered.
         self._persist_capture_geometry()
+        diagnostics.event("tray-hide")
         self.hide()
         # Drop the minimized flag while hidden so a later restore cannot
         # replay a stale WindowStateChange that re-triggers hide_to_tray.
@@ -4739,6 +4776,34 @@ class MainWindow(QMainWindow):
         self._ocr_worker.failed.connect(self._store_ocr_failure)
         self._ocr_worker.cancelled.connect(self._store_ocr_cancellation)
         self._ocr_thread.finished.connect(self._finish_ocr)
+        # Importing onnxruntime for the first time in the worker thread crashes on
+        # Windows; do it here, in the UI thread, before the thread starts.
+        if self.ocr_engine_available:
+            ocr_rapidocr.preload()
+        self._ocr_option_label = self._ocr_variant_name(options)
+        self._ocr_started_at = time.perf_counter()
+        ocr_path = canvas.state.path if canvas is not None else ""
+        rapidocr_backend = options.backend in (
+            ocr_rapidocr.BACKEND_ID,
+            "rapidocr_structure",
+            "rapidocr_structure_html",
+        )
+        diagnostics.event(
+            "ocr-start",
+            option=self._ocr_option_label,
+            backend=options.backend,
+            models=(
+                options.rapidocr_models
+                or ocr_rapidocr.model_set_for_profile(options.rapidocr_speed)
+                if rapidocr_backend
+                else ""
+            ),
+            profile=options.rapidocr_speed if rapidocr_backend else "",
+            language=options.rapidocr_language if rapidocr_backend else options.language,
+            image=ocr_path or "<unsaved capture>",
+            click_time=datetime.now().isoformat(timespec="milliseconds"),
+        )
+        self._ocr_watchdog.start()
         self._ocr_progress = QProgressDialog(
             self._ocr_progress_message(options.backend), self.tr("Cancel"), 0, 0, self
         )
@@ -4812,6 +4877,34 @@ class MainWindow(QMainWindow):
         if self._ocr_thread is not None:
             self._ocr_thread.deleteLater()
             self._ocr_thread = None
+        elapsed = (
+            time.perf_counter() - self._ocr_started_at
+            if self._ocr_started_at is not None
+            else 0.0
+        )
+        self._ocr_started_at = None
+        self._ocr_watchdog.stop()
+        if outcome is None:
+            diagnostics.event(
+                "ocr-cancelled", option=self._ocr_option_label, elapsed_s=f"{elapsed:.2f}"
+            )
+        else:
+            kind, payload = outcome
+            if kind == "failed":
+                diagnostics.error(
+                    "ocr-failed",
+                    option=self._ocr_option_label,
+                    elapsed_s=f"{elapsed:.2f}",
+                    message=payload,
+                )
+            else:
+                diagnostics.event(
+                    "ocr-finish",
+                    option=self._ocr_option_label,
+                    elapsed_s=f"{elapsed:.2f}",
+                    characters=len(payload),
+                    end_time=datetime.now().isoformat(timespec="milliseconds"),
+                )
         if self._ocr_suppress_feedback:
             return
         if outcome is None:
@@ -4823,6 +4916,111 @@ class MainWindow(QMainWindow):
             self._show_error(payload)
             return
         self._present_ocr_result(payload)
+
+    def _prewarm_default(self) -> bool:
+        """The start-up pre-warm is off on Windows: the first OCR must not race it."""
+
+        return not _running_on_windows()
+
+    def _ocr_variant_name(self, options) -> str:
+        if options.backend not in (
+            ocr_rapidocr.BACKEND_ID,
+            "rapidocr_structure",
+            "rapidocr_structure_html",
+        ):
+            return options.backend
+        models = options.rapidocr_models or ocr_rapidocr.model_set_for_profile(
+            options.rapidocr_speed
+        )
+        kind = "tables" if options.backend != ocr_rapidocr.BACKEND_ID else "text"
+        return f"{kind}/{models}"
+
+    def _log_ocr_heartbeat(self) -> None:
+        if self._ocr_started_at is None:
+            return
+        diagnostics.event(
+            "ocr-heartbeat",
+            option=self._ocr_option_label,
+            elapsed_s=f"{time.perf_counter() - self._ocr_started_at:.1f}",
+        )
+
+    def _resume_diagnostics(self) -> None:
+        if not self._setting_bool("diagnostics/active", False):
+            return
+        stored = str(self._settings.value("diagnostics/path", "") or "")
+        if not stored:
+            return
+        try:
+            diagnostics.start(
+                stored,
+                version=QGuiApplication.applicationVersion() or "unknown",
+                archive=False,
+                extra={"resumed": "true"},
+            )
+        except OSError:
+            self._settings.setValue("diagnostics/active", False)
+
+    def start_logging(self) -> None:
+        from PyQt6.QtWidgets import QFileDialog
+
+        suggested = diagnostics.log_directory() / time.strftime(
+            "ksnip-pyqt6-%Y%m%d-%H%M%S.log"
+        )
+        path, _selected = QFileDialog.getSaveFileName(
+            self,
+            self.tr("Save diagnostic log"),
+            str(suggested),
+            self.tr("Log files (*.log);;All files (*)"),
+        )
+        if not path:
+            return
+        try:
+            saved = diagnostics.start(
+                path,
+                version=QGuiApplication.applicationVersion() or "unknown",
+                extra={
+                    "ocr_backend": str(self._settings.value("ocr/backend", "")),
+                    "ocr_prewarm": str(
+                        self._setting_bool("ocr/prewarm", self._prewarm_default())
+                    ),
+                    "ocr_speed": str(
+                        self._settings.value(
+                            "ocr/rapidocr_speed", ocr_rapidocr.DEFAULT_PROFILE
+                        )
+                    ),
+                    "ocr_language": str(
+                        self._settings.value(
+                            "ocr/rapidocr_language", ocr_rapidocr.DEFAULT_FAMILY
+                        )
+                    ),
+                },
+            )
+        except OSError as error:
+            self._show_error(str(error))
+            return
+        self._settings.setValue("diagnostics/active", True)
+        self._settings.setValue("diagnostics/path", str(saved))
+        self._sync_diagnostics_actions()
+        self.status_label.setText(self.tr("Logging to %1").replace("%1", str(saved)))
+
+    def stop_logging(self) -> None:
+        diagnostics.event("logging-stopped-by-user")
+        diagnostics.stop()
+        self._settings.setValue("diagnostics/active", False)
+        self._sync_diagnostics_actions()
+        self.status_label.setText(self.tr("Logging stopped"))
+
+    def open_log_folder(self) -> None:
+        folder = (
+            diagnostics.log_path().parent
+            if diagnostics.log_path()
+            else diagnostics.log_directory()
+        )
+        folder.mkdir(parents=True, exist_ok=True)
+        QDesktopServices.openUrl(QUrl.fromLocalFile(str(folder)))
+
+    def _sync_diagnostics_actions(self) -> None:
+        self.stop_log_action.setEnabled(diagnostics.is_active())
 
     def _present_ocr_result(self, text: str) -> None:
         if self._setting_bool("ocr/copy_to_clipboard", False) and text:
@@ -5165,6 +5363,11 @@ class MainWindow(QMainWindow):
         if canvas is None or canvas.has_image():
             canvas = self.new_tab()
         canvas.set_image(image, path)
+        diagnostics.event(
+            "image-open",
+            path=str(path),
+            size=f"{image.width()}x{image.height()}",
+        )
         self._store_recent_image_path(path)
         self.tabs.setTabText(self.tabs.currentIndex(), title)
         self._update_window_title()
@@ -5424,7 +5627,7 @@ class MainWindow(QMainWindow):
             upload_output_filter=str(self._settings.value("upload/output_filter", "")),
             upload_stop_on_stderr=self._setting_bool("upload/stop_on_stderr", False),
             ocr_enabled=self._setting_bool("ocr/enabled", True),
-            ocr_prewarm=self._setting_bool("ocr/prewarm", True),
+            ocr_prewarm=self._setting_bool("ocr/prewarm", self._prewarm_default()),
             ocr_rapidocr_speed=str(
                 self._settings.value("ocr/rapidocr_speed", ocr_rapidocr.DEFAULT_PROFILE)
             ),

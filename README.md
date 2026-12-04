@@ -84,6 +84,35 @@ from Linux, Windows, and macOS.
 
 <a id="linux-manual"></a>
 
+## Diagnostic log (for OCR problems)
+
+If OCR fails, freezes or closes the window without a message, start a log before
+reproducing it: **Options → Diagnostics → Start logging to file…**. Choose where to
+save it (the suggested folder is `%APPDATA%\ksnip-pyqt6\logs` on Windows) and use the
+program normally. **Stop logging** closes the session; **Open log folder** shows the
+files.
+
+Every line has a timestamp and the events are easy to read:
+
+```text
+2026-12-04 16:08:13.680 INFO session-start version=0.4.0 os=win32 ...
+2026-12-04 16:08:14.304 INFO image-open path=C:\shots\table.png size=1506x762
+2026-12-04 16:08:14.311 INFO ocr-start option=tables/small_both backend=rapidocr_structure models=small_both profile=balanced language=latin image=C:\shots\table.png click_time=2026-12-04T16:08:14.311
+2026-12-04 16:08:19.139 INFO ocr-finish option=tables/small_both elapsed_s=4.83 characters=481 end_time=2026-12-04T16:08:19.138
+2026-12-04 16:08:19.159 INFO session-stop duration_s=6.32
+```
+
+It also records an `ocr-heartbeat` every 10 seconds while an OCR is running (so a
+stuck recognition is visible), tray and window events, Qt warnings and uncaught
+exceptions. If a log file ends without `session-stop`, the process was killed or
+froze: the last line tells where. Starting a new session renames the previous file to
+`name.previous-<timestamp>.log` next to it, and the log resumes on the next start if
+it was left active.
+
+The session header includes the version, operating system, Python, whether the build
+is packaged, the RapidOCR model folder and whether the models are installed, which is
+usually enough to explain a problem without more questions.
+
 # Manual 1: Linux (Ubuntu, Debian, MX Linux)
 
 There are three ways to install ksnip_py on Linux. **Most users should choose
