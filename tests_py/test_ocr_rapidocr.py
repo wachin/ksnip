@@ -102,7 +102,11 @@ def test_recognize_joins_the_lines_of_the_engine(tmp_path: Path, monkeypatch: py
             return FakeResult()
 
     engine = FakeEngine()
-    monkeypatch.setattr(ocr_rapidocr, "_engine", lambda family, profile="balanced": engine)
+    monkeypatch.setattr(
+        ocr_rapidocr,
+        "_engine",
+        lambda family, profile="balanced", model_set="medium": engine,
+    )
 
     text = ocr_rapidocr.recognize("page.png", "latin")
 
@@ -266,6 +270,53 @@ def test_the_table_path_reuses_the_shared_ocr(
     assert "| A |" in markdown
 
 
+def test_the_fast_profile_uses_the_small_models(
+    tmp_path: Path, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    for name in (
+        "PP-OCRv6_det_medium.onnx",
+        "PP-OCRv6_rec_medium.onnx",
+        "PP-OCRv6_det_small.onnx",
+        "PP-OCRv6_rec_small.onnx",
+    ):
+        (tmp_path / name).write_bytes(b"fake")
+    monkeypatch.setenv("KSNIP_OCR_MODELS", str(tmp_path))
+    ocr_rapidocr.reset_engine_cache()
+    captured = _fake_ocr_stack(monkeypatch)
+
+    ocr_rapidocr.recognize("page.png", "latin", "fast")
+    ocr_rapidocr.recognize("page.png", "latin", "balanced")
+
+    fast_params = captured["ocr_params"][0]
+    balanced_params = captured["ocr_params"][1]
+    assert fast_params["Det.model_path"].endswith("PP-OCRv6_det_small.onnx")
+    assert fast_params["Rec.model_path"].endswith("PP-OCRv6_rec_small.onnx")
+    assert balanced_params["Det.model_path"].endswith("PP-OCRv6_det_medium.onnx")
+    assert balanced_params["Rec.model_path"].endswith("PP-OCRv6_rec_medium.onnx")
+
+
+def test_the_fast_profile_falls_back_to_medium_models(
+    tmp_path: Path, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    for name in ("PP-OCRv6_det_medium.onnx", "PP-OCRv6_rec_medium.onnx"):
+        (tmp_path / name).write_bytes(b"fake")
+    monkeypatch.setenv("KSNIP_OCR_MODELS", str(tmp_path))
+    ocr_rapidocr.reset_engine_cache()
+    captured = _fake_ocr_stack(monkeypatch)
+
+    ocr_rapidocr.recognize("page.png", "latin", "fast")
+
+    params = captured["ocr_params"][0]
+    assert params["Det.model_path"].endswith("PP-OCRv6_det_medium.onnx")
+    assert params["Rec.model_path"].endswith("PP-OCRv6_rec_medium.onnx")
+
+
+def test_the_profile_model_sets_are_mapped() -> None:
+    assert ocr_rapidocr.model_set_for_profile("fast") == "small_both"
+    assert ocr_rapidocr.model_set_for_profile("balanced") == "medium"
+    assert ocr_rapidocr.model_set_for_profile("accurate") == "medium"
+
+
 def test_prewarm_is_skipped_without_the_engine(monkeypatch: pytest.MonkeyPatch) -> None:
     monkeypatch.setattr(ocr_rapidocr, "available", lambda: False)
     monkeypatch.setattr(ocr_rapidocr, "_prewarm_state", "idle")
@@ -310,7 +361,9 @@ def test_the_backend_dispatches_to_rapidocr(monkeypatch: pytest.MonkeyPatch) -> 
 
     calls: list[tuple[str, str]] = []
 
-    def fake_recognize(image_path: str, family: str, speed: str = "balanced") -> str:
+    def fake_recognize(
+        image_path: str, family: str, speed: str = "balanced", model_set: str = "medium"
+    ) -> str:
         calls.append((image_path, family))
         return "texto reconocido"
 
@@ -332,7 +385,11 @@ def test_the_table_backend_dispatches(monkeypatch: pytest.MonkeyPatch) -> None:
     calls: list[tuple[str, str, str]] = []
 
     def fake_table(
-        image_path: str, family: str, output: str, speed: str = "balanced"
+        image_path: str,
+        family: str,
+        output: str,
+        speed: str = "balanced",
+        model_set: str = "medium",
     ) -> str:
         calls.append((image_path, family, output))
         return "| a | b |"

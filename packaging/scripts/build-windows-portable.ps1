@@ -12,10 +12,16 @@
 # -Ocr builds the optional variant that ships the RapidOCR engine and its models
 # (ONNX Runtime), so OCR works on a machine without Python. The plain variant
 # stays small and hides the model manager, which can do nothing there.
+#
+# -SmallModels keeps the PP-OCRv6 small detector and recogniser that the rapidocr
+# wheel bundles (~25 MB compressed). They power the "fast" speed profile, but they
+# push the OCR artifact from ~296 MB to ~321 MB, over the 300 MB target, so they
+# are dropped by default.
 param(
     [Parameter(Mandatory = $true)][string]$Version,
     [string]$Arch = "x64",
-    [switch]$Ocr
+    [switch]$Ocr,
+    [switch]$SmallModels
 )
 
 $ErrorActionPreference = "Stop"
@@ -116,11 +122,14 @@ $builtExe = Get-ChildItem -Path $NuitkaOutput -Recurse -Filter "ksnip-pyqt6.exe"
     Select-Object -First 1
 if (-not $builtExe) { throw "Nuitka output executable was not found under $NuitkaOutput" }
 
-# The rapidocr wheel bundles its own PP-OCRv6 small models (about 30 MB) that this
-# build never loads: ksnip_py/ocr_models holds the Medium ones we pass explicitly.
-# Drop them so the OCR installer stays under 300 MB.
+# The rapidocr wheel bundles its own PP-OCRv6 small models (about 30 MB, ~25 MB
+# compressed) that only the "fast" speed profile uses: ksnip_py/ocr_models holds
+# the Medium ones we pass explicitly. Drop them so the OCR installer stays under
+# 300 MB, unless -SmallModels asks for them.
 $bundledModels = Join-Path $builtExe.Directory.FullName "rapidocr/models"
-if (Test-Path $bundledModels) {
+if ($SmallModels) {
+    Write-Output "keeping the bundled PP-OCRv6 small models (-SmallModels, fast profile)"
+} elseif (Test-Path $bundledModels) {
     Get-ChildItem $bundledModels -Filter "PP-OCRv6_*_small.onnx" -ErrorAction SilentlyContinue |
         ForEach-Object {
             Write-Output "removing unused bundled model $($_.Name)"

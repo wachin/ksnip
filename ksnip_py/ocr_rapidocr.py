@@ -116,6 +116,20 @@ SPEED_PROFILES: dict[str, tuple[str, int]] = {
 }
 DEFAULT_PROFILE = "balanced"
 
+#: Detector/recogniser combinations. ``small_rec`` and ``small_both`` use the
+#: PP-OCRv6 small models that ship with the rapidocr wheel; they are only used when
+#: the caller asks for them (they are not the defaults).
+MODEL_SETS = ("medium", "small_rec", "small_both")
+DEFAULT_MODEL_SET = "medium"
+
+#: Model combination each speed profile uses. ``fast`` needs the PP-OCRv6 small
+#: models; when they are not installed, :func:`model_paths` falls back to Medium.
+PROFILE_MODEL_SETS: dict[str, str] = {
+    "fast": "small_both",
+    "balanced": "medium",
+    "accurate": "medium",
+}
+
 _engines: dict[str, Any] = {}
 _engine_lock = threading.Lock()
 # Serialises the inferences: the pre-warm and a real OCR must never run on the same
@@ -208,7 +222,61 @@ def normalize_profile(profile: str) -> str:
     return profile if profile in SPEED_PROFILES else DEFAULT_PROFILE
 
 
-def _engine_params(model_key: str, profile: str = DEFAULT_PROFILE) -> dict[str, Any]:
+def _package_models_directory() -> Path:
+    """Folder where the rapidocr wheel ships its own small models."""
+
+    try:
+        import rapidocr
+    except Exception:  # noqa: BLE001 - only used for the optional small models
+        return models_directory()
+    location = getattr(rapidocr, "__file__", None)
+    if not location:
+        return models_directory()
+    return Path(location).resolve().parent / "models"
+
+
+def _first_existing(*names: str) -> Path | None:
+    for base in (models_directory(), _package_models_directory()):
+        for name in names:
+            candidate = base / name
+            if candidate.is_file():
+                return candidate
+    return None
+
+
+def model_paths(model_key: str, model_set: str = DEFAULT_MODEL_SET) -> tuple:
+    """Return ``(detector, recogniser)`` paths for the requested model set."""
+
+    model_set = model_set if model_set in MODEL_SETS else DEFAULT_MODEL_SET
+    detector_medium = _first_existing(DETECTOR[0])
+    detector_small = _first_existing("PP-OCRv6_det_small.onnx")
+    recogniser_medium = _first_existing(MODELS[model_key][0])
+    recogniser_small = _first_existing("PP-OCRv6_rec_small.onnx")
+    if model_set == "small_both":
+        return (
+            detector_small or detector_medium,
+            recogniser_small or recogniser_medium,
+        )
+    if model_set == "small_rec":
+        return detector_medium, recogniser_small or recogniser_medium
+    return detector_medium, recogniser_medium
+
+
+def normalize_model_set(model_set: str) -> str:
+    return model_set if model_set in MODEL_SETS else DEFAULT_MODEL_SET
+
+
+def model_set_for_profile(profile: str) -> str:
+    """Return the model combination a speed profile should use."""
+
+    return PROFILE_MODEL_SETS[normalize_profile(profile)]
+
+
+def _engine_params(
+    model_key: str,
+    profile: str = DEFAULT_PROFILE,
+    model_set: str = DEFAULT_MODEL_SET,
+) -> dict[str, Any]:
     """Return the RapidOCR parameters shared by the text and the table engines.
 
     Every key is a dotted path into rapidocr 3.10.0's ``config.yaml``:
@@ -218,7 +286,7 @@ def _engine_params(model_key: str, profile: str = DEFAULT_PROFILE) -> dict[str, 
     """
 
     limit_type, limit_side_len = SPEED_PROFILES[normalize_profile(profile)]
-    directory = models_directory()
+    detector, recognizer = model_paths(model_key, model_set)
     params: dict[str, Any] = {
         # Screenshots are not rotated: the orientation classifier only costs time.
         "Global.use_cls": False,
@@ -229,20 +297,33 @@ def _engine_params(model_key: str, profile: str = DEFAULT_PROFILE) -> dict[str, 
         # Reuse the CPU arena between inferences instead of allocating per session.
         "EngineConfig.onnxruntime.enable_cpu_mem_arena": True,
     }
-    detector = directory / DETECTOR[0]
-    recognizer = directory / MODELS[model_key][0]
-    if detector.is_file():
+    if detector is not None:
         params["Det.model_path"] = str(detector)
-    if recognizer.is_file():
+    if recognizer is not None:
         params["Rec.model_path"] = str(recognizer)
+    # Measurement hooks (see packaging/scripts/measure_ocr.py); they are unset in
+    # the application, so ONNX Runtime keeps its own defaults.
+    for env_name, key in (
+        ("KSNIP_OCR_INTRA_THREADS", "EngineConfig.onnxruntime.intra_op_num_threads"),
+        ("KSNIP_OCR_INTER_THREADS", "EngineConfig.onnxruntime.inter_op_num_threads"),
+        ("KSNIP_OCR_REC_BATCH", "Rec.rec_batch_num"),
+    ):
+        value = os.environ.get(env_name)
+        if value:
+            params[key] = int(value)
     return params
 
 
-def _engine(family: str, profile: str = DEFAULT_PROFILE):
+def _engine(
+    family: str,
+    profile: str = DEFAULT_PROFILE,
+    model_set: str = DEFAULT_MODEL_SET,
+):
     family = normalize_family(family)
     model_key = FAMILIES[family][1]
     profile = normalize_profile(profile)
-    cache_key = f"{profile}:{model_key}"
+    model_set = normalize_model_set(model_set)
+    cache_key = f"{model_set}:{profile}:{model_key}"
     with _engine_lock:
         cached = _engines.get(cache_key)
         if cached is not None:
@@ -255,17 +336,21 @@ def _engine(family: str, profile: str = DEFAULT_PROFILE):
                 f"ksnip-pyqt6 or a source checkout ({exc})."
             ) from exc
 
-        engine = RapidOCR(params=_engine_params(model_key, profile))
+        engine = RapidOCR(params=_engine_params(model_key, profile, model_set))
         _engines[cache_key] = engine
         return engine
 
 
 def recognize(
-    image_path: str, family: str = DEFAULT_FAMILY, profile: str = DEFAULT_PROFILE
+    image_path: str,
+    family: str = DEFAULT_FAMILY,
+    profile: str = DEFAULT_PROFILE,
+    model_set: str | None = None,
 ) -> str:
     """OCR *image_path* and return the recognised lines joined by newlines."""
 
     family = normalize_family(family)
+    model_set = model_set or model_set_for_profile(profile)
     if not models_ready(family):
         missing = [
             name
@@ -276,7 +361,7 @@ def recognize(
             "The OCR models are missing from this installation "
             f"({', '.join(missing) or 'unknown'}); install the OCR build of ksnip-pyqt6."
         )
-    return _text_result(_engine(family, profile), image_path)
+    return _text_result(_engine(family, profile, model_set), image_path)
 
 
 def _table_engine(family: str, profile: str = DEFAULT_PROFILE):
@@ -323,10 +408,12 @@ def recognize_table(
     family: str = DEFAULT_FAMILY,
     output: str = "markdown",
     profile: str = DEFAULT_PROFILE,
+    model_set: str | None = None,
 ) -> str:
     """Detect a table, read its cells and return Markdown (or the raw HTML)."""
 
     family = normalize_family(family)
+    model_set = model_set or model_set_for_profile(profile)
     if not models_ready(family, tables=True):
         missing = [
             name
@@ -337,7 +424,7 @@ def recognize_table(
             "The OCR models are missing from this installation "
             f"({', '.join(missing) or 'unknown'}); install the OCR build of ksnip-pyqt6."
         )
-    html = _table_html(family, profile, image_path)
+    html = _table_html(family, profile, image_path, model_set)
     if output == "html":
         return html
     from .table_markdown import html_tables_to_markdown
@@ -361,23 +448,30 @@ def _sequence(value) -> list:
         return []
 
 
-def _text_result(engine, image_path: str) -> str:
+def _text_payload(engine, image_path: str) -> tuple:
+    """Run the OCR and return ``(text, engine_result)``."""
+
     with _inference_lock:
         result = engine(str(image_path))
     texts = _sequence(getattr(result, "txts", None))
-    return "\n".join(text for text in texts if text)
+    return "\n".join(text for text in texts if text), result
 
 
-def _ocr_payload(engine, image_path: str) -> list:
-    """Run the shared OCR and return ``[boxes, texts, scores]`` for RapidTable."""
+def _text_result(engine, image_path: str) -> str:
+    return _text_payload(engine, image_path)[0]
+
+
+def _ocr_payload(engine, image_path: str) -> tuple:
+    """Return ``([boxes, texts, scores], engine_result)`` for RapidTable."""
 
     with _inference_lock:
         result = engine(str(image_path))
-    return [
+    payload = [
         _sequence(getattr(result, "boxes", None)),
         _sequence(getattr(result, "txts", None)),
         _sequence(getattr(result, "scores", None)),
     ]
+    return payload, result
 
 
 def _silence_table_progress() -> None:
@@ -397,14 +491,34 @@ def _silence_table_progress() -> None:
     table_main._ksnip_quiet = True
 
 
-def _table_html(family: str, profile: str, image_path: str) -> str:
-    """Recognise a table with the shared OCR engine instead of a second one."""
+def _table_timed(
+    family: str,
+    profile: str,
+    image_path: str,
+    model_set: str = DEFAULT_MODEL_SET,
+) -> tuple:
+    """Return ``(html, ocr_seconds, structure_seconds, ocr_result)``."""
+
+    import time
 
     table_engine = _table_engine(family, profile)
-    ocr_result = _ocr_payload(_engine(family, profile), image_path)
+    started = time.perf_counter()
+    payload, ocr_result = _ocr_payload(_engine(family, profile, model_set), image_path)
+    ocr_seconds = time.perf_counter() - started
+    started = time.perf_counter()
     with _inference_lock:
-        result = table_engine(str(image_path), ocr_results=[ocr_result])
-    return "\n".join(_sequence(getattr(result, "pred_htmls", None)))
+        result = table_engine(str(image_path), ocr_results=[payload])
+    structure_seconds = time.perf_counter() - started
+    html = "\n".join(_sequence(getattr(result, "pred_htmls", None)))
+    return html, ocr_seconds, structure_seconds, ocr_result
+
+
+def _table_html(
+    family: str, profile: str, image_path: str, model_set: str = DEFAULT_MODEL_SET
+) -> str:
+    """Recognise a table with the shared OCR engine instead of a second one."""
+
+    return _table_timed(family, profile, image_path, model_set)[0]
 
 
 def _table_result(family: str, profile: str, image_path: str) -> str:
@@ -483,6 +597,22 @@ def prewarm(family: str = DEFAULT_FAMILY, tables: bool = True) -> bool:
     return True
 
 
+def _detector_input_size(width: int, height: int, profile: str = DEFAULT_PROFILE) -> tuple:
+    """Size the detector runs on, using rapidocr's own resize rule."""
+
+    limit_type, limit_side_len = SPEED_PROFILES[normalize_profile(profile)]
+    if limit_type == "max":
+        longest = max(width, height)
+        ratio = limit_side_len / longest if longest > limit_side_len else 1.0
+    else:
+        shortest = min(width, height)
+        ratio = limit_side_len / shortest if shortest < limit_side_len else 1.0
+    return (
+        max(1, int(round(width * ratio / 32) * 32)),
+        max(1, int(round(height * ratio / 32) * 32)),
+    )
+
+
 def self_test(
     image_path: str,
     family: str = DEFAULT_FAMILY,
@@ -490,6 +620,7 @@ def self_test(
     repeat: int = 1,
     tables: bool = False,
     profile: str = DEFAULT_PROFILE,
+    model_set: str | None = None,
 ) -> dict:
     """Run the engine and return the detailed timings used by --ocr-self-test.
 
@@ -500,6 +631,8 @@ def self_test(
     import time
 
     family = normalize_family(family)
+    profile = normalize_profile(profile)
+    model_set = normalize_model_set(model_set or model_set_for_profile(profile))
     repeat = max(1, int(repeat))
 
     started = time.perf_counter()
@@ -514,33 +647,81 @@ def self_test(
         )
 
     started = time.perf_counter()
-    engine = _table_engine(family, profile) if tables else _engine(family, profile)
+    engine = _table_engine(family, profile) if tables else _engine(family, profile, model_set)
     engine_seconds = time.perf_counter() - started
 
     cold = 0.0
     warm: list[float] = []
     text = ""
+    stages: dict[str, float] = {}
+    lines = 0
+    width = height = 0
+    try:
+        from PIL import Image
+
+        with Image.open(image_path) as image:
+            width, height = image.size
+    except Exception:  # noqa: BLE001 - the size is only informative
+        pass
+
+    cpu_started = time.process_time()
     for index in range(repeat):
         started = time.perf_counter()
-        text = (
-            _table_result(family, profile, image_path)
-            if tables
-            else _text_result(engine, image_path)
-        )
+        if tables:
+            html, ocr_seconds, structure_seconds, ocr_result = _table_timed(
+                family, profile, image_path, model_set
+            )
+            from .table_markdown import html_tables_to_markdown
+
+            text = html_tables_to_markdown(html)
+            stages = {
+                "ocr": ocr_seconds,
+                "structure": structure_seconds,
+                **{
+                    name: value
+                    for name, value in zip(
+                        ("det", "cls", "rec"),
+                        _sequence(getattr(ocr_result, "elapse_list", None)),
+                    )
+                    if isinstance(value, float)
+                },
+            }
+            lines = len(_sequence(getattr(ocr_result, "txts", None)))
+        else:
+            text, result = _text_payload(engine, image_path)
+            stages = {
+                name: value
+                for name, value in zip(
+                    ("det", "cls", "rec"),
+                    _sequence(getattr(result, "elapse_list", None)),
+                )
+                if isinstance(value, float)
+            }
+            lines = len(_sequence(getattr(result, "txts", None)))
         elapsed = time.perf_counter() - started
         if index == 0:
             cold = elapsed
         else:
             warm.append(elapsed)
+    cpu_seconds = time.process_time() - cpu_started
 
+    wall = cold + sum(warm)
+    cores = os.cpu_count() or 1
+    detector_input = _detector_input_size(width, height, profile) if width else None
     return {
         "import": import_seconds,
         "engine": engine_seconds,
         "cold": cold,
         "warm": (sum(warm) / len(warm)) if warm else cold,
-        "total": cold + sum(warm),
+        "total": wall,
         "repeat": repeat,
         "characters": len(text),
+        "lines": lines,
+        "stages": stages,
+        "detector_input": detector_input,
+        "cpu": (100.0 * cpu_seconds / wall / cores) if wall else 0.0,
+        "profile": profile,
+        "model_set": model_set,
         "text": text,
     }
 

@@ -18,7 +18,7 @@ def test_the_plain_text_backend_forwards_the_speed_profile(
 ) -> None:
     captured: dict[str, str] = {}
 
-    def fake_recognize(image_path, language, speed="balanced"):
+    def fake_recognize(image_path, language, speed="balanced", model_set="medium"):
         captured.update(image=image_path, language=language, speed=speed)
         return "recognised"
 
@@ -38,7 +38,9 @@ def test_the_table_backend_forwards_the_speed_profile(
 ) -> None:
     captured: dict[str, str] = {}
 
-    def fake_recognize_table(image_path, language, output, speed="balanced"):
+    def fake_recognize_table(
+        image_path, language, output, speed="balanced", model_set="medium"
+    ):
         captured.update(output=output, speed=speed)
         return "| a | b |\n| --- | --- |\n| 1 | 2 |"
 

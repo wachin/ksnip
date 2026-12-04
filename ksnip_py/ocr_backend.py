@@ -118,7 +118,12 @@ class OcrBackend:
         self, image_path: str, language: str, speed: str = ocr_rapidocr.DEFAULT_PROFILE
     ) -> str:
         try:
-            text = ocr_rapidocr.recognize(image_path, language, speed)
+            text = ocr_rapidocr.recognize(
+                image_path,
+                language,
+                speed,
+                model_set=ocr_rapidocr.model_set_for_profile(speed),
+            )
         except Exception as exc:  # noqa: BLE001 - surfaced to the user as OcrError
             raise OcrError(str(exc)) from exc
         if not text.strip():
@@ -133,7 +138,13 @@ class OcrBackend:
         speed: str = ocr_rapidocr.DEFAULT_PROFILE,
     ) -> str:
         try:
-            text = ocr_rapidocr.recognize_table(image_path, language, output, speed)
+            text = ocr_rapidocr.recognize_table(
+                image_path,
+                language,
+                output,
+                speed,
+                model_set=ocr_rapidocr.model_set_for_profile(speed),
+            )
         except Exception as exc:  # noqa: BLE001 - surfaced to the user as OcrError
             raise OcrError(str(exc)) from exc
         if not text.strip():

@@ -103,6 +103,17 @@ def main(argv: list[str] | None = None) -> int:
         choices=sorted(ocr_rapidocr.SPEED_PROFILES),
         help="RapidOCR speed profile",
     )
+    parser.add_argument(
+        "--models",
+        default=ocr_rapidocr.DEFAULT_MODEL_SET,
+        choices=list(ocr_rapidocr.MODEL_SETS),
+        help="model combination to measure",
+    )
+    parser.add_argument("--threads", type=int, help="EngineConfig.onnxruntime.intra_op_num_threads")
+    parser.add_argument(
+        "--inter-threads", type=int, help="EngineConfig.onnxruntime.inter_op_num_threads"
+    )
+    parser.add_argument("--rec-batch", type=int, help="Rec.rec_batch_num")
     parser.add_argument("--json", type=Path, help="write the measurements as JSON")
     parser.add_argument("--markdown", action="store_true", help="print a Markdown table")
     parser.add_argument(
@@ -117,8 +128,19 @@ def main(argv: list[str] | None = None) -> int:
     )
     arguments = parser.parse_args(argv)
 
+    if arguments.threads:
+        os.environ["KSNIP_OCR_INTRA_THREADS"] = str(arguments.threads)
+    if arguments.inter_threads:
+        os.environ["KSNIP_OCR_INTER_THREADS"] = str(arguments.inter_threads)
+    if arguments.rec_batch:
+        os.environ["KSNIP_OCR_REC_BATCH"] = str(arguments.rec_batch)
+
     environment = _environment()
     environment["profile"] = arguments.profile
+    environment["models"] = arguments.models
+    environment["threads"] = str(arguments.threads or "default")
+    environment["inter_threads"] = str(arguments.inter_threads or "default")
+    environment["rec_batch"] = str(arguments.rec_batch or "default")
     filters = [part.strip().lower() for part in arguments.only.split(",") if part.strip()]
     samples = []
     for sample in DEFAULT_SAMPLES:
@@ -143,6 +165,7 @@ def main(argv: list[str] | None = None) -> int:
                 repeat=arguments.repeat,
                 tables=tables,
                 profile=profile,
+                model_set=arguments.models,
             )
             wall = time.perf_counter() - started
             results.append(
@@ -159,12 +182,19 @@ def main(argv: list[str] | None = None) -> int:
                     "wall": round(wall, 2),
                     "characters": timings["characters"],
                     "accuracy": _accuracy(image, timings["text"]),
+                    "lines": timings["lines"],
+                    "stages": {k: round(v, 2) for k, v in timings["stages"].items()},
+                    "detector_input": timings["detector_input"],
+                    "cpu": round(timings["cpu"], 1),
                 }
+            )
+            stages = " ".join(
+                f"{name}={value:.2f}s" for name, value in timings["stages"].items()
             )
             print(
                 f"{label:<22} {profile:<9} cold={timings['cold']:7.2f}s "
-                f"warm={timings['warm']:7.2f}s import={timings['import']:.2f}s "
-                f"engine={timings['engine']:.2f}s",
+                f"warm={timings['warm']:7.2f}s lines={timings['lines']} "
+                f"cpu={timings['cpu']:.0f}% {stages}",
                 file=sys.stderr,
                 flush=True,
             )
