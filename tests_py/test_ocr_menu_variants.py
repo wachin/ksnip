@@ -69,6 +69,25 @@ def test_the_default_entry_uses_the_small_models(app, monkeypatch) -> None:
         window.deleteLater()
 
 
+def test_the_tables_entry_forces_the_integrated_engine(app, monkeypatch) -> None:
+    """It must not fall into PaddleOCR when that package is installed."""
+
+    monkeypatch.setattr(mw.ocr_rapidocr, "available", lambda: True)
+    monkeypatch.setattr(mw.ocr_rapidocr, "table_available", lambda: True)
+    window = _window()
+    calls: list[tuple] = []
+    window.run_ocr = lambda backend=None, models=None: calls.append((backend, models))
+    try:
+        window._run_tables_ocr("small_both")
+        window._run_tables_ocr("medium")
+        assert calls == [
+            ("rapidocr_structure", "small_both"),
+            ("rapidocr_structure", "medium"),
+        ]
+    finally:
+        window.deleteLater()
+
+
 def test_without_the_engine_the_classic_labels_stay(app, monkeypatch) -> None:
     monkeypatch.setattr(mw.ocr_rapidocr, "available", lambda: False)
     monkeypatch.setattr(mw.ocr_rapidocr, "table_available", lambda: False)

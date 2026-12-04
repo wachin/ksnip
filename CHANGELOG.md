@@ -2,6 +2,17 @@
 
 ## Unreleased
 
+### OCR menu entries always use the integrated engine
+
+* The two *Tables + Markdown* entries called the PaddleOCR structure backend when
+  PaddleOCR happened to be installed (a source checkout), so they ignored the
+  small/large selection, showed Paddle's "1-3 minutes" progress message and took
+  minutes instead of seconds. They now force the integrated table engine
+  (`rapidocr_structure`); on this machine a small-model table takes ~3 s and a
+  large-model one ~74 s, against ~2.5 min with the wrong backend.
+* Clicking an OCR entry while another OCR is still running now says so in the status
+  bar instead of doing nothing silently.
+
 ### Tray icon toggles the window
 
 * With the tray icon enabled (the default), a single click now toggles the window:

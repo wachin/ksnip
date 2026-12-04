@@ -1417,7 +1417,7 @@ class MainWindow(QMainWindow):
         self.ocr_structure_action = QAction(self._themed_icon("edit-find", "text"), self.tr("OCR Text Recognition (tables + Markdown)"), self)
         self.ocr_structure_action.setShortcutContext(Qt.ShortcutContext.ApplicationShortcut)
         self.ocr_structure_action.triggered.connect(
-            lambda: self.run_ocr("paddleocr_structure", models="small_both")
+            lambda: self._run_tables_ocr("small_both")
         )
         self.ocr_tables_large_action = QAction(
             self._themed_icon("edit-find", "text"),
@@ -1426,7 +1426,7 @@ class MainWindow(QMainWindow):
         )
         self.ocr_tables_large_action.setShortcutContext(Qt.ShortcutContext.ApplicationShortcut)
         self.ocr_tables_large_action.triggered.connect(
-            lambda: self.run_ocr("paddleocr_structure", models="medium")
+            lambda: self._run_tables_ocr("medium")
         )
 
         # What OCR can actually do in this build. The packaged Windows builds
@@ -4664,6 +4664,16 @@ class MainWindow(QMainWindow):
         else:
             self.run_ocr(None)
 
+    def _run_tables_ocr(self, models: str) -> None:
+        """Menu "Tables + Markdown": force the integrated table engine.
+
+        It must not go through the PaddleOCR backends: when PaddleOCR happens to be
+        installed (a source checkout), those take over with PP-StructureV3, ignore
+        the small/large selection and take minutes instead of seconds.
+        """
+
+        self.run_ocr("rapidocr_structure", models=models)
+
     def run_ocr(self, backend: str | None = None, models: str | None = None) -> None:
         canvas = self.current_canvas()
         if canvas is None or not canvas.has_image():
@@ -4672,6 +4682,9 @@ class MainWindow(QMainWindow):
             self._show_error("OCR is disabled. Enable it in Settings first.")
             return
         if self._ocr_thread is not None:
+            self.status_label.setText(
+                self.tr("An OCR task is already running; wait for it to finish.")
+            )
             return
 
         # If a specific backend is requested (via menu action), use it.
