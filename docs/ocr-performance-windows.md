@@ -163,9 +163,9 @@ and the tables keep every data row. The differences found:
   has no reference to score.
 
 **Size:** the two small models are 29.7 MB on disk, **25.3 MB compressed** (0.85
-ratio). The OCR artifact is 296 MB, so keeping them gives ~**321 MB**, over the
-300 MB target. `build-windows-portable.ps1` therefore keeps deleting them unless the
-new **`-SmallModels`** switch is used.
+ratio). The OCR artifact is 296 MB, so keeping them gives ~**321 MB**. The size
+target was raised from 300 MB to **350 MB** and the build now ships them by default
+(`build-windows-portable.ps1 -NoSmallModels` drops them for a smaller artifact).
 
 ### Phase D — batching and small recognition input
 
@@ -177,13 +177,13 @@ new **`-SmallModels`** switch is used.
 
 ### Recommendation
 
-- **Default profile stays `fast` only when the small models are shipped**; with the
-  current artifact (small models deleted) `fast` falls back to Medium and the default
-  remains `balanced`.
-- With `-SmallModels`, **`fast` becomes the recommended default**: 93–96 % faster on
-  every sample with at most 1 point of accuracy lost on the ones with a reference
-  (0.989 on the English table, 0.998 on the Spanish one), and it keeps `accurate =
-  Medium` unchanged.
-- The shipped OCR artifact stays under the size target because the small models stay
-  out by default; the price of shipping them is ~25 MB compressed.
+- **The small models are shipped** (artifact ~321 MB, target 350 MB). `balanced`, the
+  default profile, uses them at 1280 px: 93-96 % faster than Medium with at most one
+  accuracy point lost on the samples with a reference (1.0 Spanish table, 0.989
+  English table, 0.990-0.999 text).
+- `fast` uses the same small models at 960 px (larger screenshots); `accurate` keeps
+  the Medium models and the old 736 px resolution for the cases where the small ones
+  misread (the symbols table is the clearest example).
+- `build-windows-portable.ps1 -NoSmallModels` still builds a smaller artifact that
+  falls back to Medium.
 

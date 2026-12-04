@@ -27,10 +27,11 @@
 * The PP-OCRv6 **small** models (already in the rapidocr wheel, 29.7 MB) are 93-96 %
   faster: 1.4 s instead of 32.8 s on the hard text, 4.8 s instead of 71.5 s on the
   Spanish table, with accuracy within one point and accents, ñ, ü and ¿? intact.
-  The `fast` profile now uses them when they are installed (falling back to Medium
-  otherwise). `build-windows-portable.ps1 -SmallModels` keeps them in the artifact
-  (~25 MB compressed, 296 -> ~321 MB); they stay out by default because of the
-  300 MB target.
+  The `balanced` (default) and `fast` profiles now use them when they are installed
+  (falling back to Medium otherwise); `accurate` keeps the Medium models. The OCR
+  artifact ships them (~25 MB compressed, 296 -> ~321 MB) and the size target moves
+  from 300 MB to 350 MB; `build-windows-portable.ps1 -NoSmallModels` builds a
+  smaller artifact without them.
 * `--ocr-self-test` reports the import, engine construction, cold and warm inference
   times, `--ocr-self-test-repeat N` repeats the recognition, and
   `packaging/scripts/measure_ocr.py` measures the samples and compares profiles.
