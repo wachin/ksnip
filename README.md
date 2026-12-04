@@ -520,15 +520,21 @@ installed later from the application itself, as described in
 
 ### Every time you want to use it
 
-Open PowerShell and run:
+The one-time `python -m pip install -e .` from step 4 is what makes this possible:
+`pip` writes a small `ksnip-pyqt6.exe` launcher into the environment's `Scripts`
+folder, linked to the interpreter that created it, and links the source tree so
+edits are picked up without reinstalling. That launcher can be started directly:
 
 ```powershell
-cd $HOME\ksnip
-.\.venv\Scripts\Activate.ps1
 ksnip-pyqt6
 ```
 
-If you do not want to activate the environment, this single command is enough:
+You do **not** need to activate `.venv` first. Activating it only prepends its
+`Scripts` folder to `PATH` **for that PowerShell window**; it is a convenience for
+`python`, `pip` and the launcher name, not a requirement for the launcher itself.
+
+If Windows does not find `ksnip-pyqt6`, start the launcher by path. It works from
+any PowerShell window, activated or not:
 
 ```powershell
 $HOME\ksnip\.venv\Scripts\ksnip-pyqt6.exe
@@ -537,10 +543,26 @@ $HOME\ksnip\.venv\Scripts\ksnip-pyqt6.exe
 If you downloaded the ZIP instead of cloning, replace `$HOME\ksnip` with the
 folder where you extracted it.
 
-You can also right-click
-`C:\Users\<your-name>\ksnip\.venv\Scripts\ksnip-pyqt6.exe`, choose **Send to →
-Desktop (create shortcut)**, and launch it from the desktop. The path will
-contain your actual Windows user name instead of `<your-name>`.
+If several Python installations have ksnip_py (a virtual environment and a global
+one, for example), the command starts the first one on `PATH`, and the OCR packages
+and models come from that installation. Use these commands to see which one is
+running:
+
+| Command | What it tells you |
+| --- | --- |
+| `(Get-Command ksnip-pyqt6).Source` | The launcher that the command actually starts |
+| `ksnip-pyqt6 --version` | The application version (the same in every copy) |
+| `python -c "import ksnip_py; print(ksnip_py.__file__)"` | The source tree the current `python` imports |
+| `python -m pip show ksnip-pyqt6` | Where the package is installed and its editable project location |
+
+Run the third command with and without activation to compare: with `.venv`
+activated it points inside the environment; otherwise it may point to another
+installation. If the OCR works in one and not in the other, the engine is installed
+in the first but not in the second.
+
+You can also right-click the `ksnip-pyqt6.exe` launcher, choose **Send to →
+Desktop (create shortcut)**, and launch it from the desktop. The path will contain
+your actual Windows user name instead of `<your-name>`.
 
 ### OCR on Windows (works from source)
 
