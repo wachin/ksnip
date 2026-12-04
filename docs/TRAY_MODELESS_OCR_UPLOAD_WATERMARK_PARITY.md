@@ -36,10 +36,12 @@ existing customized behavior and require approval first.
 ## System tray details
 
 The Python tray menu contains the complete capture set and the essential file
-actions. Its configured default action matches C++: any non-context activation
-either restores the editor or triggers the selected capture action. Tray use,
-minimize, close, startup-minimized, notifications, default action, and default
-capture mode are persisted.
+actions. With the default *Show* action, a single click toggles the editor on
+Windows: it restores the window when it is hidden or minimized, and hides it to the
+tray when it is already in front (like the taskbar button). A double click always
+restores it. When the default action is a capture, every non-context activation
+triggers that capture instead. Tray use, minimize, close, startup-minimized,
+notifications, default action, and default capture mode are persisted.
 
 Known differences:
 

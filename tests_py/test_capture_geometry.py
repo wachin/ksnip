@@ -148,6 +148,51 @@ class TrayRestoreStateTest(unittest.TestCase):
 
         self.assertFalse(self.window.isMaximized())
 
+    def test_a_single_tray_click_toggles_the_window(self):
+        from PyQt6.QtWidgets import QSystemTrayIcon
+
+        trigger = QSystemTrayIcon.ActivationReason.Trigger
+        self.window.showNormal()
+        self.app.processEvents()
+        self.assertFalse(self.window.isHidden())
+
+        self.window._handle_tray_activated(trigger)
+        self.app.processEvents()
+        self.assertTrue(
+            self.window.isHidden(), "the first tray click did not hide the window"
+        )
+
+        self.window._handle_tray_activated(trigger)
+        self.app.processEvents()
+        self.assertFalse(
+            self.window.isHidden(), "the second tray click did not restore the window"
+        )
+
+    def test_a_double_tray_click_keeps_the_window_visible(self):
+        from PyQt6.QtWidgets import QSystemTrayIcon
+
+        self.window.showNormal()
+        self.app.processEvents()
+
+        self.window._handle_tray_activated(
+            QSystemTrayIcon.ActivationReason.DoubleClick
+        )
+        self.app.processEvents()
+        self.assertFalse(self.window.isHidden())
+
+    def test_the_capture_action_is_not_toggled_by_a_tray_click(self):
+        from PyQt6.QtWidgets import QSystemTrayIcon
+
+        self.s.setValue("tray/default_action", "capture")
+        self.window._trigger_tray_default_action = MagicMock()
+        self.window.showNormal()
+        self.app.processEvents()
+
+        self.window._handle_tray_activated(QSystemTrayIcon.ActivationReason.Trigger)
+
+        self.window._trigger_tray_default_action.assert_called_once()
+        self.assertFalse(self.window.isHidden())
+
     def test_minimizing_sends_the_window_to_the_tray(self):
         """Hiding during the native minimize leaves the window mapped again."""
 

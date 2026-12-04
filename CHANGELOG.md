@@ -2,6 +2,14 @@
 
 ## Unreleased
 
+### Tray icon toggles the window
+
+* With the tray icon enabled (the default), a single click now toggles the window:
+  it restores it when it is hidden or minimized and hides it to the tray when it is
+  already in front, so the icon behaves like the Windows taskbar button. A double
+  click always restores the window, and a configured capture default action keeps
+  working unchanged.
+
 ### Faster OCR on Windows (OCR build)
 
 * The integrated RapidOCR engine no longer upscales small screenshots: the detection

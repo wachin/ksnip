@@ -5825,7 +5825,22 @@ class MainWindow(QMainWindow):
         self.show_from_tray()
 
     def _handle_tray_activated(self, reason: QSystemTrayIcon.ActivationReason) -> None:
-        if reason != QSystemTrayIcon.ActivationReason.Context:
+        if reason == QSystemTrayIcon.ActivationReason.Context:
+            return
+        # A double click must always restore the window. Windows sends Trigger and
+        # then DoubleClick, so this also undoes the hide of the first event.
+        if reason == QSystemTrayIcon.ActivationReason.DoubleClick:
+            self._trigger_tray_default_action()
+            return
+        action = str(self._settings.value("tray/default_action", "show"))
+        if action != "show":
+            self._trigger_tray_default_action()
+            return
+        # With the Show action a single click toggles the window like the taskbar
+        # button: hide it when it is already in front, restore it otherwise.
+        if self.isVisible() and not self.isMinimized():
+            self.hide_to_tray()
+        else:
             self._trigger_tray_default_action()
 
     def close_other_pin_windows(self, current_window: PinWindow) -> None:
