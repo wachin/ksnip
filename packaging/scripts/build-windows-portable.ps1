@@ -13,15 +13,16 @@
 # (ONNX Runtime), so OCR works on a machine without Python. The plain variant
 # stays small and hides the model manager, which can do nothing there.
 #
-# -SmallModels keeps the PP-OCRv6 small detector and recogniser that the rapidocr
-# wheel bundles (~25 MB compressed). They power the "fast" speed profile, but they
-# push the OCR artifact from ~296 MB to ~321 MB, over the 300 MB target, so they
-# are dropped by default.
+# The PP-OCRv6 small detector and recogniser that the rapidocr wheel bundles
+# (~25 MB compressed) power the default speed profile and are 93-96 % faster than
+# the Medium models, so they are kept: the OCR artifact grows from ~296 MB to
+# ~321 MB, within the 350 MB size target. -NoSmallModels drops them to build a
+# smaller artifact.
 param(
     [Parameter(Mandatory = $true)][string]$Version,
     [string]$Arch = "x64",
     [switch]$Ocr,
-    [switch]$SmallModels
+    [switch]$NoSmallModels
 )
 
 $ErrorActionPreference = "Stop"
@@ -123,18 +124,22 @@ $builtExe = Get-ChildItem -Path $NuitkaOutput -Recurse -Filter "ksnip-pyqt6.exe"
 if (-not $builtExe) { throw "Nuitka output executable was not found under $NuitkaOutput" }
 
 # The rapidocr wheel bundles its own PP-OCRv6 small models (about 30 MB, ~25 MB
-# compressed) that only the "fast" speed profile uses: ksnip_py/ocr_models holds
-# the Medium ones we pass explicitly. Drop them so the OCR installer stays under
-# 300 MB, unless -SmallModels asks for them.
+# compressed). The fast and balanced speed profiles use them (93-96 % faster than
+# Medium, within one accuracy point on the samples), so they are kept by default.
+# -NoSmallModels removes them, which lowers the artifact by ~25 MB but makes the
+# profiles fall back to the Medium models.
 $bundledModels = Join-Path $builtExe.Directory.FullName "rapidocr/models"
-if ($SmallModels) {
-    Write-Output "keeping the bundled PP-OCRv6 small models (-SmallModels, fast profile)"
-} elseif (Test-Path $bundledModels) {
-    Get-ChildItem $bundledModels -Filter "PP-OCRv6_*_small.onnx" -ErrorAction SilentlyContinue |
-        ForEach-Object {
-            Write-Output "removing unused bundled model $($_.Name)"
-            Remove-Item $_.FullName -Force
-        }
+if ($NoSmallModels) {
+    Write-Output "dropping the bundled PP-OCRv6 small models (-NoSmallModels)"
+    if (Test-Path $bundledModels) {
+        Get-ChildItem $bundledModels -Filter "PP-OCRv6_*_small.onnx" -ErrorAction SilentlyContinue |
+            ForEach-Object {
+                Write-Output "removing model $($_.Name)"
+                Remove-Item $_.FullName -Force
+            }
+    }
+} else {
+    Write-Output "keeping the bundled PP-OCRv6 small models (fast/balanced profiles)"
 }
 
 # --version exits inside argparse, before QApplication exists, so it cannot

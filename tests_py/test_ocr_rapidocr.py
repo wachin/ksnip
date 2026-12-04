@@ -270,7 +270,7 @@ def test_the_table_path_reuses_the_shared_ocr(
     assert "| A |" in markdown
 
 
-def test_the_fast_profile_uses_the_small_models(
+def test_the_fast_and_balanced_profiles_use_the_small_models(
     tmp_path: Path, monkeypatch: pytest.MonkeyPatch
 ) -> None:
     for name in (
@@ -286,13 +286,17 @@ def test_the_fast_profile_uses_the_small_models(
 
     ocr_rapidocr.recognize("page.png", "latin", "fast")
     ocr_rapidocr.recognize("page.png", "latin", "balanced")
+    ocr_rapidocr.recognize("page.png", "latin", "accurate")
 
     fast_params = captured["ocr_params"][0]
     balanced_params = captured["ocr_params"][1]
+    accurate_params = captured["ocr_params"][2]
     assert fast_params["Det.model_path"].endswith("PP-OCRv6_det_small.onnx")
     assert fast_params["Rec.model_path"].endswith("PP-OCRv6_rec_small.onnx")
-    assert balanced_params["Det.model_path"].endswith("PP-OCRv6_det_medium.onnx")
-    assert balanced_params["Rec.model_path"].endswith("PP-OCRv6_rec_medium.onnx")
+    assert balanced_params["Det.model_path"].endswith("PP-OCRv6_det_small.onnx")
+    assert balanced_params["Rec.model_path"].endswith("PP-OCRv6_rec_small.onnx")
+    assert accurate_params["Det.model_path"].endswith("PP-OCRv6_det_medium.onnx")
+    assert accurate_params["Rec.model_path"].endswith("PP-OCRv6_rec_medium.onnx")
 
 
 def test_the_fast_profile_falls_back_to_medium_models(
@@ -313,7 +317,7 @@ def test_the_fast_profile_falls_back_to_medium_models(
 
 def test_the_profile_model_sets_are_mapped() -> None:
     assert ocr_rapidocr.model_set_for_profile("fast") == "small_both"
-    assert ocr_rapidocr.model_set_for_profile("balanced") == "medium"
+    assert ocr_rapidocr.model_set_for_profile("balanced") == "small_both"
     assert ocr_rapidocr.model_set_for_profile("accurate") == "medium"
 
 

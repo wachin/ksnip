@@ -126,7 +126,7 @@ DEFAULT_MODEL_SET = "medium"
 #: models; when they are not installed, :func:`model_paths` falls back to Medium.
 PROFILE_MODEL_SETS: dict[str, str] = {
     "fast": "small_both",
-    "balanced": "medium",
+    "balanced": "small_both",
     "accurate": "medium",
 }
 
