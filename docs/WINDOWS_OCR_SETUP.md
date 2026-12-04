@@ -41,7 +41,10 @@ only needed for the plain build. In the OCR variant:
   engine three seconds after the window opens, so the first OCR is not slower; turn
   it off to save memory.
 - *Settings → OCR → Speed profile* trades resolution for time: `balanced` (default,
-  1280 px), `fast` (960 px) and `accurate` (the previous 736 px behaviour).
+  1280 px), `fast` (960 px, and the PP-OCRv6 *small* models when they are installed)
+  and `accurate` (the previous 736 px behaviour with the Medium models). The small
+  models are 93-96 % faster but add ~25 MB compressed, so the release build keeps
+  them out; a build with `build-windows-portable.ps1 -SmallModels` includes them.
 - *Options → Model Manager…* is hidden in this variant: there is nothing to install.
 
 The measured timings, the before/after comparison and the accuracy per profile are

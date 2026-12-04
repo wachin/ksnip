@@ -1611,8 +1611,11 @@ by side.
 The OCR build pre-loads the engine a few seconds after start-up (can be disabled in
 *Settings → OCR → Pre-load the OCR engine at start-up*) and offers a speed profile
 under *Settings → OCR → Speed profile*: `balanced` (default) is about 30 % faster than
-the previous behaviour with the same accuracy on the samples, `fast` is faster still
-and `accurate` keeps the old resolution. The measurements are in
+the previous behaviour with the same accuracy on the samples; `fast` uses the
+PP-OCRv6 *small* models when they are installed (93-96 % faster, within one accuracy
+point on the samples) and falls back to the Medium models otherwise; `accurate` keeps
+the old resolution. The build keeps the small models out by default to stay under
+300 MB; `build-windows-portable.ps1 -SmallModels` ships them. The measurements are in
 [`docs/ocr-performance-windows.md`](docs/ocr-performance-windows.md) and the setup
 notes in [`docs/WINDOWS_OCR_SETUP.md`](docs/WINDOWS_OCR_SETUP.md).
 

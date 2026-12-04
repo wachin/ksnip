@@ -87,3 +87,103 @@ that sample (Cyrillic, Chinese, Arabic, emoji).
   machine.
 - The packaged-executable smoke test (`build-windows-portable.ps1`) still has to run
   in CI; the source suite and the engine paths are covered locally.
+
+## 2026-12-03 (second round) — where the time goes, and lighter models
+
+The first round left 30–125 s per image, still unusable. This round measures the
+stages, the ONNX threads and the PP-OCRv6 **small** models. Same machine, same
+runner (`packaging/scripts/measure_ocr.py`, which now reports the stages), 1 run per
+sample unless stated.
+
+### Phase A — stage breakdown (medium models, `balanced`)
+
+`det` and `rec` come from RapidOCR's `elapse_list`; `structure` is the SLANet+ part
+of the table path, timed apart from its OCR; `det_input` is the size the detector ran
+on (RapidOCR's own resize rule); `CPU` is process CPU time over wall time and logical
+cores.
+
+| Sample | Lines | det_input | CPU | det | rec | structure | Total | det % | rec % |
+| --- | ---: | --- | ---: | ---: | ---: | ---: | ---: | ---: | ---: |
+| `difficult_text_en.png` | 5 | 896x416 | 42 % | 9.21 s | 22.05 s | — | 32.80 s | 28 % | 67 % |
+| `english_text.png` | 10 | 1216x896 | 48 % | 24.12 s | 80.33 s | — | 104.49 s | 23 % | 77 % |
+| `clean table (en)` | 37 | 1280x512 | 45 % | 16.87 s | 58.73 s | 0.39 s | 76.03 s | 22 % | 77 % |
+| `symbols table (en)` | 33 | 1280x640 | 46 % | 17.68 s | 63.38 s | 0.44 s | 81.55 s | 22 % | 78 % |
+| `normal text (es)` | 10 | 1216x896 | 45 % | 24.66 s | 84.54 s | — | 110.44 s | 22 % | 77 % |
+| `difficult text (es)` | 5 | 896x416 | 37 % | 9.42 s | 21.45 s | — | 30.90 s | 30 % | 69 % |
+| `clean table (es)` | 37 | 1280x480 | 48 % | 12.71 s | 55.91 s | 0.31 s | 71.52 s | 18 % | 78 % |
+
+Conclusions: **recognition is 67–78 % of the time**, detection 18–30 %, the table
+structure (SLANet+) is negligible (0.3–0.4 s). The process uses only **37–48 % of the
+logical cores**, so the engine does not scale with them; that is why more threads
+alone cannot fix this (Phase B). The classifier stage does not appear at all
+(`Global.use_cls=False`).
+
+### Phase B — ONNX Runtime threads
+
+`difficult_text_en.png`, three recognitions per configuration, warm mean:
+
+| Configuration | warm | CPU | Change |
+| --- | ---: | ---: | ---: |
+| default | 31.13 s | 41 % | — |
+| `intra_op_num_threads=1` | 59.02 s | 21 % | +90 % |
+| `intra_op_num_threads=2` | 31.28 s | 37 % | +0.5 % |
+| `intra_op_num_threads=4` | 28.36 s | 57 % | −9 % |
+| `intra=4, inter=1` | 24.83 s | 59 % | −20 % |
+
+Not applied: the best combination is **−20 %**, below the 30 % threshold requested,
+and it only reaches 59 % CPU. The machine has 4 logical cores (2 physical, Kaby Lake
+low-power), which matches the ceiling. Documented instead of enabled.
+
+### Phase C — PP-OCRv6 small models (the main lever)
+
+The rapidocr wheel already contains `PP-OCRv6_det_small.onnx` (9.5 MB) and
+`PP-OCRv6_rec_small.onnx` (20.3 MB); the build was deleting them. Measurements with
+`--models` (1 run per cell, same process per combination):
+
+| Sample | medium | small det + small rec | Change | Accuracy medium / small_rec / small_both |
+| --- | ---: | ---: | ---: | --- |
+| `difficult_text_en.png` | 32.80 s | **1.36 s** | **−96 %** | 0.990 / 0.988 / 0.990 |
+| `english_text.png` | 104.49 s | **4.26 s** | **−96 %** | 0.999 / 0.999 / 0.999 |
+| `difficult_text_es.png` | 30.90 s | **1.76 s** | **−94 %** | 0.996 / 0.993 / 0.993 |
+| `clean table (en)` | 65.73 s | **2.77 s** | **−96 %** | 1.0 / 1.0 / 0.989 |
+| `clean table (es)` | 71.52 s | **4.78 s** | **−93 %** | 1.0 / 0.998 / 1.0 |
+| `symbols table (en)` | 81.55 s | **3.20 s** | **−96 %** | no reference; 516 / 492 / 481 characters |
+
+`medium det + small rec` sits in between (8.09 s on the difficult text, 16–19 s on the
+tables) with the same accuracy pattern.
+
+Accuracy checks requested for the small models: the Spanish hard text keeps `ñ`, `ü`,
+`á é í ó ú` and `¿?` (it only merges `é í` into `éí` and reads `1/l/I` as `1/1/I`),
+and the tables keep every data row. The differences found:
+
+- Spanish table, `fast`: the header cell `Importe (USD)` loses the `I` → `[mporte (USD)`.
+- English table, `fast`: the merged `Total 8,416.90` row keeps the label but loses the
+  amount.
+- `characters_table_en.png` degrades more with the small models (rare glyphs), and it
+  has no reference to score.
+
+**Size:** the two small models are 29.7 MB on disk, **25.3 MB compressed** (0.85
+ratio). The OCR artifact is 296 MB, so keeping them gives ~**321 MB**, over the
+300 MB target. `build-windows-portable.ps1` therefore keeps deleting them unless the
+new **`-SmallModels`** switch is used.
+
+### Phase D — batching and small recognition input
+
+- `Rec.rec_batch_num=16` on `clean_table_en` (medium): 73.94 s against 65.73 s, i.e.
+  no gain (within the noise, slightly worse). Not applied.
+- `Rec.rec_img_shape` (the recogniser input is 48x320) was not reduced: it changes
+  accuracy for small print and needs its own accuracy study. **Pending.**
+- `onnxruntime-directml` (GPU): documented as an idea only; not built, not shipped.
+
+### Recommendation
+
+- **Default profile stays `fast` only when the small models are shipped**; with the
+  current artifact (small models deleted) `fast` falls back to Medium and the default
+  remains `balanced`.
+- With `-SmallModels`, **`fast` becomes the recommended default**: 93–96 % faster on
+  every sample with at most 1 point of accuracy lost on the ones with a reference
+  (0.989 on the English table, 0.998 on the Spanish one), and it keeps `accurate =
+  Medium` unchanged.
+- The shipped OCR artifact stays under the size target because the small models stay
+  out by default; the price of shipping them is ~25 MB compressed.
+
