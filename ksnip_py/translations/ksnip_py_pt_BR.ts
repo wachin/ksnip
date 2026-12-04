@@ -1505,7 +1505,39 @@ A primeira execução carrega vários modelos e pode levar 1-3 minutos na CPU.</
       <source>Close ksnip PyQt6 and discard unsaved changes in open tabs?</source>
       <translation>Close ksnip PyQt6 and discard unsaved changes in open tabs?</translation>
     </message>
-  <message><source>Model Manager</source><translation>Gerenciador de modelos</translation></message><message><source>The OCR plugin failed to open: %1</source><translation>Não foi possível abrir o plugin de OCR: %1</translation></message></context>
+  <message><source>Model Manager</source><translation>Gerenciador de modelos</translation></message><message><source>The OCR plugin failed to open: %1</source><translation>Não foi possível abrir o plugin de OCR: %1</translation></message>
+<message>
+      <source>Text OCR (small model, 1-4 s, accuracy 0.99, weaker on symbols) ⬅</source>
+      <translation>OCR de texto (modelo pequeno, 1-4 s, precisão 0,99, pior em símbolos) ⬅</translation>
+    </message>
+<message>
+      <source>Text OCR (large model, 33-105 s, accuracy 0.99-1.0)</source>
+      <translation>OCR de texto (modelo grande, 33-105 s, precisão 0,99-1,0)</translation>
+    </message>
+<message>
+      <source>Tables + Markdown (small model, 3-5 s, accuracy 0.99, weaker on symbols) ⬅</source>
+      <translation>Tabelas + Markdown (modelo pequeno, 3-5 s, precisão 0,99, pior em símbolos) ⬅</translation>
+    </message>
+<message>
+      <source>Tables + Markdown (large model, 66-80 s, accuracy 1.0)</source>
+      <translation>Tabelas + Markdown (modelo grande, 66-80 s, precisão 1,0)</translation>
+    </message>
+<message>
+      <source>Diagnostics</source>
+      <translation>Diagnóstico</translation>
+    </message>
+<message>
+      <source>Start logging to file…</source>
+      <translation>Iniciar registro em arquivo…</translation>
+    </message>
+<message>
+      <source>Stop logging</source>
+      <translation>Parar registro</translation>
+    </message>
+<message>
+      <source>Open log folder</source>
+      <translation>Abrir pasta de registros</translation>
+    </message></context>
   <context>
     <name>ModelCard</name>
     <message>

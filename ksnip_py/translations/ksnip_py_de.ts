@@ -1505,7 +1505,87 @@ Der erste Start lädt mehrere Modelle und kann 1–3 Minuten auf der CPU dauern.
       <source>Close ksnip PyQt6 and discard unsaved changes in open tabs?</source>
       <translation>Close ksnip PyQt6 and discard unsaved changes in open tabs?</translation>
     </message>
-  <message><source>Model Manager</source><translation>Modell-Manager</translation></message><message><source>The OCR plugin failed to open: %1</source><translation>Das OCR-Plugin konnte nicht geöffnet werden: %1</translation></message></context>
+  <message><source>Model Manager</source><translation>Modell-Manager</translation></message><message><source>The OCR plugin failed to open: %1</source><translation>Das OCR-Plugin konnte nicht geöffnet werden: %1</translation></message>
+<message>
+      <source>Diagnostics</source>
+      <translation>Diagnostik</translation>
+    </message>
+<message>
+      <source>Stop logging</source>
+      <translation>Erfassung anhalten</translation>
+    </message>
+<message>
+      <source>Logging to %1</source>
+      <translation>Anmeldung bei %1</translation>
+    </message>
+<message>
+      <source>Open log folder</source>
+      <translation>Log-Ordner öffnen…</translation>
+    </message>
+<message>
+      <source>Logging stopped</source>
+      <translation>Erfassung angehalten</translation>
+    </message>
+<message>
+      <source>Save diagnostic log</source>
+      <translation>Diagnoseprotokoll</translation>
+    </message>
+<message>
+      <source>Text OCR (large model)</source>
+      <translation>Text-OCR (großes Modell)</translation>
+    </message>
+<message>
+      <source>Start logging to file…</source>
+      <translation>Protokollierung in Datei starten …</translation>
+    </message>
+<message>
+      <source>Tables + Markdown (large model)</source>
+      <translation>Tabellen + Markdown (großes Modell)</translation>
+    </message>
+<message>
+      <source>Log files (*.log);;All files (*)</source>
+      <translation>Protokolldateien (*.log);;Alle Dateien (*)</translation>
+    </message>
+<message>
+      <source>Text OCR (large model, 33-105 s, accuracy 0.99-1.0)</source>
+      <translation>Text-OCR (großes Modell, 33–105 s, Genauigkeit 0,99–1,0)</translation>
+    </message>
+<message>
+      <source>Tables + Markdown (large model, 66-80 s, accuracy 1.0)</source>
+      <translation>Tabellen + Markdown (großes Modell, 66–80 s, Genauigkeit 1,0)</translation>
+    </message>
+<message>
+      <source>An OCR task is already running; wait for it to finish.</source>
+      <translation>Eine OCR-Aufgabe wird bereits ausgeführt. Warten Sie, bis sie abgeschlossen ist.</translation>
+    </message>
+<message>
+      <source>Record what the application does, for diagnosing OCR problems</source>
+      <translation>Aufzeichnen, was die Anwendung tut, um OCR-Probleme zu diagnostizieren</translation>
+    </message>
+<message>
+      <source>Text OCR (small model, 1-4 s, accuracy 0.99, weaker on symbols) ⬅</source>
+      <translation>Text-OCR (kleines Modell, 1–4 s, Genauigkeit 0,99, schwächer bei Symbolen) ⬅</translation>
+    </message>
+<message>
+      <source>Tables + Markdown (small model, 3-5 s, accuracy 0.99, weaker on symbols) ⬅</source>
+      <translation>Tabellen + Markdown (kleines Modell, 3–5 s, Genauigkeit 0,99, schwächer bei Symbolen) ⬅</translation>
+    </message>
+<message>
+      <source>Most precise table reading: large PP-OCRv6 models with the SLANet+ table model (about 66-80 s). It keeps the rare glyphs and the diacritics that the small model loses.</source>
+      <translation>Genaueste Tabellenlesung: Große PP-OCRv6-Modelle mit dem SLANet+-Tabellenmodell (ca. 66–80 s). Es behält die seltenen Glyphen und die diakritischen Zeichen bei, die das kleine Modell verliert.</translation>
+    </message>
+<message>
+      <source>Most precise: integrated RapidOCR with the large PP-OCRv6 models (about 33-105 s per capture). It reads rare symbols, diacritics and non-Latin scripts noticeably better.</source>
+      <translation>Höchste Genauigkeit: Integriertes RapidOCR mit den großen PP-OCRv6-Modellen (ca. 33–105 s pro Aufnahme). Es liest seltene Symbole, diakritische Zeichen und nicht-lateinische Schriften deutlich besser.</translation>
+    </message>
+<message>
+      <source>Fastest: integrated RapidOCR with the small PP-OCRv6 models (about 1-4 s per capture, accuracy 0.99 on ordinary text). Rare symbols, Cyrillic, Arabic or Chinese can come out worse than with the large model.</source>
+      <translation>Am schnellsten: integriertes RapidOCR mit den kleinen PP-OCRv6-Modellen (ca. 1–4 s pro Aufnahme, Genauigkeit 0,99 bei normalem Text). Seltene Symbole, Kyrillisch, Arabisch oder Chinesisch können schlechter ausfallen als beim großen Modell.</translation>
+    </message>
+<message>
+      <source>Fastest table reading: small PP-OCRv6 models with the SLANet+ table model (about 3-5 s, accuracy 0.99 on the clean samples). Tables full of rare symbols or non-Latin text degrade more than with the large model.</source>
+      <translation>Schnellstes Tabellenlesen: Kleine PP-OCRv6-Modelle mit dem SLANet+-Tabellenmodell (ca. 3–5 s, Genauigkeit 0,99 bei den sauberen Beispielen). Tabellen voller seltener Symbole oder nicht-lateinischem Text verschlechtern sich stärker als beim großen Modell.</translation>
+    </message></context>
   <context>
     <name>ModelCard</name>
     <message>
@@ -2861,6 +2941,34 @@ Directory: %2</translation>
       <location filename="../settings_dialog.py" line="1129" />
       <source>Select OCR script</source>
       <translation>Select OCR script</translation>
+    </message>
+<message>
+      <source>Speed profile</source>
+      <translation>Geschwindigkeitsprofil</translation>
+    </message>
+<message>
+      <source>Accurate (slowest)</source>
+      <translation>Genau (am langsamsten)</translation>
+    </message>
+<message>
+      <source>Balanced (recommended)</source>
+      <translation>Ausgewogen (empfohlen)</translation>
+    </message>
+<message>
+      <source>Fast (small images, lower accuracy)</source>
+      <translation>Schnell (kleine Bilder, geringere Genauigkeit)</translation>
+    </message>
+<message>
+      <source>Pre-load the OCR engine at start-up (faster first OCR)</source>
+      <translation>OCR-Engine beim Start vorladen (schnellere erste OCR)</translation>
+    </message>
+<message>
+      <source>RapidOCR detection resolution: lower is faster but can miss small text</source>
+      <translation>Auflösung der RapidOCR-Erkennung: Eine niedrigere Auflösung ist schneller, kann aber kleinen Text übersehen</translation>
+    </message>
+<message>
+      <source>Loads the integrated RapidOCR engine in the background a few seconds after the window opens. Disable it to save memory.</source>
+      <translation>Lädt die integrierte RapidOCR-Engine einige Sekunden nach dem Öffnen des Fensters im Hintergrund. Deaktivieren Sie diese Option, um Speicherplatz zu sparen.</translation>
     </message>
   </context>
   <context>

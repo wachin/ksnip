@@ -1505,7 +1505,39 @@ Il primo avvio carica diversi modelli e può richiedere 1-3 minuti su CPU.</tran
       <source>Close ksnip PyQt6 and discard unsaved changes in open tabs?</source>
       <translation>Close ksnip PyQt6 and discard unsaved changes in open tabs?</translation>
     </message>
-  <message><source>Model Manager</source><translation>Gestione modelli</translation></message><message><source>The OCR plugin failed to open: %1</source><translation>Impossibile aprire il plugin OCR: %1</translation></message></context>
+  <message><source>Model Manager</source><translation>Gestione modelli</translation></message><message><source>The OCR plugin failed to open: %1</source><translation>Impossibile aprire il plugin OCR: %1</translation></message>
+<message>
+      <source>Text OCR (small model, 1-4 s, accuracy 0.99, weaker on symbols) ⬅</source>
+      <translation>OCR testo (modello piccolo, 1-4 s, precisione 0,99, peggiore sui simboli) ⬅</translation>
+    </message>
+<message>
+      <source>Text OCR (large model, 33-105 s, accuracy 0.99-1.0)</source>
+      <translation>OCR testo (modello grande, 33-105 s, precisione 0,99-1,0)</translation>
+    </message>
+<message>
+      <source>Tables + Markdown (small model, 3-5 s, accuracy 0.99, weaker on symbols) ⬅</source>
+      <translation>Tabelle + Markdown (modello piccolo, 3-5 s, precisione 0,99, peggiore sui simboli) ⬅</translation>
+    </message>
+<message>
+      <source>Tables + Markdown (large model, 66-80 s, accuracy 1.0)</source>
+      <translation>Tabelle + Markdown (modello grande, 66-80 s, precisione 1,0)</translation>
+    </message>
+<message>
+      <source>Diagnostics</source>
+      <translation>Diagnostica</translation>
+    </message>
+<message>
+      <source>Start logging to file…</source>
+      <translation>Avvia registrazione su file…</translation>
+    </message>
+<message>
+      <source>Stop logging</source>
+      <translation>Interrompi registrazione</translation>
+    </message>
+<message>
+      <source>Open log folder</source>
+      <translation>Apri cartella dei log</translation>
+    </message></context>
   <context>
     <name>ModelCard</name>
     <message>

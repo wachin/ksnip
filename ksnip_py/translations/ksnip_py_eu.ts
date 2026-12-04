@@ -1316,7 +1316,87 @@ Lehen exekuzioak modelu asko kargatzen ditu eta CPU-n 1-3 minutu iraun ditzake.<
       <location filename="../main_window.py" line="4925" />
       <source>Close ksnip PyQt6 and discard unsaved changes in open tabs?</source>
       <translation>Itxi ksnip PyQt6 eta kendu gorde gabeko aldaketak irekitako fitxetan?</translation></message>
-  <message><source>Model Manager</source><translation>Modelo-kudeatzailea</translation></message><message><source>The OCR plugin failed to open: %1</source><translation>Ezin izan da OCR plugina ireki: %1</translation></message></context>
+  <message><source>Model Manager</source><translation>Modelo-kudeatzailea</translation></message><message><source>The OCR plugin failed to open: %1</source><translation>Ezin izan da OCR plugina ireki: %1</translation></message>
+<message>
+      <source>Diagnostics</source>
+      <translation>Diagnostikoa</translation>
+    </message>
+<message>
+      <source>Stop logging</source>
+      <translation>Gelditu erregistroa</translation>
+    </message>
+<message>
+      <source>Logging to %1</source>
+      <translation type="unfinished" />
+    </message>
+<message>
+      <source>Open log folder</source>
+      <translation>Ireki erregistroen karpeta</translation>
+    </message>
+<message>
+      <source>Logging stopped</source>
+      <translation type="unfinished" />
+    </message>
+<message>
+      <source>Save diagnostic log</source>
+      <translation type="unfinished" />
+    </message>
+<message>
+      <source>Text OCR (large model)</source>
+      <translation type="unfinished" />
+    </message>
+<message>
+      <source>Start logging to file…</source>
+      <translation>Hasi fitxategian erregistratzen…</translation>
+    </message>
+<message>
+      <source>Tables + Markdown (large model)</source>
+      <translation type="unfinished" />
+    </message>
+<message>
+      <source>Log files (*.log);;All files (*)</source>
+      <translation type="unfinished" />
+    </message>
+<message>
+      <source>Text OCR (large model, 33-105 s, accuracy 0.99-1.0)</source>
+      <translation>Testuaren OCR (eredu handia, 33-105 s, zehaztasuna 0,99-1,0)</translation>
+    </message>
+<message>
+      <source>Tables + Markdown (large model, 66-80 s, accuracy 1.0)</source>
+      <translation>Taulak + Markdown (eredu handia, 66-80 s, zehaztasuna 1,0)</translation>
+    </message>
+<message>
+      <source>An OCR task is already running; wait for it to finish.</source>
+      <translation type="unfinished" />
+    </message>
+<message>
+      <source>Record what the application does, for diagnosing OCR problems</source>
+      <translation type="unfinished" />
+    </message>
+<message>
+      <source>Text OCR (small model, 1-4 s, accuracy 0.99, weaker on symbols) ⬅</source>
+      <translation>Testuaren OCR (eredu txikia, 1-4 s, zehaztasuna 0,99, sinboloetan ahulagoa) ⬅</translation>
+    </message>
+<message>
+      <source>Tables + Markdown (small model, 3-5 s, accuracy 0.99, weaker on symbols) ⬅</source>
+      <translation>Taulak + Markdown (eredu txikia, 3-5 s, zehaztasuna 0,99, sinboloetan ahulagoa) ⬅</translation>
+    </message>
+<message>
+      <source>Most precise table reading: large PP-OCRv6 models with the SLANet+ table model (about 66-80 s). It keeps the rare glyphs and the diacritics that the small model loses.</source>
+      <translation type="unfinished" />
+    </message>
+<message>
+      <source>Most precise: integrated RapidOCR with the large PP-OCRv6 models (about 33-105 s per capture). It reads rare symbols, diacritics and non-Latin scripts noticeably better.</source>
+      <translation type="unfinished" />
+    </message>
+<message>
+      <source>Fastest: integrated RapidOCR with the small PP-OCRv6 models (about 1-4 s per capture, accuracy 0.99 on ordinary text). Rare symbols, Cyrillic, Arabic or Chinese can come out worse than with the large model.</source>
+      <translation type="unfinished" />
+    </message>
+<message>
+      <source>Fastest table reading: small PP-OCRv6 models with the SLANet+ table model (about 3-5 s, accuracy 0.99 on the clean samples). Tables full of rare symbols or non-Latin text degrade more than with the large model.</source>
+      <translation type="unfinished" />
+    </message></context>
   <context>
     <name>ModelCard</name>
     <message>
@@ -2540,6 +2620,34 @@ Direktorioa: %2</translation></message>
       <location filename="../settings_dialog.py" line="1129" />
       <source>Select OCR script</source>
       <translation>Hautatu OCR gidoia</translation></message>
+<message>
+      <source>Speed profile</source>
+      <translation type="unfinished" />
+    </message>
+<message>
+      <source>Accurate (slowest)</source>
+      <translation type="unfinished" />
+    </message>
+<message>
+      <source>Balanced (recommended)</source>
+      <translation type="unfinished" />
+    </message>
+<message>
+      <source>Fast (small images, lower accuracy)</source>
+      <translation type="unfinished" />
+    </message>
+<message>
+      <source>Pre-load the OCR engine at start-up (faster first OCR)</source>
+      <translation type="unfinished" />
+    </message>
+<message>
+      <source>RapidOCR detection resolution: lower is faster but can miss small text</source>
+      <translation type="unfinished" />
+    </message>
+<message>
+      <source>Loads the integrated RapidOCR engine in the background a few seconds after the window opens. Disable it to save memory.</source>
+      <translation type="unfinished" />
+    </message>
   </context>
   <context>
     <name>SpellCheckTextEdit</name>

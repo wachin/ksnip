@@ -1505,7 +1505,87 @@ First run loads several models and may take 1–3 minutes on CPU.</source>
       <source>Close ksnip PyQt6 and discard unsaved changes in open tabs?</source>
       <translation>Close ksnip PyQt6 and discard unsaved changes in open tabs?</translation>
     </message>
-  <message><source>Model Manager</source><translation>Διαχείριση μοντέλων</translation></message><message><source>The OCR plugin failed to open: %1</source><translation>Δεν ήταν δυνατό το άνοιγμα της προσθήκης OCR: %1</translation></message></context>
+  <message><source>Model Manager</source><translation>Διαχείριση μοντέλων</translation></message><message><source>The OCR plugin failed to open: %1</source><translation>Δεν ήταν δυνατό το άνοιγμα της προσθήκης OCR: %1</translation></message>
+<message>
+      <source>Diagnostics</source>
+      <translation>Διαγνωστικά στοιχεία</translation>
+    </message>
+<message>
+      <source>Stop logging</source>
+      <translation>Διακοπή καταγραφής</translation>
+    </message>
+<message>
+      <source>Logging to %1</source>
+      <translation>Σύνδεση στο %1</translation>
+    </message>
+<message>
+      <source>Open log folder</source>
+      <translation>Άνοιγμα φακέλου αρχείου καταγραφής</translation>
+    </message>
+<message>
+      <source>Logging stopped</source>
+      <translation>Η καταγραφή σταμάτησε</translation>
+    </message>
+<message>
+      <source>Save diagnostic log</source>
+      <translation>Αποθήκευση αρχείου καταγραφής διαγνωστικών στοιχείων</translation>
+    </message>
+<message>
+      <source>Text OCR (large model)</source>
+      <translation>Οπτική αναγνώριση χαρακτήρων κειμένου (μεγάλο μοντέλο)</translation>
+    </message>
+<message>
+      <source>Start logging to file…</source>
+      <translation>Έναρξη καταγραφής σε αρχείο…</translation>
+    </message>
+<message>
+      <source>Tables + Markdown (large model)</source>
+      <translation>Πίνακες + Markdown (μεγάλο μοντέλο)</translation>
+    </message>
+<message>
+      <source>Log files (*.log);;All files (*)</source>
+      <translation>Αρχεία καταγραφής (*.log);;Όλα τα αρχεία (*)</translation>
+    </message>
+<message>
+      <source>Text OCR (large model, 33-105 s, accuracy 0.99-1.0)</source>
+      <translation>Οπτική αναγνώριση χαρακτήρων κειμένου (μεγάλο μοντέλο, 33-105 δευτ., ακρίβεια 0,99-1,0)</translation>
+    </message>
+<message>
+      <source>Tables + Markdown (large model, 66-80 s, accuracy 1.0)</source>
+      <translation>Πίνακες + Markdown (μεγάλο μοντέλο, 66-80 δευτ., ακρίβεια 1,0)</translation>
+    </message>
+<message>
+      <source>An OCR task is already running; wait for it to finish.</source>
+      <translation>Μια εργασία OCR εκτελείται ήδη. Περιμένετε να ολοκληρωθεί.</translation>
+    </message>
+<message>
+      <source>Record what the application does, for diagnosing OCR problems</source>
+      <translation>Καταγραφή των ενεργειών της εφαρμογής, για τη διάγνωση προβλημάτων OCR</translation>
+    </message>
+<message>
+      <source>Text OCR (small model, 1-4 s, accuracy 0.99, weaker on symbols) ⬅</source>
+      <translation>Οπτική αναγνώριση χαρακτήρων κειμένου (μικρό μοντέλο, 1-4 δευτ., ακρίβεια 0,99, χαμηλότερη απόδοση στα σύμβολα) ⬅</translation>
+    </message>
+<message>
+      <source>Tables + Markdown (small model, 3-5 s, accuracy 0.99, weaker on symbols) ⬅</source>
+      <translation>Πίνακες + Markdown (μικρό μοντέλο, 3-5 δευτ., ακρίβεια 0,99, χαμηλότερη απόδοση στα σύμβολα) ⬅</translation>
+    </message>
+<message>
+      <source>Most precise table reading: large PP-OCRv6 models with the SLANet+ table model (about 66-80 s). It keeps the rare glyphs and the diacritics that the small model loses.</source>
+      <translation>Η πιο ακριβής ανάγνωση πινάκων: μεγάλα μοντέλα PP-OCRv6 με το μοντέλο πινάκων SLANet+ (περίπου 66-80 δευτ.). Διατηρεί τα σπάνια γλυφικά και τα διακριτικά που χάνει το μικρό μοντέλο.</translation>
+    </message>
+<message>
+      <source>Most precise: integrated RapidOCR with the large PP-OCRv6 models (about 33-105 s per capture). It reads rare symbols, diacritics and non-Latin scripts noticeably better.</source>
+      <translation>Με τη μεγαλύτερη ακρίβεια: ενσωματωμένο RapidOCR με τα μεγάλα μοντέλα PP-OCRv6 (περίπου 33-105 δευτερόλεπτα ανά λήψη). Αναγνωρίζει αισθητά καλύτερα σπάνια σύμβολα, διακριτικά σημεία και μη λατινικά αλφάβητα.</translation>
+    </message>
+<message>
+      <source>Fastest: integrated RapidOCR with the small PP-OCRv6 models (about 1-4 s per capture, accuracy 0.99 on ordinary text). Rare symbols, Cyrillic, Arabic or Chinese can come out worse than with the large model.</source>
+      <translation>Ταχύτερο: ενσωματωμένο RapidOCR με τα μικρά μοντέλα PP-OCRv6 (περίπου 1-4 δευτερόλεπτα ανά λήψη, ακρίβεια 0,99 σε συνηθισμένο κείμενο). Τα σπάνια σύμβολα, τα κυριλλικά, τα αραβικά ή τα κινεζικά ενδέχεται να αποδίδονται χειρότερα σε σύγκριση με το μεγάλο μοντέλο.</translation>
+    </message>
+<message>
+      <source>Fastest table reading: small PP-OCRv6 models with the SLANet+ table model (about 3-5 s, accuracy 0.99 on the clean samples). Tables full of rare symbols or non-Latin text degrade more than with the large model.</source>
+      <translation>Ταχύτερη ανάγνωση πινάκων: μικρά μοντέλα PP-OCRv6 με το μοντέλο πινάκων SLANet+ (περίπου 3-5 δευτ., ακρίβεια 0,99 στα καθαρά δείγματα). Οι πίνακες που περιέχουν πολλά σπάνια σύμβολα ή μη λατινικό κείμενο υποβαθμίζονται περισσότερο σε σύγκριση με το μεγάλο μοντέλο.</translation>
+    </message></context>
   <context>
     <name>ModelCard</name>
     <message>
@@ -2861,6 +2941,34 @@ Directory: %2</translation>
       <location filename="../settings_dialog.py" line="1129" />
       <source>Select OCR script</source>
       <translation>Select OCR script</translation>
+    </message>
+<message>
+      <source>Speed profile</source>
+      <translation>Κατανομή ταχυτήτων</translation>
+    </message>
+<message>
+      <source>Accurate (slowest)</source>
+      <translation>Ακριβής (πιο αργή)</translation>
+    </message>
+<message>
+      <source>Balanced (recommended)</source>
+      <translation>Ισορροπημένη (συνιστάται)</translation>
+    </message>
+<message>
+      <source>Fast (small images, lower accuracy)</source>
+      <translation>Γρήγορη (μικρές εικόνες, χαμηλότερη ακρίβεια)</translation>
+    </message>
+<message>
+      <source>Pre-load the OCR engine at start-up (faster first OCR)</source>
+      <translation>Προφόρτωση της μηχανής OCR κατά την εκκίνηση (ταχύτερη πρώτη OCR)</translation>
+    </message>
+<message>
+      <source>RapidOCR detection resolution: lower is faster but can miss small text</source>
+      <translation>Ανάλυση ανίχνευσης RapidOCR: η χαμηλότερη είναι ταχύτερη, αλλά ενδέχεται να μην ανιχνεύσει μικρά κείμενα</translation>
+    </message>
+<message>
+      <source>Loads the integrated RapidOCR engine in the background a few seconds after the window opens. Disable it to save memory.</source>
+      <translation>Φορτώνει την ενσωματωμένη μηχανή RapidOCR στο παρασκήνιο λίγα δευτερόλεπτα μετά το άνοιγμα του παραθύρου. Απενεργοποιήστε τη για να εξοικονομήσετε μνήμη.</translation>
     </message>
   </context>
   <context>

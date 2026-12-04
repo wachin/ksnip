@@ -1505,7 +1505,87 @@ First run loads several models and may take 1–3 minutes on CPU.</source>
       <source>Close ksnip PyQt6 and discard unsaved changes in open tabs?</source>
       <translation>هل تريد إغلاق ksnip PyQt6 وتجاهل التغييرات غير المحفوظة في علامات التبويب المفتوحة؟</translation>
     </message>
-  <message><source>Model Manager</source><translation>مدير النماذج</translation></message><message><source>The OCR plugin failed to open: %1</source><translation>تعذّر فتح إضافة OCR: %1</translation></message></context>
+  <message><source>Model Manager</source><translation>مدير النماذج</translation></message><message><source>The OCR plugin failed to open: %1</source><translation>تعذّر فتح إضافة OCR: %1</translation></message>
+<message>
+      <source>Diagnostics</source>
+      <translation>.</translation>
+    </message>
+<message>
+      <source>Stop logging</source>
+      <translation>أوقف تسجيل الوقائع</translation>
+    </message>
+<message>
+      <source>Logging to %1</source>
+      <translation>تسجيل الدخول إلى %1</translation>
+    </message>
+<message>
+      <source>Open log folder</source>
+      <translation>باز کردن پوشه وقایع</translation>
+    </message>
+<message>
+      <source>Logging stopped</source>
+      <translation>تم إيقاف التسجيل</translation>
+    </message>
+<message>
+      <source>Save diagnostic log</source>
+      <translation>سجل التشخيص</translation>
+    </message>
+<message>
+      <source>Text OCR (large model)</source>
+      <translation>التعرف الضوئي على الحروف (نموذج كبير)</translation>
+    </message>
+<message>
+      <source>Start logging to file…</source>
+      <translation>بدء التسجيل في الملف...</translation>
+    </message>
+<message>
+      <source>Tables + Markdown (large model)</source>
+      <translation>الجداول + Markdown (نموذج كبير)</translation>
+    </message>
+<message>
+      <source>Log files (*.log);;All files (*)</source>
+      <translation>ملفات السجل (*.log )؛؛جميع الملفات (*)</translation>
+    </message>
+<message>
+      <source>Text OCR (large model, 33-105 s, accuracy 0.99-1.0)</source>
+      <translation>التعرّف الضوئي على الحروف (نموذج كبير، 33-105 ثانية، الدقة 0.99-1.0)</translation>
+    </message>
+<message>
+      <source>Tables + Markdown (large model, 66-80 s, accuracy 1.0)</source>
+      <translation>الجداول + Markdown (نموذج كبير، 66-80 ثانية، الدقة 1.0)</translation>
+    </message>
+<message>
+      <source>An OCR task is already running; wait for it to finish.</source>
+      <translation>مهمة التعرف الضوئي على الحروف (OCR) قيد التشغيل بالفعل؛ انتظر حتى تنتهي.</translation>
+    </message>
+<message>
+      <source>Record what the application does, for diagnosing OCR problems</source>
+      <translation>تسجيل ما يفعله التطبيق، لتشخيص مشاكل التعرف الضوئي على الحروف (OCR)</translation>
+    </message>
+<message>
+      <source>Text OCR (small model, 1-4 s, accuracy 0.99, weaker on symbols) ⬅</source>
+      <translation>التعرف الضوئي على الحروف (نموذج صغير، 1-4 ثوانٍ، دقة 0.99، أضعف في الرموز) ⬅</translation>
+    </message>
+<message>
+      <source>Tables + Markdown (small model, 3-5 s, accuracy 0.99, weaker on symbols) ⬅</source>
+      <translation>الجداول + Markdown (نموذج صغير، 3-5 ثوانٍ، الدقة 0.99، أضعف في الرموز) ⬅</translation>
+    </message>
+<message>
+      <source>Most precise table reading: large PP-OCRv6 models with the SLANet+ table model (about 66-80 s). It keeps the rare glyphs and the diacritics that the small model loses.</source>
+      <translation>أدق قراءة للجداول: نماذج PP-OCRv6 الكبيرة مع نموذج الجدول SLANet+ (حوالي 66-80 ثانية). يحافظ على الرموز النادرة وعلامات التشكيل التي يفقدها النموذج الصغير.</translation>
+    </message>
+<message>
+      <source>Most precise: integrated RapidOCR with the large PP-OCRv6 models (about 33-105 s per capture). It reads rare symbols, diacritics and non-Latin scripts noticeably better.</source>
+      <translation>الأكثر دقة: RapidOCR مدمج مع نماذج PP-OCRv6 الكبيرة (حوالي 33-105 ثانية لكل التقاط). تقرأ الرموز النادرة وعلامات التشكيل والحروف غير اللاتينية بشكل أفضل بشكل ملحوظ.</translation>
+    </message>
+<message>
+      <source>Fastest: integrated RapidOCR with the small PP-OCRv6 models (about 1-4 s per capture, accuracy 0.99 on ordinary text). Rare symbols, Cyrillic, Arabic or Chinese can come out worse than with the large model.</source>
+      <translation>الأسرع: RapidOCR مدمج مع نماذج PP-OCRv6 الصغيرة (حوالي 1-4 ثوانٍ لكل التقاط، ودقة 0.99 على النص العادي). قد تظهر الرموز النادرة أو الحروف السيريلية أو العربية أو الصينية بشكل أسوأ مما هي عليه مع النموذج الكبير.</translation>
+    </message>
+<message>
+      <source>Fastest table reading: small PP-OCRv6 models with the SLANet+ table model (about 3-5 s, accuracy 0.99 on the clean samples). Tables full of rare symbols or non-Latin text degrade more than with the large model.</source>
+      <translation>أسرع قراءة للجداول: نماذج PP-OCRv6 الصغيرة مع نموذج الجداول SLANet+ (حوالي 3-5 ثوانٍ، دقة 0.99 على العينات النظيفة). تتدهور الجداول المليئة بالرموز النادرة أو النص غير اللاتيني أكثر مما يحدث مع النموذج الكبير.</translation>
+    </message></context>
   <context>
     <name>ModelCard</name>
     <message>
@@ -2861,6 +2941,34 @@ Directory: %2</source>
       <location filename="../settings_dialog.py" line="1129" />
       <source>Select OCR script</source>
       <translation>حدد برنامج التعرف الضوئي على الحروف (OCR).</translation>
+    </message>
+<message>
+      <source>Speed profile</source>
+      <translation>نمط السرعة</translation>
+    </message>
+<message>
+      <source>Accurate (slowest)</source>
+      <translation>دقيق (الأبطأ)</translation>
+    </message>
+<message>
+      <source>Balanced (recommended)</source>
+      <translation>متوازن (موصى به)</translation>
+    </message>
+<message>
+      <source>Fast (small images, lower accuracy)</source>
+      <translation>سريع (صور صغيرة، دقة أقل)</translation>
+    </message>
+<message>
+      <source>Pre-load the OCR engine at start-up (faster first OCR)</source>
+      <translation>تحميل محرك التعرف الضوئي على الحروف (OCR) مسبقًا عند بدء التشغيل (أول عملية للتعرف الضوئي على الحروف (OCR) أسرع)</translation>
+    </message>
+<message>
+      <source>RapidOCR detection resolution: lower is faster but can miss small text</source>
+      <translation>دقة اكتشاف RapidOCR: تكون السرعة أكبر كلما كانت الدقة أقل، ولكن قد يتم تجاهل النصوص الصغيرة</translation>
+    </message>
+<message>
+      <source>Loads the integrated RapidOCR engine in the background a few seconds after the window opens. Disable it to save memory.</source>
+      <translation>يقوم بتحميل محرك RapidOCR المدمج في الخلفية بعد بضع ثوانٍ من فتح النافذة. قم بتعطيله لتوفير الذاكرة.</translation>
     </message>
   </context>
   <context>

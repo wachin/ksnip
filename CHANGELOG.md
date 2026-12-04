@@ -2,6 +2,15 @@
 
 ## Unreleased
 
+### Translations for the new OCR and diagnostics entries
+
+* The four OCR menu entries, the *Diagnostics* submenu (start/stop logging, open log
+  folder), the pre-load checkbox and the speed-profile combo are now translated into
+  all 41 languages shipped in `ksnip_py/translations`. The strings were added with
+  `packaging/scripts/translate_new_ocr_strings.py` (machine-assisted for the first
+  languages, hand-written for the rest after the free service hit its rate limit) and
+  the `.qm` catalogs were recompiled; a review by native speakers is welcome.
+
 ### OCR crash on Windows fixed and a diagnostic log added
 
 * Fixed the crash that looked like a freeze: **onnxruntime must be imported before

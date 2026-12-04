@@ -1291,7 +1291,39 @@ First run loads several models and may take 1–3 minutes on CPU.</source>
       <location filename="../main_window.py" line="4925" />
       <source>Close ksnip PyQt6 and discard unsaved changes in open tabs?</source>
       <translation>ksnip PyQt6 වසන්න සහ විවෘත ටැබ් වල නොසුරකින වෙනස්කම් ඉවත දමන්නද?</translation></message>
-  <message><source>Model Manager</source><translation>මාදිලි කළමනාකරු</translation></message><message><source>The OCR plugin failed to open: %1</source><translation>OCR ප්ලගිනය විවෘත කළ නොහැකි විය: %1</translation></message></context>
+  <message><source>Model Manager</source><translation>මාදිලි කළමනාකරු</translation></message><message><source>The OCR plugin failed to open: %1</source><translation>OCR ප්ලගිනය විවෘත කළ නොහැකි විය: %1</translation></message>
+<message>
+      <source>Text OCR (small model, 1-4 s, accuracy 0.99, weaker on symbols) ⬅</source>
+      <translation>පෙළ OCR (කුඩා ආකෘතිය, 1-4 තත්, නිරවද්‍යතාව 0.99, සංකේත සඳහා දුර්වල) ⬅</translation>
+    </message>
+<message>
+      <source>Text OCR (large model, 33-105 s, accuracy 0.99-1.0)</source>
+      <translation>පෙළ OCR (විශාල ආකෘතිය, 33-105 තත්, නිරවද්‍යතාව 0.99-1.0)</translation>
+    </message>
+<message>
+      <source>Tables + Markdown (small model, 3-5 s, accuracy 0.99, weaker on symbols) ⬅</source>
+      <translation>වගු + Markdown (කුඩා ආකෘතිය, 3-5 තත්, නිරවද්‍යතාව 0.99, සංකේත සඳහා දුර්වල) ⬅</translation>
+    </message>
+<message>
+      <source>Tables + Markdown (large model, 66-80 s, accuracy 1.0)</source>
+      <translation>වගු + Markdown (විශාල ආකෘතිය, 66-80 තත්, නිරවද්‍යතාව 1.0)</translation>
+    </message>
+<message>
+      <source>Diagnostics</source>
+      <translation>රෝග විනිශ්චය</translation>
+    </message>
+<message>
+      <source>Start logging to file…</source>
+      <translation>ගොනුවට ලොග් කිරීම අරඹන්න…</translation>
+    </message>
+<message>
+      <source>Stop logging</source>
+      <translation>ලොග් කිරීම නවත්වන්න</translation>
+    </message>
+<message>
+      <source>Open log folder</source>
+      <translation>ලොග් ෆෝල්ඩරය විවෘත කරන්න</translation>
+    </message></context>
   <context>
     <name>ModelCard</name>
     <message>

@@ -1278,7 +1278,39 @@ First run loads several models and may take 1–3 minutes on CPU.</source>
       <location filename="../main_window.py" line="4925" />
       <source>Close ksnip PyQt6 and discard unsaved changes in open tabs?</source>
       <translation>დაიხუროს ksnip PyQt6 და გაუქმდეს შენახული ცვლილებები ღია ჩანართებში?</translation></message>
-  <message><source>Model Manager</source><translation>მოდელების მმართველი</translation></message><message><source>The OCR plugin failed to open: %1</source><translation>OCR დანამატის გახსნა ვერ მოხერხდა: %1</translation></message></context>
+  <message><source>Model Manager</source><translation>მოდელების მმართველი</translation></message><message><source>The OCR plugin failed to open: %1</source><translation>OCR დანამატის გახსნა ვერ მოხერხდა: %1</translation></message>
+<message>
+      <source>Text OCR (small model, 1-4 s, accuracy 0.99, weaker on symbols) ⬅</source>
+      <translation>ტექსტის OCR (პატარა მოდელი, 1-4 წმ, სიზუსტე 0.99, სიმბოლოებზე სუსტი) ⬅</translation>
+    </message>
+<message>
+      <source>Text OCR (large model, 33-105 s, accuracy 0.99-1.0)</source>
+      <translation>ტექსტის OCR (დიდი მოდელი, 33-105 წმ, სიზუსტე 0.99-1.0)</translation>
+    </message>
+<message>
+      <source>Tables + Markdown (small model, 3-5 s, accuracy 0.99, weaker on symbols) ⬅</source>
+      <translation>ცხრილები + Markdown (პატარა მოდელი, 3-5 წმ, სიზუსტე 0.99, სიმბოლოებზე სუსტი) ⬅</translation>
+    </message>
+<message>
+      <source>Tables + Markdown (large model, 66-80 s, accuracy 1.0)</source>
+      <translation>ცხრილები + Markdown (დიდი მოდელი, 66-80 წმ, სიზუსტე 1.0)</translation>
+    </message>
+<message>
+      <source>Diagnostics</source>
+      <translation>დიაგნოსტიკა</translation>
+    </message>
+<message>
+      <source>Start logging to file…</source>
+      <translation>ფაილში ჩაწერის დაწყება…</translation>
+    </message>
+<message>
+      <source>Stop logging</source>
+      <translation>ჩაწერის შეჩერება</translation>
+    </message>
+<message>
+      <source>Open log folder</source>
+      <translation>ლოგების საქაღალდის გახსნა</translation>
+    </message></context>
   <context>
     <name>ModelCard</name>
     <message>

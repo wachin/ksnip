@@ -1558,6 +1558,54 @@ La primera ejecución carga varios modelos y puede tardar de 1 a 3 minutos en CP
       <source>Mirrored selected items</source>
       <translation>Anotaciones seleccionadas volteadas</translation>
     </message>
+<message>
+      <source>Diagnostics</source>
+      <translation>Diagnóstico</translation>
+    </message>
+<message>
+      <source>Stop logging</source>
+      <translation>Detener el registro</translation>
+    </message>
+<message>
+      <source>Logging to %1</source>
+      <translation>Registrando en %1</translation>
+    </message>
+<message>
+      <source>Open log folder</source>
+      <translation>Abrir la carpeta del registro</translation>
+    </message>
+<message>
+      <source>Logging stopped</source>
+      <translation>Registro detenido</translation>
+    </message>
+<message>
+      <source>Save diagnostic log</source>
+      <translation>Guardar el registro de diagnóstico</translation>
+    </message>
+<message>
+      <source>Text OCR (large model)</source>
+      <translation>Texto OCR (modelo grande)</translation>
+    </message>
+<message>
+      <source>Start logging to file…</source>
+      <translation>Iniciar registro en archivo…</translation>
+    </message>
+<message>
+      <source>Tables + Markdown (large model)</source>
+      <translation>Tablas + Markdown (modelo grande)</translation>
+    </message>
+<message>
+      <source>Log files (*.log);;All files (*)</source>
+      <translation>Archivos de registro (*.log);;Todos los archivos (*)</translation>
+    </message>
+<message>
+      <source>An OCR task is already running; wait for it to finish.</source>
+      <translation>Ya hay una tarea de OCR en curso; espera a que termine.</translation>
+    </message>
+<message>
+      <source>Record what the application does, for diagnosing OCR problems</source>
+      <translation>Registrar lo que hace la aplicación, para diagnosticar problemas de OCR</translation>
+    </message>
 </context>
   <context>
     <name>ModelCard</name>

@@ -1505,7 +1505,39 @@ First run loads several models and may take 1–3 minutes on CPU.</source>
       <source>Close ksnip PyQt6 and discard unsaved changes in open tabs?</source>
       <translation>Close ksnip PyQt6 and discard unsaved changes in open tabs?</translation>
     </message>
-  <message><source>Model Manager</source><translation>モデルマネージャー</translation></message><message><source>The OCR plugin failed to open: %1</source><translation>OCR プラグインを開けませんでした：%1</translation></message></context>
+  <message><source>Model Manager</source><translation>モデルマネージャー</translation></message><message><source>The OCR plugin failed to open: %1</source><translation>OCR プラグインを開けませんでした：%1</translation></message>
+<message>
+      <source>Text OCR (small model, 1-4 s, accuracy 0.99, weaker on symbols) ⬅</source>
+      <translation>テキスト OCR（小モデル、1-4 秒、精度 0.99、記号は弱め）⬅</translation>
+    </message>
+<message>
+      <source>Text OCR (large model, 33-105 s, accuracy 0.99-1.0)</source>
+      <translation>テキスト OCR（大モデル、33-105 秒、精度 0.99-1.0）</translation>
+    </message>
+<message>
+      <source>Tables + Markdown (small model, 3-5 s, accuracy 0.99, weaker on symbols) ⬅</source>
+      <translation>表 + Markdown（小モデル、3-5 秒、精度 0.99、記号は弱め）⬅</translation>
+    </message>
+<message>
+      <source>Tables + Markdown (large model, 66-80 s, accuracy 1.0)</source>
+      <translation>表 + Markdown（大モデル、66-80 秒、精度 1.0）</translation>
+    </message>
+<message>
+      <source>Diagnostics</source>
+      <translation>診断</translation>
+    </message>
+<message>
+      <source>Start logging to file…</source>
+      <translation>ファイルへのログ記録を開始…</translation>
+    </message>
+<message>
+      <source>Stop logging</source>
+      <translation>ログ記録を停止</translation>
+    </message>
+<message>
+      <source>Open log folder</source>
+      <translation>ログフォルダーを開く</translation>
+    </message></context>
   <context>
     <name>ModelCard</name>
     <message>

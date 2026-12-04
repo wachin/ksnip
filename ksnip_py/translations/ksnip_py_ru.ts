@@ -1505,7 +1505,39 @@ First run loads several models and may take 1–3 minutes on CPU.</source>
       <source>Close ksnip PyQt6 and discard unsaved changes in open tabs?</source>
       <translation>Close ksnip PyQt6 and discard unsaved changes in open tabs?</translation>
     </message>
-  <message><source>Model Manager</source><translation>Менеджер моделей</translation></message><message><source>The OCR plugin failed to open: %1</source><translation>Не удалось открыть OCR-плагин: %1</translation></message></context>
+  <message><source>Model Manager</source><translation>Менеджер моделей</translation></message><message><source>The OCR plugin failed to open: %1</source><translation>Не удалось открыть OCR-плагин: %1</translation></message>
+<message>
+      <source>Text OCR (small model, 1-4 s, accuracy 0.99, weaker on symbols) ⬅</source>
+      <translation>Распознавание текста (малая модель, 1-4 с, точность 0,99, хуже на символах) ⬅</translation>
+    </message>
+<message>
+      <source>Text OCR (large model, 33-105 s, accuracy 0.99-1.0)</source>
+      <translation>Распознавание текста (большая модель, 33-105 с, точность 0,99-1,0)</translation>
+    </message>
+<message>
+      <source>Tables + Markdown (small model, 3-5 s, accuracy 0.99, weaker on symbols) ⬅</source>
+      <translation>Таблицы + Markdown (малая модель, 3-5 с, точность 0,99, хуже на символах) ⬅</translation>
+    </message>
+<message>
+      <source>Tables + Markdown (large model, 66-80 s, accuracy 1.0)</source>
+      <translation>Таблицы + Markdown (большая модель, 66-80 с, точность 1,0)</translation>
+    </message>
+<message>
+      <source>Diagnostics</source>
+      <translation>Диагностика</translation>
+    </message>
+<message>
+      <source>Start logging to file…</source>
+      <translation>Начать запись в файл…</translation>
+    </message>
+<message>
+      <source>Stop logging</source>
+      <translation>Остановить запись</translation>
+    </message>
+<message>
+      <source>Open log folder</source>
+      <translation>Открыть папку журналов</translation>
+    </message></context>
   <context>
     <name>ModelCard</name>
     <message>

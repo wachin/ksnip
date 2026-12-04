@@ -1505,7 +1505,39 @@ Ensimmäinen suoritus lataa useita malleja ja voi kestää 1-3 minuuttia CPU:lla
       <source>Close ksnip PyQt6 and discard unsaved changes in open tabs?</source>
       <translation>Close ksnip PyQt6 and discard unsaved changes in open tabs?</translation>
     </message>
-  <message><source>Model Manager</source><translation>Mallien hallinta</translation></message><message><source>The OCR plugin failed to open: %1</source><translation>OCR-laajennusta ei voitu avata: %1</translation></message></context>
+  <message><source>Model Manager</source><translation>Mallien hallinta</translation></message><message><source>The OCR plugin failed to open: %1</source><translation>OCR-laajennusta ei voitu avata: %1</translation></message>
+<message>
+      <source>Text OCR (small model, 1-4 s, accuracy 0.99, weaker on symbols) ⬅</source>
+      <translation>Tekstin OCR (pieni malli, 1-4 s, tarkkuus 0,99, heikompi symboleilla) ⬅</translation>
+    </message>
+<message>
+      <source>Text OCR (large model, 33-105 s, accuracy 0.99-1.0)</source>
+      <translation>Tekstin OCR (suuri malli, 33-105 s, tarkkuus 0,99-1,0)</translation>
+    </message>
+<message>
+      <source>Tables + Markdown (small model, 3-5 s, accuracy 0.99, weaker on symbols) ⬅</source>
+      <translation>Taulukot + Markdown (pieni malli, 3-5 s, tarkkuus 0,99, heikompi symboleilla) ⬅</translation>
+    </message>
+<message>
+      <source>Tables + Markdown (large model, 66-80 s, accuracy 1.0)</source>
+      <translation>Taulukot + Markdown (suuri malli, 66-80 s, tarkkuus 1,0)</translation>
+    </message>
+<message>
+      <source>Diagnostics</source>
+      <translation>Diagnostiikka</translation>
+    </message>
+<message>
+      <source>Start logging to file…</source>
+      <translation>Aloita lokitus tiedostoon…</translation>
+    </message>
+<message>
+      <source>Stop logging</source>
+      <translation>Lopeta lokitus</translation>
+    </message>
+<message>
+      <source>Open log folder</source>
+      <translation>Avaa lokikansio</translation>
+    </message></context>
   <context>
     <name>ModelCard</name>
     <message>

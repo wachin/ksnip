@@ -1505,7 +1505,39 @@ Az első futtatás betölt több modellt és 1-3 percig tarthat a CPU-n.</transl
       <source>Close ksnip PyQt6 and discard unsaved changes in open tabs?</source>
       <translation>Close ksnip PyQt6 and discard unsaved changes in open tabs?</translation>
     </message>
-  <message><source>Model Manager</source><translation>Modellkezelő</translation></message><message><source>The OCR plugin failed to open: %1</source><translation>Az OCR beépülő modult nem sikerült megnyitni: %1</translation></message></context>
+  <message><source>Model Manager</source><translation>Modellkezelő</translation></message><message><source>The OCR plugin failed to open: %1</source><translation>Az OCR beépülő modult nem sikerült megnyitni: %1</translation></message>
+<message>
+      <source>Text OCR (small model, 1-4 s, accuracy 0.99, weaker on symbols) ⬅</source>
+      <translation>Szöveg-OCR (kis modell, 1-4 s, pontosság 0,99, gyengébb szimbólumoknál) ⬅</translation>
+    </message>
+<message>
+      <source>Text OCR (large model, 33-105 s, accuracy 0.99-1.0)</source>
+      <translation>Szöveg-OCR (nagy modell, 33-105 s, pontosság 0,99-1,0)</translation>
+    </message>
+<message>
+      <source>Tables + Markdown (small model, 3-5 s, accuracy 0.99, weaker on symbols) ⬅</source>
+      <translation>Táblázatok + Markdown (kis modell, 3-5 s, pontosság 0,99, gyengébb szimbólumoknál) ⬅</translation>
+    </message>
+<message>
+      <source>Tables + Markdown (large model, 66-80 s, accuracy 1.0)</source>
+      <translation>Táblázatok + Markdown (nagy modell, 66-80 s, pontosság 1,0)</translation>
+    </message>
+<message>
+      <source>Diagnostics</source>
+      <translation>Diagnosztika</translation>
+    </message>
+<message>
+      <source>Start logging to file…</source>
+      <translation>Naplózás indítása fájlba…</translation>
+    </message>
+<message>
+      <source>Stop logging</source>
+      <translation>Naplózás leállítása</translation>
+    </message>
+<message>
+      <source>Open log folder</source>
+      <translation>Naplómappa megnyitása</translation>
+    </message></context>
   <context>
     <name>ModelCard</name>
     <message>

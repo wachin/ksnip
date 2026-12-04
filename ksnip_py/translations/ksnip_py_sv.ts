@@ -1505,7 +1505,39 @@ Första körningen läser in flera modeller och kan ta 1-3 minuter på CPU.</tra
       <source>Close ksnip PyQt6 and discard unsaved changes in open tabs?</source>
       <translation>Close ksnip PyQt6 and discard unsaved changes in open tabs?</translation>
     </message>
-  <message><source>Model Manager</source><translation>Modellhanterare</translation></message><message><source>The OCR plugin failed to open: %1</source><translation>OCR-tillägget kunde inte öppnas: %1</translation></message></context>
+  <message><source>Model Manager</source><translation>Modellhanterare</translation></message><message><source>The OCR plugin failed to open: %1</source><translation>OCR-tillägget kunde inte öppnas: %1</translation></message>
+<message>
+      <source>Text OCR (small model, 1-4 s, accuracy 0.99, weaker on symbols) ⬅</source>
+      <translation>Text-OCR (liten modell, 1-4 s, noggrannhet 0,99, svagare på symboler) ⬅</translation>
+    </message>
+<message>
+      <source>Text OCR (large model, 33-105 s, accuracy 0.99-1.0)</source>
+      <translation>Text-OCR (stor modell, 33-105 s, noggrannhet 0,99-1,0)</translation>
+    </message>
+<message>
+      <source>Tables + Markdown (small model, 3-5 s, accuracy 0.99, weaker on symbols) ⬅</source>
+      <translation>Tabeller + Markdown (liten modell, 3-5 s, noggrannhet 0,99, svagare på symboler) ⬅</translation>
+    </message>
+<message>
+      <source>Tables + Markdown (large model, 66-80 s, accuracy 1.0)</source>
+      <translation>Tabeller + Markdown (stor modell, 66-80 s, noggrannhet 1,0)</translation>
+    </message>
+<message>
+      <source>Diagnostics</source>
+      <translation>Diagnostik</translation>
+    </message>
+<message>
+      <source>Start logging to file…</source>
+      <translation>Starta loggning till fil…</translation>
+    </message>
+<message>
+      <source>Stop logging</source>
+      <translation>Stoppa loggning</translation>
+    </message>
+<message>
+      <source>Open log folder</source>
+      <translation>Öppna loggmappen</translation>
+    </message></context>
   <context>
     <name>ModelCard</name>
     <message>

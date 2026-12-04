@@ -1505,7 +1505,87 @@ La primera execució carrega diversos models i pot trigar 1-3 minuts a la CPU.</
       <source>Close ksnip PyQt6 and discard unsaved changes in open tabs?</source>
       <translation>Tanqueu ksnip PyQt6 i descarteu els canvis no desats a les pestanyes obertes?</translation>
     </message>
-  <message><source>Model Manager</source><translation>Gestor de models</translation></message><message><source>The OCR plugin failed to open: %1</source><translation>No s’ha pogut obrir el connector OCR: %1</translation></message></context>
+  <message><source>Model Manager</source><translation>Gestor de models</translation></message><message><source>The OCR plugin failed to open: %1</source><translation>No s’ha pogut obrir el connector OCR: %1</translation></message>
+<message>
+      <source>Diagnostics</source>
+      <translation>Diagnòstics</translation>
+    </message>
+<message>
+      <source>Stop logging</source>
+      <translation>Atura el registre</translation>
+    </message>
+<message>
+      <source>Logging to %1</source>
+      <translation>S'està iniciant la sessió a %1</translation>
+    </message>
+<message>
+      <source>Open log folder</source>
+      <translation>Obre la carpeta del registre</translation>
+    </message>
+<message>
+      <source>Logging stopped</source>
+      <translation>S’ha aturat el registre</translation>
+    </message>
+<message>
+      <source>Save diagnostic log</source>
+      <translation>Desa el registre de diagnòstic</translation>
+    </message>
+<message>
+      <source>Text OCR (large model)</source>
+      <translation>OCR de text (model gran)</translation>
+    </message>
+<message>
+      <source>Start logging to file…</source>
+      <translation>S'està començant a registrar al fitxer…</translation>
+    </message>
+<message>
+      <source>Tables + Markdown (large model)</source>
+      <translation>Taules + Markdown (model gran)</translation>
+    </message>
+<message>
+      <source>Log files (*.log);;All files (*)</source>
+      <translation>Fitxers de registre (*.log);;Tots els fitxers (*)</translation>
+    </message>
+<message>
+      <source>Text OCR (large model, 33-105 s, accuracy 0.99-1.0)</source>
+      <translation>OCR de text (model gran, 33-105 s, precisió 0,99-1,0)</translation>
+    </message>
+<message>
+      <source>Tables + Markdown (large model, 66-80 s, accuracy 1.0)</source>
+      <translation>Taules + Markdown (model gran, 66-80 s, precisió 1,0)</translation>
+    </message>
+<message>
+      <source>An OCR task is already running; wait for it to finish.</source>
+      <translation>Ja s'està executant una tasca d'OCR; espereu que finalitzi.</translation>
+    </message>
+<message>
+      <source>Record what the application does, for diagnosing OCR problems</source>
+      <translation>Registra què fa l'aplicació per diagnosticar problemes d'OCR</translation>
+    </message>
+<message>
+      <source>Text OCR (small model, 1-4 s, accuracy 0.99, weaker on symbols) ⬅</source>
+      <translation>OCR de text (model petit, 1-4 s, precisió 0,99, menys eficaç amb símbols) ⬅</translation>
+    </message>
+<message>
+      <source>Tables + Markdown (small model, 3-5 s, accuracy 0.99, weaker on symbols) ⬅</source>
+      <translation>Taules + Markdown (model petit, 3-5 s, precisió 0,99, menys eficaç amb els símbols) ⬅</translation>
+    </message>
+<message>
+      <source>Most precise table reading: large PP-OCRv6 models with the SLANet+ table model (about 66-80 s). It keeps the rare glyphs and the diacritics that the small model loses.</source>
+      <translation>Lectura de taules més precisa: models grans de PP-OCRv6 amb el model de taules SLANet+ (uns 66-80 s). Conserva els glifs poc freqüents i els diacrítics que el model petit perd.</translation>
+    </message>
+<message>
+      <source>Most precise: integrated RapidOCR with the large PP-OCRv6 models (about 33-105 s per capture). It reads rare symbols, diacritics and non-Latin scripts noticeably better.</source>
+      <translation>Més precís: RapidOCR integrat amb els models grans PP-OCRv6 (uns 33-105 s per captura). Llegeix símbols poc habituals, diacrítics i sistemes d'escriptura no llatins molt millor.</translation>
+    </message>
+<message>
+      <source>Fastest: integrated RapidOCR with the small PP-OCRv6 models (about 1-4 s per capture, accuracy 0.99 on ordinary text). Rare symbols, Cyrillic, Arabic or Chinese can come out worse than with the large model.</source>
+      <translation>Més ràpid: RapidOCR integrat amb els models petits PP-OCRv6 (aproximadament 1-4 s per captura, precisió de 0,99 en text normal). Els símbols poc habituals, el ciríl·lic, l'àrab o el xinès poden donar pitjors resultats que amb el model gran.</translation>
+    </message>
+<message>
+      <source>Fastest table reading: small PP-OCRv6 models with the SLANet+ table model (about 3-5 s, accuracy 0.99 on the clean samples). Tables full of rare symbols or non-Latin text degrade more than with the large model.</source>
+      <translation>Lectura de taules més ràpida: models PP-OCRv6 petits amb el model de taules SLANet+ (uns 3-5 s, precisió de 0,99 en les mostres netes). Les taules plenes de símbols poc habituals o de text no llatí es degraden més que amb el model gran.</translation>
+    </message></context>
   <context>
     <name>ModelCard</name>
     <message>
@@ -2861,6 +2941,34 @@ Directori: %2</translation>
       <location filename="../settings_dialog.py" line="1129" />
       <source>Select OCR script</source>
       <translation>Seleccioneu l'script OCR</translation>
+    </message>
+<message>
+      <source>Speed profile</source>
+      <translation>Perfil de velocitat</translation>
+    </message>
+<message>
+      <source>Accurate (slowest)</source>
+      <translation>Precís (més lent)</translation>
+    </message>
+<message>
+      <source>Balanced (recommended)</source>
+      <translation>Equilibrat (recomanat)</translation>
+    </message>
+<message>
+      <source>Fast (small images, lower accuracy)</source>
+      <translation>Ràpid (imatges petites, precisió inferior)</translation>
+    </message>
+<message>
+      <source>Pre-load the OCR engine at start-up (faster first OCR)</source>
+      <translation>Carrega prèviament el motor d'OCR a l'inici (primer OCR més ràpid)</translation>
+    </message>
+<message>
+      <source>RapidOCR detection resolution: lower is faster but can miss small text</source>
+      <translation>Resolució de detecció de RapidOCR: com més baixa sigui, més ràpida serà, però pot passar per alt textos petits</translation>
+    </message>
+<message>
+      <source>Loads the integrated RapidOCR engine in the background a few seconds after the window opens. Disable it to save memory.</source>
+      <translation>Carrega el motor integrat RapidOCR en segon pla uns segons després d'obrir-se la finestra. Desactiveu-ho per estalviar memòria.</translation>
     </message>
   </context>
   <context>

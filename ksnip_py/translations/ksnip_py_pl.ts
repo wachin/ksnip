@@ -1505,7 +1505,39 @@ Pierwsze uruchomienie ładuje kilka modeli i może trwać 1–3 minuty na proces
       <source>Close ksnip PyQt6 and discard unsaved changes in open tabs?</source>
       <translation>Close ksnip PyQt6 and discard unsaved changes in open tabs?</translation>
     </message>
-  <message><source>Model Manager</source><translation>Menedżer modeli</translation></message><message><source>The OCR plugin failed to open: %1</source><translation>Nie można otworzyć wtyczki OCR: %1</translation></message></context>
+  <message><source>Model Manager</source><translation>Menedżer modeli</translation></message><message><source>The OCR plugin failed to open: %1</source><translation>Nie można otworzyć wtyczki OCR: %1</translation></message>
+<message>
+      <source>Text OCR (small model, 1-4 s, accuracy 0.99, weaker on symbols) ⬅</source>
+      <translation>OCR tekstu (mały model, 1-4 s, dokładność 0,99, słabiej na symbolach) ⬅</translation>
+    </message>
+<message>
+      <source>Text OCR (large model, 33-105 s, accuracy 0.99-1.0)</source>
+      <translation>OCR tekstu (duży model, 33-105 s, dokładność 0,99-1,0)</translation>
+    </message>
+<message>
+      <source>Tables + Markdown (small model, 3-5 s, accuracy 0.99, weaker on symbols) ⬅</source>
+      <translation>Tabele + Markdown (mały model, 3-5 s, dokładność 0,99, słabiej na symbolach) ⬅</translation>
+    </message>
+<message>
+      <source>Tables + Markdown (large model, 66-80 s, accuracy 1.0)</source>
+      <translation>Tabele + Markdown (duży model, 66-80 s, dokładność 1,0)</translation>
+    </message>
+<message>
+      <source>Diagnostics</source>
+      <translation>Diagnostyka</translation>
+    </message>
+<message>
+      <source>Start logging to file…</source>
+      <translation>Rozpocznij zapis do pliku…</translation>
+    </message>
+<message>
+      <source>Stop logging</source>
+      <translation>Zatrzymaj zapis</translation>
+    </message>
+<message>
+      <source>Open log folder</source>
+      <translation>Otwórz folder logów</translation>
+    </message></context>
   <context>
     <name>ModelCard</name>
     <message>

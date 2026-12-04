@@ -1327,7 +1327,39 @@ First run loads several models and may take 1–3 minutes on CPU.</source>
       <location filename="../main_window.py" line="4925" />
       <source>Close ksnip PyQt6 and discard unsaved changes in open tabs?</source>
       <translation>ksnip PyQt6 ஐ மூடிவிட்டு, திறந்த தாவல்களில் சேமிக்கப்படாத மாற்றங்களை நிராகரிக்கவா?</translation></message>
-  <message><source>Model Manager</source><translation>மாதிரி மேலாளர்</translation></message><message><source>The OCR plugin failed to open: %1</source><translation>OCR செருகுநிரலைத் திறக்க முடியவில்லை: %1</translation></message></context>
+  <message><source>Model Manager</source><translation>மாதிரி மேலாளர்</translation></message><message><source>The OCR plugin failed to open: %1</source><translation>OCR செருகுநிரலைத் திறக்க முடியவில்லை: %1</translation></message>
+<message>
+      <source>Text OCR (small model, 1-4 s, accuracy 0.99, weaker on symbols) ⬅</source>
+      <translation>உரை OCR (சிறிய மாதிரி, 1-4 வி, துல்லியம் 0.99, குறியீடுகளில் பலவீனம்) ⬅</translation>
+    </message>
+<message>
+      <source>Text OCR (large model, 33-105 s, accuracy 0.99-1.0)</source>
+      <translation>உரை OCR (பெரிய மாதிரி, 33-105 வி, துல்லியம் 0.99-1.0)</translation>
+    </message>
+<message>
+      <source>Tables + Markdown (small model, 3-5 s, accuracy 0.99, weaker on symbols) ⬅</source>
+      <translation>அட்டவணைகள் + Markdown (சிறிய மாதிரி, 3-5 வி, துல்லியம் 0.99, குறியீடுகளில் பலவீனம்) ⬅</translation>
+    </message>
+<message>
+      <source>Tables + Markdown (large model, 66-80 s, accuracy 1.0)</source>
+      <translation>அட்டவணைகள் + Markdown (பெரிய மாதிரி, 66-80 வி, துல்லியம் 1.0)</translation>
+    </message>
+<message>
+      <source>Diagnostics</source>
+      <translation>கண்டறிதல்</translation>
+    </message>
+<message>
+      <source>Start logging to file…</source>
+      <translation>கோப்பில் பதிவு செய்யத் தொடங்கு…</translation>
+    </message>
+<message>
+      <source>Stop logging</source>
+      <translation>பதிவை நிறுத்து</translation>
+    </message>
+<message>
+      <source>Open log folder</source>
+      <translation>பதிவு கோப்புறையைத் திற</translation>
+    </message></context>
   <context>
     <name>ModelCard</name>
     <message>

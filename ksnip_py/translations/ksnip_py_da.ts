@@ -1505,7 +1505,87 @@ Første kørsel indlæser flere modeller og kan tage 1–3 minutter på CPU.</tr
       <source>Close ksnip PyQt6 and discard unsaved changes in open tabs?</source>
       <translation>Close ksnip PyQt6 and discard unsaved changes in open tabs?</translation>
     </message>
-  <message><source>Model Manager</source><translation>Modelhåndtering</translation></message><message><source>The OCR plugin failed to open: %1</source><translation>OCR-pluginet kunne ikke åbnes: %1</translation></message></context>
+  <message><source>Model Manager</source><translation>Modelhåndtering</translation></message><message><source>The OCR plugin failed to open: %1</source><translation>OCR-pluginet kunne ikke åbnes: %1</translation></message>
+<message>
+      <source>Diagnostics</source>
+      <translation>Diagnostik</translation>
+    </message>
+<message>
+      <source>Stop logging</source>
+      <translation>Stands logning</translation>
+    </message>
+<message>
+      <source>Logging to %1</source>
+      <translation>Logger på %1</translation>
+    </message>
+<message>
+      <source>Open log folder</source>
+      <translation>Åbn logmappen</translation>
+    </message>
+<message>
+      <source>Logging stopped</source>
+      <translation>Logning stoppet</translation>
+    </message>
+<message>
+      <source>Save diagnostic log</source>
+      <translation>Gem diagnostiklog</translation>
+    </message>
+<message>
+      <source>Text OCR (large model)</source>
+      <translation>Tekst-OCR (stor model)</translation>
+    </message>
+<message>
+      <source>Start logging to file…</source>
+      <translation>Begynd at logge til fil ...</translation>
+    </message>
+<message>
+      <source>Tables + Markdown (large model)</source>
+      <translation>Tabeller + Markdown (stor model)</translation>
+    </message>
+<message>
+      <source>Log files (*.log);;All files (*)</source>
+      <translation>Logfiler (*.log);;Alle filer (*)</translation>
+    </message>
+<message>
+      <source>Text OCR (large model, 33-105 s, accuracy 0.99-1.0)</source>
+      <translation>Tekst-OCR (stor model, 33-105 sek., nøjagtighed 0,99-1,0)</translation>
+    </message>
+<message>
+      <source>Tables + Markdown (large model, 66-80 s, accuracy 1.0)</source>
+      <translation>Tabeller + Markdown (stor model, 66-80 sek., nøjagtighed 1,0)</translation>
+    </message>
+<message>
+      <source>An OCR task is already running; wait for it to finish.</source>
+      <translation>En OCR-opgave kører allerede. Vent, til den er færdig.</translation>
+    </message>
+<message>
+      <source>Record what the application does, for diagnosing OCR problems</source>
+      <translation>Registrer, hvad applikationen gør, for at diagnosticere OCR-problemer</translation>
+    </message>
+<message>
+      <source>Text OCR (small model, 1-4 s, accuracy 0.99, weaker on symbols) ⬅</source>
+      <translation>Tekst-OCR (lille model, 1-4 sek., nøjagtighed 0,99, svagere på symboler) ⬅</translation>
+    </message>
+<message>
+      <source>Tables + Markdown (small model, 3-5 s, accuracy 0.99, weaker on symbols) ⬅</source>
+      <translation>Tabeller + Markdown (lille model, 3-5 sek., nøjagtighed 0,99, svagere på symboler) ⬅</translation>
+    </message>
+<message>
+      <source>Most precise table reading: large PP-OCRv6 models with the SLANet+ table model (about 66-80 s). It keeps the rare glyphs and the diacritics that the small model loses.</source>
+      <translation>Mest præcise tabelaflæsning: Store PP-OCRv6-modeller med SLANet+-tabelmodellen (ca. 66-80 sek.). Den bevarer de sjældne glyffer og de diakritiske tegn, som den lille model mister.</translation>
+    </message>
+<message>
+      <source>Most precise: integrated RapidOCR with the large PP-OCRv6 models (about 33-105 s per capture). It reads rare symbols, diacritics and non-Latin scripts noticeably better.</source>
+      <translation>Mest præcis: integreret RapidOCR med de store PP-OCRv6-modeller (ca. 33-105 sek. pr. optagelse). Den læser sjældne symboler, diakritiske tegn og ikke-latinske skrifttyper mærkbart bedre.</translation>
+    </message>
+<message>
+      <source>Fastest: integrated RapidOCR with the small PP-OCRv6 models (about 1-4 s per capture, accuracy 0.99 on ordinary text). Rare symbols, Cyrillic, Arabic or Chinese can come out worse than with the large model.</source>
+      <translation>Hurtigst: Integreret RapidOCR med de små PP-OCRv6-modeller (ca. 1-4 sek. pr. optagelse, nøjagtighed 0,99 på almindelig tekst). Sjældne symboler, kyrillisk, arabisk eller kinesisk kan give et dårligere resultat end med den store model.</translation>
+    </message>
+<message>
+      <source>Fastest table reading: small PP-OCRv6 models with the SLANet+ table model (about 3-5 s, accuracy 0.99 on the clean samples). Tables full of rare symbols or non-Latin text degrade more than with the large model.</source>
+      <translation>Hurtigste tabelaflæsning: Små PP-OCRv6-modeller med SLANet+-tabelmodellen (ca. 3-5 sek., nøjagtighed 0,99 på de rene prøver). Tabeller, der er fyldt med sjældne symboler eller ikke-latinsk tekst, forringes mere end med den store model.</translation>
+    </message></context>
   <context>
     <name>ModelCard</name>
     <message>
@@ -2861,6 +2941,34 @@ Directory: %2</translation>
       <location filename="../settings_dialog.py" line="1129" />
       <source>Select OCR script</source>
       <translation>Select OCR script</translation>
+    </message>
+<message>
+      <source>Speed profile</source>
+      <translation>vindprofil</translation>
+    </message>
+<message>
+      <source>Accurate (slowest)</source>
+      <translation>Nøjagtig (langsomst)</translation>
+    </message>
+<message>
+      <source>Balanced (recommended)</source>
+      <translation>Afbalanceret (anbefales)</translation>
+    </message>
+<message>
+      <source>Fast (small images, lower accuracy)</source>
+      <translation>Hurtig (små billeder, lavere nøjagtighed)</translation>
+    </message>
+<message>
+      <source>Pre-load the OCR engine at start-up (faster first OCR)</source>
+      <translation>Forudindlæs OCR-motoren ved opstart (hurtigere første OCR)</translation>
+    </message>
+<message>
+      <source>RapidOCR detection resolution: lower is faster but can miss small text</source>
+      <translation>RapidOCR-detekteringsopløsning: Lavere er hurtigere, men kan overse lille tekst</translation>
+    </message>
+<message>
+      <source>Loads the integrated RapidOCR engine in the background a few seconds after the window opens. Disable it to save memory.</source>
+      <translation>Indlæser den integrerede RapidOCR-motor i baggrunden et par sekunder efter, at vinduet åbnes. Deaktiver den for at spare hukommelse.</translation>
     </message>
   </context>
   <context>

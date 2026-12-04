@@ -1505,7 +1505,39 @@ Le premier lancement charge plusieurs modèles et peut prendre 1 à 3 minutes su
       <source>Close ksnip PyQt6 and discard unsaved changes in open tabs?</source>
       <translation>Close ksnip PyQt6 and discard unsaved changes in open tabs?</translation>
     </message>
-  <message><source>Model Manager</source><translation>Gestionnaire de modèles</translation></message><message><source>The OCR plugin failed to open: %1</source><translation>Le plugin OCR n’a pas pu être ouvert : %1</translation></message></context>
+  <message><source>Model Manager</source><translation>Gestionnaire de modèles</translation></message><message><source>The OCR plugin failed to open: %1</source><translation>Le plugin OCR n’a pas pu être ouvert : %1</translation></message>
+<message>
+      <source>Text OCR (small model, 1-4 s, accuracy 0.99, weaker on symbols) ⬅</source>
+      <translation>OCR texte (petit modèle, 1-4 s, précision 0,99, moins bon sur les symboles) ⬅</translation>
+    </message>
+<message>
+      <source>Text OCR (large model, 33-105 s, accuracy 0.99-1.0)</source>
+      <translation>OCR texte (grand modèle, 33-105 s, précision 0,99-1,0)</translation>
+    </message>
+<message>
+      <source>Tables + Markdown (small model, 3-5 s, accuracy 0.99, weaker on symbols) ⬅</source>
+      <translation>Tableaux + Markdown (petit modèle, 3-5 s, précision 0,99, moins bon sur les symboles) ⬅</translation>
+    </message>
+<message>
+      <source>Tables + Markdown (large model, 66-80 s, accuracy 1.0)</source>
+      <translation>Tableaux + Markdown (grand modèle, 66-80 s, précision 1,0)</translation>
+    </message>
+<message>
+      <source>Diagnostics</source>
+      <translation>Diagnostic</translation>
+    </message>
+<message>
+      <source>Start logging to file…</source>
+      <translation>Démarrer l'enregistrement dans un fichier…</translation>
+    </message>
+<message>
+      <source>Stop logging</source>
+      <translation>Arrêter l'enregistrement</translation>
+    </message>
+<message>
+      <source>Open log folder</source>
+      <translation>Ouvrir le dossier des journaux</translation>
+    </message></context>
   <context>
     <name>ModelCard</name>
     <message>

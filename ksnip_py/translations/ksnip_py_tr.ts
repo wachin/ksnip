@@ -1505,7 +1505,39 @@ First run loads several models and may take 1–3 minutes on CPU.</source>
       <source>Close ksnip PyQt6 and discard unsaved changes in open tabs?</source>
       <translation>Close ksnip PyQt6 and discard unsaved changes in open tabs?</translation>
     </message>
-  <message><source>Model Manager</source><translation>Model Yöneticisi</translation></message><message><source>The OCR plugin failed to open: %1</source><translation>OCR eklentisi açılamadı: %1</translation></message></context>
+  <message><source>Model Manager</source><translation>Model Yöneticisi</translation></message><message><source>The OCR plugin failed to open: %1</source><translation>OCR eklentisi açılamadı: %1</translation></message>
+<message>
+      <source>Text OCR (small model, 1-4 s, accuracy 0.99, weaker on symbols) ⬅</source>
+      <translation>Metin OCR (küçük model, 1-4 sn, doğruluk 0,99, sembollerde daha zayıf) ⬅</translation>
+    </message>
+<message>
+      <source>Text OCR (large model, 33-105 s, accuracy 0.99-1.0)</source>
+      <translation>Metin OCR (büyük model, 33-105 sn, doğruluk 0,99-1,0)</translation>
+    </message>
+<message>
+      <source>Tables + Markdown (small model, 3-5 s, accuracy 0.99, weaker on symbols) ⬅</source>
+      <translation>Tablolar + Markdown (küçük model, 3-5 sn, doğruluk 0,99, sembollerde daha zayıf) ⬅</translation>
+    </message>
+<message>
+      <source>Tables + Markdown (large model, 66-80 s, accuracy 1.0)</source>
+      <translation>Tablolar + Markdown (büyük model, 66-80 sn, doğruluk 1,0)</translation>
+    </message>
+<message>
+      <source>Diagnostics</source>
+      <translation>Tanılama</translation>
+    </message>
+<message>
+      <source>Start logging to file…</source>
+      <translation>Dosyaya günlük kaydını başlat…</translation>
+    </message>
+<message>
+      <source>Stop logging</source>
+      <translation>Günlük kaydını durdur</translation>
+    </message>
+<message>
+      <source>Open log folder</source>
+      <translation>Günlük klasörünü aç</translation>
+    </message></context>
   <context>
     <name>ModelCard</name>
     <message>

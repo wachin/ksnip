@@ -1504,7 +1504,87 @@ First run loads several models and may take 1–3 minutes on CPU.</source>
       <source>Close ksnip PyQt6 and discard unsaved changes in open tabs?</source>
       <translation>ksnip PyQt6 বন্ধ করবেন এবং খোলা ট্যাবে অসংরক্ষিত পরিবর্তনগুলি বাতিল করবেন?</translation>
     </message>
-  <message><source>Model Manager</source><translation>মডেল ম্যানেজার</translation></message><message><source>The OCR plugin failed to open: %1</source><translation>OCR প্লাগইন খোলা যায়নি: %1</translation></message></context>
+  <message><source>Model Manager</source><translation>মডেল ম্যানেজার</translation></message><message><source>The OCR plugin failed to open: %1</source><translation>OCR প্লাগইন খোলা যায়নি: %1</translation></message>
+<message>
+      <source>Diagnostics</source>
+      <translation>ডায়াগনস্টিকস</translation>
+    </message>
+<message>
+      <source>Stop logging</source>
+      <translation>লগ বন্ধ করুন</translation>
+    </message>
+<message>
+      <source>Logging to %1</source>
+      <translation type="unfinished" />
+    </message>
+<message>
+      <source>Open log folder</source>
+      <translation>লগ ফোল্ডার খুলুন</translation>
+    </message>
+<message>
+      <source>Logging stopped</source>
+      <translation type="unfinished" />
+    </message>
+<message>
+      <source>Save diagnostic log</source>
+      <translation type="unfinished" />
+    </message>
+<message>
+      <source>Text OCR (large model)</source>
+      <translation type="unfinished" />
+    </message>
+<message>
+      <source>Start logging to file…</source>
+      <translation>ফাইলে লগ শুরু করুন…</translation>
+    </message>
+<message>
+      <source>Tables + Markdown (large model)</source>
+      <translation type="unfinished" />
+    </message>
+<message>
+      <source>Log files (*.log);;All files (*)</source>
+      <translation type="unfinished" />
+    </message>
+<message>
+      <source>Text OCR (large model, 33-105 s, accuracy 0.99-1.0)</source>
+      <translation>টেক্সট OCR (বড় মডেল, ৩৩-১০৫ সেকেন্ড, নির্ভুলতা ০.৯৯-১.০)</translation>
+    </message>
+<message>
+      <source>Tables + Markdown (large model, 66-80 s, accuracy 1.0)</source>
+      <translation>টেবিল + Markdown (বড় মডেল, ৬৬-৮০ সেকেন্ড, নির্ভুলতা ১.০)</translation>
+    </message>
+<message>
+      <source>An OCR task is already running; wait for it to finish.</source>
+      <translation type="unfinished" />
+    </message>
+<message>
+      <source>Record what the application does, for diagnosing OCR problems</source>
+      <translation type="unfinished" />
+    </message>
+<message>
+      <source>Text OCR (small model, 1-4 s, accuracy 0.99, weaker on symbols) ⬅</source>
+      <translation>টেক্সট OCR (ছোট মডেল, ১-৪ সেকেন্ড, নির্ভুলতা ০.৯৯, চিহ্নে দুর্বল) ⬅</translation>
+    </message>
+<message>
+      <source>Tables + Markdown (small model, 3-5 s, accuracy 0.99, weaker on symbols) ⬅</source>
+      <translation>টেবিল + Markdown (ছোট মডেল, ৩-৫ সেকেন্ড, নির্ভুলতা ০.৯৯, চিহ্নে দুর্বল) ⬅</translation>
+    </message>
+<message>
+      <source>Most precise table reading: large PP-OCRv6 models with the SLANet+ table model (about 66-80 s). It keeps the rare glyphs and the diacritics that the small model loses.</source>
+      <translation type="unfinished" />
+    </message>
+<message>
+      <source>Most precise: integrated RapidOCR with the large PP-OCRv6 models (about 33-105 s per capture). It reads rare symbols, diacritics and non-Latin scripts noticeably better.</source>
+      <translation type="unfinished" />
+    </message>
+<message>
+      <source>Fastest: integrated RapidOCR with the small PP-OCRv6 models (about 1-4 s per capture, accuracy 0.99 on ordinary text). Rare symbols, Cyrillic, Arabic or Chinese can come out worse than with the large model.</source>
+      <translation type="unfinished" />
+    </message>
+<message>
+      <source>Fastest table reading: small PP-OCRv6 models with the SLANet+ table model (about 3-5 s, accuracy 0.99 on the clean samples). Tables full of rare symbols or non-Latin text degrade more than with the large model.</source>
+      <translation type="unfinished" />
+    </message></context>
   <context>
     <name>ModelCard</name>
     <message>
@@ -2860,6 +2940,34 @@ Directory: %2</source>
       <location filename="../settings_dialog.py" line="1129" />
       <source>Select OCR script</source>
       <translation>ওসিআর স্ক্রিপ্ট নির্বাচন করুন</translation>
+    </message>
+<message>
+      <source>Speed profile</source>
+      <translation type="unfinished" />
+    </message>
+<message>
+      <source>Accurate (slowest)</source>
+      <translation type="unfinished" />
+    </message>
+<message>
+      <source>Balanced (recommended)</source>
+      <translation type="unfinished" />
+    </message>
+<message>
+      <source>Fast (small images, lower accuracy)</source>
+      <translation type="unfinished" />
+    </message>
+<message>
+      <source>Pre-load the OCR engine at start-up (faster first OCR)</source>
+      <translation type="unfinished" />
+    </message>
+<message>
+      <source>RapidOCR detection resolution: lower is faster but can miss small text</source>
+      <translation type="unfinished" />
+    </message>
+<message>
+      <source>Loads the integrated RapidOCR engine in the background a few seconds after the window opens. Disable it to save memory.</source>
+      <translation type="unfinished" />
     </message>
   </context>
   <context>

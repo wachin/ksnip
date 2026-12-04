@@ -1505,7 +1505,87 @@ First run loads several models and may take 1–3 minutes on CPU.</source>
       <source>Close ksnip PyQt6 and discard unsaved changes in open tabs?</source>
       <translation>Затваряне на ksnip PyQt6 и отхвърляне на незапазените промени в отворените раздели?</translation>
     </message>
-  <message><source>Model Manager</source><translation>Мениджър на модели</translation></message><message><source>The OCR plugin failed to open: %1</source><translation>OCR приставката не можа да бъде отворена: %1</translation></message></context>
+  <message><source>Model Manager</source><translation>Мениджър на модели</translation></message><message><source>The OCR plugin failed to open: %1</source><translation>OCR приставката не можа да бъде отворена: %1</translation></message>
+<message>
+      <source>Diagnostics</source>
+      <translation>Диагностика</translation>
+    </message>
+<message>
+      <source>Stop logging</source>
+      <translation>&amp;amp; Стоп на отчитането</translation>
+    </message>
+<message>
+      <source>Logging to %1</source>
+      <translation>Влизане в %1</translation>
+    </message>
+<message>
+      <source>Open log folder</source>
+      <translation>Отваряне на папката с регистри</translation>
+    </message>
+<message>
+      <source>Logging stopped</source>
+      <translation>Регистрирането е спряно</translation>
+    </message>
+<message>
+      <source>Save diagnostic log</source>
+      <translation>Запазване на диагностичния дневник</translation>
+    </message>
+<message>
+      <source>Text OCR (large model)</source>
+      <translation>Разпознаване на текст (голям модел)</translation>
+    </message>
+<message>
+      <source>Start logging to file…</source>
+      <translation>Стартиране на воденето на дневник във файл…</translation>
+    </message>
+<message>
+      <source>Tables + Markdown (large model)</source>
+      <translation>Таблици + Markdown (голям модел)</translation>
+    </message>
+<message>
+      <source>Log files (*.log);;All files (*)</source>
+      <translation>Регистрационни файлове (*.log);;Всички файлове (*)</translation>
+    </message>
+<message>
+      <source>Text OCR (large model, 33-105 s, accuracy 0.99-1.0)</source>
+      <translation>Разпознаване на текст (голям модел, 33 – 105 s, точност 0,99 – 1,0)</translation>
+    </message>
+<message>
+      <source>Tables + Markdown (large model, 66-80 s, accuracy 1.0)</source>
+      <translation>Таблици + Markdown (голям модел, 66 – 80 s, точност 1,0)</translation>
+    </message>
+<message>
+      <source>An OCR task is already running; wait for it to finish.</source>
+      <translation>Вече се изпълнява задача за оптично разпознаване на знаци; изчакайте я да приключи.</translation>
+    </message>
+<message>
+      <source>Record what the application does, for diagnosing OCR problems</source>
+      <translation>Записване на действията на приложението за диагностициране на проблеми с OCR</translation>
+    </message>
+<message>
+      <source>Text OCR (small model, 1-4 s, accuracy 0.99, weaker on symbols) ⬅</source>
+      <translation>Оптично разпознаване на текст (малък модел, 1 – 4 s, точност 0,99, по-слабо при символи) ⬅</translation>
+    </message>
+<message>
+      <source>Tables + Markdown (small model, 3-5 s, accuracy 0.99, weaker on symbols) ⬅</source>
+      <translation>Таблици + Markdown (малък модел, 3 – 5 s, точност 0,99, по-слаб при символи) ⬅</translation>
+    </message>
+<message>
+      <source>Most precise table reading: large PP-OCRv6 models with the SLANet+ table model (about 66-80 s). It keeps the rare glyphs and the diacritics that the small model loses.</source>
+      <translation>Най-точно разчитане на таблици: големи модели PP-OCRv6 с модела за таблици SLANet+ (около 66 – 80 s). Той запазва редките глифове и диакритичните знаци, които малкият модел губи.</translation>
+    </message>
+<message>
+      <source>Most precise: integrated RapidOCR with the large PP-OCRv6 models (about 33-105 s per capture). It reads rare symbols, diacritics and non-Latin scripts noticeably better.</source>
+      <translation>Най-прецизен: интегриран RapidOCR с големите модели PP-OCRv6 (около 33 – 105 s на заснемане). Той разчита редки символи, диакритични знаци и нелатински азбуки значително по-добре.</translation>
+    </message>
+<message>
+      <source>Fastest: integrated RapidOCR with the small PP-OCRv6 models (about 1-4 s per capture, accuracy 0.99 on ordinary text). Rare symbols, Cyrillic, Arabic or Chinese can come out worse than with the large model.</source>
+      <translation>Най-бързо: интегриран RapidOCR с малките модели PP-OCRv6 (около 1 – 4 s на заснемане, точност 0,99 за обикновен текст). Резултатите при редки символи, кирилица, арабски или китайски език може да са по-лоши, отколкото при големия модел.</translation>
+    </message>
+<message>
+      <source>Fastest table reading: small PP-OCRv6 models with the SLANet+ table model (about 3-5 s, accuracy 0.99 on the clean samples). Tables full of rare symbols or non-Latin text degrade more than with the large model.</source>
+      <translation>Най-бързо разчитане на таблици: малки модели PP-OCRv6 с модела за таблици SLANet+ (около 3 – 5 s, точност 0,99 при чистите образци). Таблиците, пълни с редки символи или нелатински текст, се влошават повече, отколкото при големия модел.</translation>
+    </message></context>
   <context>
     <name>ModelCard</name>
     <message>
@@ -2861,6 +2941,34 @@ Directory: %2</source>
       <location filename="../settings_dialog.py" line="1129" />
       <source>Select OCR script</source>
       <translation>Изберете OCR скрипт</translation>
+    </message>
+<message>
+      <source>Speed profile</source>
+      <translation>Профил на скоростта</translation>
+    </message>
+<message>
+      <source>Accurate (slowest)</source>
+      <translation>Точно (най-бавно)</translation>
+    </message>
+<message>
+      <source>Balanced (recommended)</source>
+      <translation>Балансирано (препоръчително)</translation>
+    </message>
+<message>
+      <source>Fast (small images, lower accuracy)</source>
+      <translation>Бързо (малки изображения, по-ниска точност)</translation>
+    </message>
+<message>
+      <source>Pre-load the OCR engine at start-up (faster first OCR)</source>
+      <translation>Предварително зареждане на OCR двигателя при стартиране (по-бързо първо OCR)</translation>
+    </message>
+<message>
+      <source>RapidOCR detection resolution: lower is faster but can miss small text</source>
+      <translation>Разделителна способност за разпознаване с RapidOCR: по-ниската е по-бърза, но може да пропусне малък текст</translation>
+    </message>
+<message>
+      <source>Loads the integrated RapidOCR engine in the background a few seconds after the window opens. Disable it to save memory.</source>
+      <translation>Зарежда интегрираната система RapidOCR във фонов режим няколко секунди след отварянето на прозореца. Деактивирайте го, за да спестите памет.</translation>
     </message>
   </context>
   <context>

@@ -1505,7 +1505,39 @@ Første kjøring laster flere modeller og kan ta 1-3 minutter på CPU.</translat
       <source>Close ksnip PyQt6 and discard unsaved changes in open tabs?</source>
       <translation>Close ksnip PyQt6 and discard unsaved changes in open tabs?</translation>
     </message>
-  <message><source>Model Manager</source><translation>Modellbehandling</translation></message><message><source>The OCR plugin failed to open: %1</source><translation>OCR-programtillegget kunne ikke åpnes: %1</translation></message></context>
+  <message><source>Model Manager</source><translation>Modellbehandling</translation></message><message><source>The OCR plugin failed to open: %1</source><translation>OCR-programtillegget kunne ikke åpnes: %1</translation></message>
+<message>
+      <source>Text OCR (small model, 1-4 s, accuracy 0.99, weaker on symbols) ⬅</source>
+      <translation>Tekst-OCR (liten modell, 1-4 s, nøyaktighet 0,99, svakere på symboler) ⬅</translation>
+    </message>
+<message>
+      <source>Text OCR (large model, 33-105 s, accuracy 0.99-1.0)</source>
+      <translation>Tekst-OCR (stor modell, 33-105 s, nøyaktighet 0,99-1,0)</translation>
+    </message>
+<message>
+      <source>Tables + Markdown (small model, 3-5 s, accuracy 0.99, weaker on symbols) ⬅</source>
+      <translation>Tabeller + Markdown (liten modell, 3-5 s, nøyaktighet 0,99, svakere på symboler) ⬅</translation>
+    </message>
+<message>
+      <source>Tables + Markdown (large model, 66-80 s, accuracy 1.0)</source>
+      <translation>Tabeller + Markdown (stor modell, 66-80 s, nøyaktighet 1,0)</translation>
+    </message>
+<message>
+      <source>Diagnostics</source>
+      <translation>Diagnostikk</translation>
+    </message>
+<message>
+      <source>Start logging to file…</source>
+      <translation>Start logging til fil…</translation>
+    </message>
+<message>
+      <source>Stop logging</source>
+      <translation>Stopp logging</translation>
+    </message>
+<message>
+      <source>Open log folder</source>
+      <translation>Åpne loggmappen</translation>
+    </message></context>
   <context>
     <name>ModelCard</name>
     <message>

@@ -1246,7 +1246,39 @@ First run loads several models and may take 1–3 minutes on CPU.</source>
       <location filename="../main_window.py" line="4925" />
       <source>Close ksnip PyQt6 and discard unsaved changes in open tabs?</source>
       <translation>לסגור את ksnip PyQt6 ולבטל שינויים שלא נשמרו בכרטיסיות הפתוחות?</translation></message>
-  <message><source>Model Manager</source><translation>מנהל מודלים</translation></message><message><source>The OCR plugin failed to open: %1</source><translation>לא ניתן היה לפתוח את תוסף ה-OCR: %1</translation></message></context>
+  <message><source>Model Manager</source><translation>מנהל מודלים</translation></message><message><source>The OCR plugin failed to open: %1</source><translation>לא ניתן היה לפתוח את תוסף ה-OCR: %1</translation></message>
+<message>
+      <source>Text OCR (small model, 1-4 s, accuracy 0.99, weaker on symbols) ⬅</source>
+      <translation>OCR טקסט (מודל קטן, 1-4 שנ׳, דיוק 0,99, חלש יותר בסמלים) ⬅</translation>
+    </message>
+<message>
+      <source>Text OCR (large model, 33-105 s, accuracy 0.99-1.0)</source>
+      <translation>OCR טקסט (מודל גדול, 33-105 שנ׳, דיוק 0,99-1,0)</translation>
+    </message>
+<message>
+      <source>Tables + Markdown (small model, 3-5 s, accuracy 0.99, weaker on symbols) ⬅</source>
+      <translation>טבלאות + Markdown (מודל קטן, 3-5 שנ׳, דיוק 0,99, חלש יותר בסמלים) ⬅</translation>
+    </message>
+<message>
+      <source>Tables + Markdown (large model, 66-80 s, accuracy 1.0)</source>
+      <translation>טבלאות + Markdown (מודל גדול, 66-80 שנ׳, דיוק 1,0)</translation>
+    </message>
+<message>
+      <source>Diagnostics</source>
+      <translation>אבחון</translation>
+    </message>
+<message>
+      <source>Start logging to file…</source>
+      <translation>התחל רישום לקובץ…</translation>
+    </message>
+<message>
+      <source>Stop logging</source>
+      <translation>הפסק רישום</translation>
+    </message>
+<message>
+      <source>Open log folder</source>
+      <translation>פתח תיקיית יומנים</translation>
+    </message></context>
   <context>
     <name>ModelCard</name>
     <message>

@@ -1505,7 +1505,39 @@ Prima rulare încarcă mai multe modele și poate dura 1-3 minute pe CPU.</trans
       <source>Close ksnip PyQt6 and discard unsaved changes in open tabs?</source>
       <translation>Close ksnip PyQt6 and discard unsaved changes in open tabs?</translation>
     </message>
-  <message><source>Model Manager</source><translation>Manager de modele</translation></message><message><source>The OCR plugin failed to open: %1</source><translation>Pluginul OCR nu a putut fi deschis: %1</translation></message></context>
+  <message><source>Model Manager</source><translation>Manager de modele</translation></message><message><source>The OCR plugin failed to open: %1</source><translation>Pluginul OCR nu a putut fi deschis: %1</translation></message>
+<message>
+      <source>Text OCR (small model, 1-4 s, accuracy 0.99, weaker on symbols) ⬅</source>
+      <translation>OCR text (model mic, 1-4 s, precizie 0,99, mai slab la simboluri) ⬅</translation>
+    </message>
+<message>
+      <source>Text OCR (large model, 33-105 s, accuracy 0.99-1.0)</source>
+      <translation>OCR text (model mare, 33-105 s, precizie 0,99-1,0)</translation>
+    </message>
+<message>
+      <source>Tables + Markdown (small model, 3-5 s, accuracy 0.99, weaker on symbols) ⬅</source>
+      <translation>Tabele + Markdown (model mic, 3-5 s, precizie 0,99, mai slab la simboluri) ⬅</translation>
+    </message>
+<message>
+      <source>Tables + Markdown (large model, 66-80 s, accuracy 1.0)</source>
+      <translation>Tabele + Markdown (model mare, 66-80 s, precizie 1,0)</translation>
+    </message>
+<message>
+      <source>Diagnostics</source>
+      <translation>Diagnosticare</translation>
+    </message>
+<message>
+      <source>Start logging to file…</source>
+      <translation>Începe înregistrarea în fișier…</translation>
+    </message>
+<message>
+      <source>Stop logging</source>
+      <translation>Oprește înregistrarea</translation>
+    </message>
+<message>
+      <source>Open log folder</source>
+      <translation>Deschide folderul jurnalelor</translation>
+    </message></context>
   <context>
     <name>ModelCard</name>
     <message>

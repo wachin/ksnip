@@ -1282,7 +1282,39 @@ A primeira execución carga varios modelos e pode tardar 1-3 minutos na CPU.</tr
       <location filename="../main_window.py" line="4925" />
       <source>Close ksnip PyQt6 and discard unsaved changes in open tabs?</source>
       <translation>Pechar ksnip PyQt6 e descartar os cambios non gardados nas pestanas abertas?</translation></message>
-  <message><source>Model Manager</source><translation>Xestor de modelos</translation></message><message><source>The OCR plugin failed to open: %1</source><translation>Non foi posible abrir o complemento OCR: %1</translation></message></context>
+  <message><source>Model Manager</source><translation>Xestor de modelos</translation></message><message><source>The OCR plugin failed to open: %1</source><translation>Non foi posible abrir o complemento OCR: %1</translation></message>
+<message>
+      <source>Text OCR (small model, 1-4 s, accuracy 0.99, weaker on symbols) ⬅</source>
+      <translation>OCR de texto (modelo pequeno, 1-4 s, precisión 0,99, peor en símbolos) ⬅</translation>
+    </message>
+<message>
+      <source>Text OCR (large model, 33-105 s, accuracy 0.99-1.0)</source>
+      <translation>OCR de texto (modelo grande, 33-105 s, precisión 0,99-1,0)</translation>
+    </message>
+<message>
+      <source>Tables + Markdown (small model, 3-5 s, accuracy 0.99, weaker on symbols) ⬅</source>
+      <translation>Táboas + Markdown (modelo pequeno, 3-5 s, precisión 0,99, peor en símbolos) ⬅</translation>
+    </message>
+<message>
+      <source>Tables + Markdown (large model, 66-80 s, accuracy 1.0)</source>
+      <translation>Táboas + Markdown (modelo grande, 66-80 s, precisión 1,0)</translation>
+    </message>
+<message>
+      <source>Diagnostics</source>
+      <translation>Diagnóstico</translation>
+    </message>
+<message>
+      <source>Start logging to file…</source>
+      <translation>Iniciar o rexistro nun ficheiro…</translation>
+    </message>
+<message>
+      <source>Stop logging</source>
+      <translation>Deter o rexistro</translation>
+    </message>
+<message>
+      <source>Open log folder</source>
+      <translation>Abrir o cartafol de rexistros</translation>
+    </message></context>
   <context>
     <name>ModelCard</name>
     <message>

@@ -1244,7 +1244,39 @@ Prvi zagon naloži več modelov in lahko traja 1-3 minute na CPU.</translation>
       <location filename="../main_window.py" line="4925" />
       <source>Close ksnip PyQt6 and discard unsaved changes in open tabs?</source>
       <translation>Zapreti ksnip PyQt6 in zavreči neshranjene spremembe v odprtih zavihkih?</translation></message>
-  <message><source>Model Manager</source><translation>Upravitelj modelov</translation></message><message><source>The OCR plugin failed to open: %1</source><translation>Vtičnika OCR ni bilo mogoče odpreti: %1</translation></message></context>
+  <message><source>Model Manager</source><translation>Upravitelj modelov</translation></message><message><source>The OCR plugin failed to open: %1</source><translation>Vtičnika OCR ni bilo mogoče odpreti: %1</translation></message>
+<message>
+      <source>Text OCR (small model, 1-4 s, accuracy 0.99, weaker on symbols) ⬅</source>
+      <translation>OCR besedila (majhen model, 1-4 s, natančnost 0,99, slabše pri simbolih) ⬅</translation>
+    </message>
+<message>
+      <source>Text OCR (large model, 33-105 s, accuracy 0.99-1.0)</source>
+      <translation>OCR besedila (velik model, 33-105 s, natančnost 0,99-1,0)</translation>
+    </message>
+<message>
+      <source>Tables + Markdown (small model, 3-5 s, accuracy 0.99, weaker on symbols) ⬅</source>
+      <translation>Tabele + Markdown (majhen model, 3-5 s, natančnost 0,99, slabše pri simbolih) ⬅</translation>
+    </message>
+<message>
+      <source>Tables + Markdown (large model, 66-80 s, accuracy 1.0)</source>
+      <translation>Tabele + Markdown (velik model, 66-80 s, natančnost 1,0)</translation>
+    </message>
+<message>
+      <source>Diagnostics</source>
+      <translation>Diagnostika</translation>
+    </message>
+<message>
+      <source>Start logging to file…</source>
+      <translation>Začni beleženje v datoteko…</translation>
+    </message>
+<message>
+      <source>Stop logging</source>
+      <translation>Ustavi beleženje</translation>
+    </message>
+<message>
+      <source>Open log folder</source>
+      <translation>Odpri mapo dnevnikov</translation>
+    </message></context>
   <context>
     <name>ModelCard</name>
     <message>

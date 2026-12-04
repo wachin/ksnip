@@ -1505,7 +1505,39 @@ Prvo pokretanje učitava nekoliko modela i može trajati 1-3 minute na CPU-u.</t
       <source>Close ksnip PyQt6 and discard unsaved changes in open tabs?</source>
       <translation>Close ksnip PyQt6 and discard unsaved changes in open tabs?</translation>
     </message>
-  <message><source>Model Manager</source><translation>Upravitelj modela</translation></message><message><source>The OCR plugin failed to open: %1</source><translation>Nije moguće otvoriti OCR dodatak: %1</translation></message></context>
+  <message><source>Model Manager</source><translation>Upravitelj modela</translation></message><message><source>The OCR plugin failed to open: %1</source><translation>Nije moguće otvoriti OCR dodatak: %1</translation></message>
+<message>
+      <source>Text OCR (small model, 1-4 s, accuracy 0.99, weaker on symbols) ⬅</source>
+      <translation>OCR teksta (mali model, 1-4 s, točnost 0,99, slabije na simbolima) ⬅</translation>
+    </message>
+<message>
+      <source>Text OCR (large model, 33-105 s, accuracy 0.99-1.0)</source>
+      <translation>OCR teksta (veliki model, 33-105 s, točnost 0,99-1,0)</translation>
+    </message>
+<message>
+      <source>Tables + Markdown (small model, 3-5 s, accuracy 0.99, weaker on symbols) ⬅</source>
+      <translation>Tablice + Markdown (mali model, 3-5 s, točnost 0,99, slabije na simbolima) ⬅</translation>
+    </message>
+<message>
+      <source>Tables + Markdown (large model, 66-80 s, accuracy 1.0)</source>
+      <translation>Tablice + Markdown (veliki model, 66-80 s, točnost 1,0)</translation>
+    </message>
+<message>
+      <source>Diagnostics</source>
+      <translation>Dijagnostika</translation>
+    </message>
+<message>
+      <source>Start logging to file…</source>
+      <translation>Pokreni zapisivanje u datoteku…</translation>
+    </message>
+<message>
+      <source>Stop logging</source>
+      <translation>Zaustavi zapisivanje</translation>
+    </message>
+<message>
+      <source>Open log folder</source>
+      <translation>Otvori mapu zapisa</translation>
+    </message></context>
   <context>
     <name>ModelCard</name>
     <message>

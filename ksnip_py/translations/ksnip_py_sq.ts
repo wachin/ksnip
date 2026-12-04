@@ -1291,7 +1291,39 @@ Ekzekutimi i parë ngarkon disa modele dhe mund të zgjasë 1-3 minuta në CPU.<
       <location filename="../main_window.py" line="4925" />
       <source>Close ksnip PyQt6 and discard unsaved changes in open tabs?</source>
       <translation>Të mbyllet ksnip PyQt6 dhe të hiqen ndryshimet e paruajtura në skedat e hapura?</translation></message>
-  <message><source>Model Manager</source><translation>Menaxheri i modeleve</translation></message><message><source>The OCR plugin failed to open: %1</source><translation>Shtojca OCR nuk mund të hapej: %1</translation></message></context>
+  <message><source>Model Manager</source><translation>Menaxheri i modeleve</translation></message><message><source>The OCR plugin failed to open: %1</source><translation>Shtojca OCR nuk mund të hapej: %1</translation></message>
+<message>
+      <source>Text OCR (small model, 1-4 s, accuracy 0.99, weaker on symbols) ⬅</source>
+      <translation>OCR teksti (model i vogël, 1-4 s, saktësi 0,99, më dobët me simbolet) ⬅</translation>
+    </message>
+<message>
+      <source>Text OCR (large model, 33-105 s, accuracy 0.99-1.0)</source>
+      <translation>OCR teksti (model i madh, 33-105 s, saktësi 0,99-1,0)</translation>
+    </message>
+<message>
+      <source>Tables + Markdown (small model, 3-5 s, accuracy 0.99, weaker on symbols) ⬅</source>
+      <translation>Tabela + Markdown (model i vogël, 3-5 s, saktësi 0,99, më dobët me simbolet) ⬅</translation>
+    </message>
+<message>
+      <source>Tables + Markdown (large model, 66-80 s, accuracy 1.0)</source>
+      <translation>Tabela + Markdown (model i madh, 66-80 s, saktësi 1,0)</translation>
+    </message>
+<message>
+      <source>Diagnostics</source>
+      <translation>Diagnostika</translation>
+    </message>
+<message>
+      <source>Start logging to file…</source>
+      <translation>Fillo regjistrimin në skedar…</translation>
+    </message>
+<message>
+      <source>Stop logging</source>
+      <translation>Ndalo regjistrimin</translation>
+    </message>
+<message>
+      <source>Open log folder</source>
+      <translation>Hap dosjen e regjistrave</translation>
+    </message></context>
   <context>
     <name>ModelCard</name>
     <message>
