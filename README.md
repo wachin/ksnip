@@ -250,7 +250,7 @@ program's packages separate from the operating system.
 | Step | When to do it |
 | --- | --- |
 | Install apt packages, create `.venv`, run `pip install` | One time |
-| `source .venv/bin/activate` and start the app | Every time |
+| Start the launcher, or activate `.venv` and start the app | Every time |
 
 1. Install the system packages needed to create the environment and run Qt:
 
@@ -288,7 +288,8 @@ program's packages separate from the operating system.
    ```
 
    The prompt normally changes to show `(.venv)`. This means the private
-   environment is active.
+   environment is active. You need the activation while you install the packages;
+   after that you can start the launcher directly (see below).
 
 5. Install ksnip_py and its Python dependencies:
 
@@ -313,29 +314,69 @@ program's packages separate from the operating system.
 
 ### Every time you want to use it
 
-You must activate the environment and then start the program:
+`python -m pip install -e .` (step 5) wrote a launcher in `.venv/bin/ksnip-pyqt6`
+linked to the environment's Python, and linked the source tree so code changes are
+picked up without reinstalling. That is what makes it possible to start the program
+**without activating** the environment:
 
 ```bash
-cd ~/ksnip
-source .venv/bin/activate
-ksnip-pyqt6
+~/ksnip/.venv/bin/ksnip-pyqt6
 ```
 
-Alternatively, use the virtual environment's Python directly without
-activation:
+or, using the environment's Python directly:
 
 ```bash
 ~/ksnip/.venv/bin/python -m ksnip_py
 ```
 
-To leave the environment in a terminal, run:
+If you want to type just `ksnip-pyqt6` without activating anything, put the
+launcher on your `PATH` once with a symbolic link. `~/.local/bin` is already on the
+`PATH` in Ubuntu and Debian:
+
+```bash
+mkdir -p ~/.local/bin
+ln -s ~/ksnip/.venv/bin/ksnip-pyqt6 ~/.local/bin/ksnip-pyqt6
+```
+
+After that, `ksnip-pyqt6` works from any terminal. (If `~/.local/bin` is not on
+your `PATH`, add `export PATH="$HOME/.local/bin:$PATH"` to `~/.bashrc`.) A desktop
+shortcut to `~/.local/bin/ksnip-pyqt6` works the same way.
+
+#### Option: use the activated virtual environment
+
+If you prefer the traditional approach, or you are developing and need `python`,
+`pip` and `pytest` to use the environment, activate it and keep using **that same
+terminal**. These are the commands you must run every time:
+
+```bash
+cd ~/ksnip
+source .venv/bin/activate
+ksnip-pyqt6            # or: python -m ksnip_py
+```
+
+While it is active, everything you run in that terminal (`python -m pip install …`,
+`python -m pytest …`, `ksnip-pyqt6`) uses the environment. In a new terminal you must
+activate it again. To leave it:
 
 ```bash
 deactivate
 ```
 
-The command `source .venv/bin/activate` is **not** needed if you use the
-direct `.venv/bin/python` command.
+Either way, the program runs the same code; activation only changes which `python`
+and `pip` the commands in that shell use.
+
+To check which copy is running:
+
+| Command | What it tells you |
+| --- | --- |
+| `which ksnip-pyqt6` | The launcher that the command starts (it may be the `.deb`, `~/.local/bin` or the environment) |
+| `ksnip-pyqt6 --version` | The application version (the same in every copy) |
+| `python -c "import ksnip_py; print(ksnip_py.__file__)"` | The source tree the current `python` imports |
+| `python -m pip show ksnip-pyqt6` | Where the package is installed and its editable project location |
+
+If `which ksnip-pyqt6` shows `/usr/bin/ksnip-pyqt6`, you are starting the Debian
+package; the copy from `.venv` is the one at `~/ksnip/.venv/bin/ksnip-pyqt6`. The
+OCR packages and models belong to the copy that runs, so install them there.
 
 ### Linux dependency reference
 
