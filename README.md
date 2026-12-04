@@ -1608,6 +1608,23 @@ GitHub-flavoured Markdown table (merged cells become empty cells), and *Settings
 OCR → Backend* offers the HTML variant too. The two installers can be installed side
 by side.
 
+In the OCR build the *Options* menu offers the four combinations, each one labelled
+with the time and accuracy measured on the samples (Windows 10, Intel Kaby Lake,
+4 logical cores; the arrow marks the recommendation):
+
+| Menu entry | Models | Time | Accuracy |
+| --- | --- | --- | --- |
+| Text OCR (small model, 1-4 s, accuracy 0.99) ⬅ | PP-OCRv6 small | 1.4-4.3 s | 0.99 |
+| Text OCR (large model, 33-105 s, accuracy 0.99) | PP-OCRv6 large | 33-105 s | 0.99 |
+| Tables + Markdown (small model, 3-5 s, accuracy 1.0) ⬅ | small + SLANet+ | 2.8-4.8 s | 0.99-1.0 |
+| Tables + Markdown (large model, 66-80 s, accuracy 1.0) | large + SLANet+ | 66-80 s | 1.0 |
+
+The small models are the default because they are 93-96 % faster and lose at most
+one accuracy point on the samples; pick the large model when a capture needs the
+last bit of precision. Without the integrated engine (Linux, or the plain Windows
+build) the menu keeps the classic entries and uses PaddleOCR or the external
+script.
+
 The OCR build pre-loads the engine a few seconds after start-up (can be disabled in
 *Settings → OCR → Pre-load the OCR engine at start-up*) and offers a speed profile
 under *Settings → OCR → Speed profile*: `balanced` (default) is about 30 % faster than

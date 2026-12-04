@@ -16,6 +16,12 @@
   second RapidOCR with its own ONNX sessions, and rapid-table's progress bar is
   silenced. The matcher now also recovers the merged *Total* row of the English
   sample table.
+* The *Options* menu offers four OCR entries in the OCR build, labelled with the
+  measured time and accuracy: *Text OCR (small model, 1-4 s, accuracy 0.99)* and
+  *Tables + Markdown (small model, 3-5 s, accuracy 1.0)* (both marked with an arrow as
+  the recommendation) plus the *large model* variants (33-105 s and 66-80 s), so the
+  user can choose between speed and precision. The classic entries stay for PaddleOCR
+  and the external script.
 * `--ocr-self-test` now prints the stage breakdown (detection / classification /
   recognition, and the table structure apart from its OCR), the number of lines, the
   detector input size and the CPU use; `--ocr-self-test-profile` and
