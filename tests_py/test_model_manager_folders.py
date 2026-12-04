@@ -10,7 +10,14 @@ from pathlib import Path
 
 os.environ.setdefault("QT_QPA_PLATFORM", "offscreen")
 
+import sys
+
 import pytest
+
+requires_paddle_cards = pytest.mark.skipif(
+    sys.platform == "win32",
+    reason="PaddleOCR is not offered on Windows: OCR there is RapidOCR only",
+)
 
 
 pytest.importorskip("PyQt6", reason="PyQt6 is a required dependency")
@@ -43,6 +50,7 @@ def _capture_opened(monkeypatch) -> list[str]:
     return opened
 
 
+@requires_paddle_cards
 def test_paddle_models_point_at_the_paddlex_cache(application, tmp_path, monkeypatch):
     cache = tmp_path / ".paddlex" / "official_models"
     cache.mkdir(parents=True)
@@ -84,6 +92,7 @@ def test_open_in_file_manager_asks_the_desktop(application, tmp_path, monkeypatc
     assert [Path(item) for item in opened] == [folder]
 
 
+@requires_paddle_cards
 def test_installed_card_shows_the_folder_button_and_opens_it(
     application, tmp_path, monkeypatch
 ):
@@ -108,6 +117,7 @@ def test_installed_card_shows_the_folder_button_and_opens_it(
     dialog.deleteLater()
 
 
+@requires_paddle_cards
 def test_card_without_a_folder_never_shows_the_button(application, tmp_path, monkeypatch):
     monkeypatch.setattr(dm.Path, "home", staticmethod(lambda: tmp_path))
 

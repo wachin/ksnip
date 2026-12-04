@@ -57,6 +57,8 @@ from . import ocr_rapidocr
 from .ocr_backend import OcrBackend, OcrOptions, OcrWorker
 from .platform_support import (
     paddleocr_importable as _paddleocr_importable,
+    forced_rapidocr_backend as _forced_rapidocr_backend,
+    running_on_windows as _running_on_windows,
     windows_packaged_build as _windows_packaged_build,
 )
 from .ocr_plugins import discover_ocr_plugins
@@ -1489,9 +1491,9 @@ class MainWindow(QMainWindow):
         if not self.ocr_engine_available:
             self.ocr_text_large_action.setVisible(False)
             self.ocr_tables_large_action.setVisible(False)
-        if _windows_packaged_build():
-            # Tables and layout need PaddleOCR or the integrated table engine;
-            # without any of them the action could only fail.
+        if _running_on_windows():
+            # Tables and layout need the integrated table engine on Windows;
+            # without it the action could only fail.
             self.ocr_structure_action.setVisible(ocr_rapidocr.table_available())
             if ocr_rapidocr.table_available():
                 self.ocr_structure_action.setToolTip(
@@ -2399,7 +2401,7 @@ class MainWindow(QMainWindow):
         self._ocr_prewarm_profile = str(
             self._settings.value("ocr/rapidocr_speed", ocr_rapidocr.DEFAULT_PROFILE)
         )
-        ocr_rapidocr.prewarm(family, tables=True)
+        ocr_rapidocr.prewarm(family, tables=False)
 
     def _place_window(self, target: QPoint) -> None:
         """Move the window and correct the shift the frame decoration adds.
@@ -4690,6 +4692,9 @@ class MainWindow(QMainWindow):
         # If a specific backend is requested (via menu action), use it.
         # Otherwise fall back to the configured backend in settings.
         used_backend = backend or str(self._settings.value("ocr/backend", "paddleocr"))
+        # On Windows PaddleOCR is never used: any PaddleOCR backend becomes the
+        # integrated RapidOCR one before anything else looks at it.
+        used_backend = _forced_rapidocr_backend(used_backend)
         if used_backend in ("paddleocr", "paddleocr_structure", "paddleocr_structure_html"):
             if not _paddleocr_importable():
                 wants_tables = used_backend in (
@@ -4737,7 +4742,14 @@ class MainWindow(QMainWindow):
         self._ocr_progress = QProgressDialog(
             self._ocr_progress_message(options.backend), self.tr("Cancel"), 0, 0, self
         )
-        self._ocr_progress.setWindowTitle(self.tr("OCR"))
+        rapidocr_progress = options.backend in (
+            ocr_rapidocr.BACKEND_ID,
+            "rapidocr_structure",
+            "rapidocr_structure_html",
+        )
+        self._ocr_progress.setWindowTitle(
+            "RapidOCR" if rapidocr_progress else self.tr("OCR")
+        )
         self._ocr_progress.setWindowModality(Qt.WindowModality.WindowModal)
         self._ocr_progress.canceled.connect(self._cancel_ocr)
         self._ocr_progress.show()

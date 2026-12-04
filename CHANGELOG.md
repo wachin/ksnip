@@ -2,6 +2,18 @@
 
 ## Unreleased
 
+### OCR on Windows is RapidOCR only
+
+* On Windows the application never uses PaddleOCR: its backends are hidden from
+  *Settings → OCR*, any stored one is mapped to the integrated RapidOCR engine, the
+  Model Manager no longer offers PaddleOCR cards and the progress dialog is the
+  RapidOCR one (title *RapidOCR*, "a few seconds" wording) instead of Paddle's
+  "1-3 minutes" layout dialog.
+* The RapidOCR engine and the SLANet+ table model are also created under the same
+  lock as the inference, because creating an ONNX session while another thread was
+  inferring could stall the application on Windows; the start-up pre-warm no longer
+  builds the table model either.
+
 ### OCR menu entries always use the integrated engine
 
 * The two *Tables + Markdown* entries called the PaddleOCR structure backend when

@@ -438,7 +438,7 @@ def test_the_model_manager_offers_the_integrated_engine_only_when_available(
 ) -> None:
     from ksnip_py import download_manager
 
-    monkeypatch.setattr(download_manager, "windows_packaged_build", lambda: True)
+    monkeypatch.setattr(download_manager, "running_on_windows", lambda: True)
     monkeypatch.setattr(ocr_rapidocr, "available", lambda: True)
     monkeypatch.setattr(ocr_rapidocr, "models_ready", lambda family="latin": True)
 
@@ -450,12 +450,12 @@ def test_the_model_manager_offers_the_integrated_engine_only_when_available(
     assert models[0].check_installed() is True
 
 
-def test_a_source_checkout_still_offers_the_paddle_models(
+def test_a_linux_source_checkout_still_offers_the_paddle_models(
     monkeypatch: pytest.MonkeyPatch,
 ) -> None:
     from ksnip_py import download_manager
 
-    monkeypatch.setattr(download_manager, "windows_packaged_build", lambda: False)
+    monkeypatch.setattr(download_manager, "running_on_windows", lambda: False)
     monkeypatch.setattr(ocr_rapidocr, "available", lambda: False)
 
     dialog = download_manager.DownloadManagerDialog.__new__(download_manager.DownloadManagerDialog)

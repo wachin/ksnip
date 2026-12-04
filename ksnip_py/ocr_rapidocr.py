@@ -336,7 +336,11 @@ def _engine(
                 f"ksnip-pyqt6 or a source checkout ({exc})."
             ) from exc
 
-        engine = RapidOCR(params=_engine_params(model_key, profile, model_set))
+        # Creating two ONNX sessions while another thread is inferring can stall
+        # the process on some Windows machines; construction and inference share
+        # the same lock (always acquired in this order: engine, then inference).
+        with _inference_lock:
+            engine = RapidOCR(params=_engine_params(model_key, profile, model_set))
         _engines[cache_key] = engine
         return engine
 
@@ -396,7 +400,8 @@ def _table_engine(family: str, profile: str = DEFAULT_PROFILE):
             model_dir_or_path=str(table_model),
             use_ocr=False,
         )
-        engine = RapidTable(config)
+        with _inference_lock:
+            engine = RapidTable(config)
         engine.cfg.use_ocr = True
         _silence_table_progress()
         _engines[cache_key] = engine

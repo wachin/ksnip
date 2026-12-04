@@ -19,10 +19,33 @@ def running_packaged_build() -> bool:
     return bool(getattr(sys, "frozen", False)) or "__compiled__" in globals()
 
 
+def running_on_windows() -> bool:
+    """Return True when the application runs on Windows."""
+
+    return sys.platform == "win32"
+
+
 def windows_packaged_build() -> bool:
     """Return True for the shipped Windows executables."""
 
-    return sys.platform == "win32" and running_packaged_build()
+    return running_on_windows() and running_packaged_build()
+
+
+#: On Windows PaddleOCR is never used: the integrated RapidOCR engine is the only
+#: OCR implementation there, so its backends are mapped to the RapidOCR ones.
+WINDOWS_RAPIDOCR_BACKENDS = {
+    "paddleocr": "rapidocr",
+    "paddleocr_structure": "rapidocr_structure",
+    "paddleocr_structure_html": "rapidocr_structure_html",
+}
+
+
+def forced_rapidocr_backend(backend: str) -> str:
+    """Map a PaddleOCR backend to its RapidOCR equivalent on Windows."""
+
+    if running_on_windows():
+        return WINDOWS_RAPIDOCR_BACKENDS.get(backend, backend)
+    return backend
 
 
 def paddleocr_importable() -> bool:

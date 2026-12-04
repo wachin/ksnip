@@ -23,7 +23,7 @@ from PyQt6.QtCore import (
 )
 from PyQt6.QtGui import QDesktopServices
 from . import ocr_rapidocr
-from .platform_support import windows_packaged_build
+from .platform_support import running_on_windows
 
 from PyQt6.QtWidgets import (
     QApplication,
@@ -652,8 +652,8 @@ class DownloadManagerDialog(QDialog):
                 folder=lambda: ocr_rapidocr.models_directory(),
             ))
 
-        if windows_packaged_build():
-            # PaddleOCR cannot be installed in a packaged Windows build.
+        if running_on_windows():
+            # On Windows OCR is RapidOCR only; there is no PaddleOCR path.
             return models
 
         # PaddleOCR line models

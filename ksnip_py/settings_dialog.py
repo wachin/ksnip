@@ -4,7 +4,7 @@ from dataclasses import dataclass
 from pathlib import Path
 
 from . import ocr_rapidocr
-from .platform_support import windows_packaged_build
+from .platform_support import running_on_windows
 
 from PyQt6.QtCore import Qt
 from PyQt6.QtGui import QColor, QFont, QKeySequence
@@ -624,9 +624,9 @@ class SettingsDialog(QDialog):
             )
         )
         self.ocr_backend = QComboBox(ocr_group)
-        # A packaged Windows build cannot install PaddleOCR (there is no Python
-        # interpreter), so those backends are not offered there at all.
-        if not windows_packaged_build():
+        # On Windows PaddleOCR is never used (RapidOCR is the only engine);
+        # on Linux the PaddleOCR backends stay available.
+        if not running_on_windows():
             self.ocr_backend.addItem(self.tr("PaddleOCR (plain text)"), "paddleocr")
             self.ocr_backend.addItem(self.tr("PaddleOCR (Markdown tables)"), "paddleocr_structure")
             self.ocr_backend.addItem(self.tr("PaddleOCR (HTML tables)"), "paddleocr_structure_html")

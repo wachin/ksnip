@@ -26,6 +26,14 @@ script**.
 > ksnip-pyqt6 from source in the same environment:
 > `python -m ksnip_py`. The frozen `.exe` will not do that.
 
+> **OCR on Windows is RapidOCR only.** The application detects Windows at run time
+> and never uses PaddleOCR there: the PaddleOCR backends are hidden from
+> *Settings → OCR*, any value stored from an older version is mapped to the
+> integrated RapidOCR engine, and the Model Manager no longer offers PaddleOCR
+> cards. The progress dialog for that engine says *RapidOCR* and takes seconds, not
+> minutes. This guide is still useful for the external-script route (a separate
+> Python environment with PaddleOCR, used by the plain build) and for Linux.
+
 ## The integrated OCR build (RapidOCR, no Python needed)
 
 The `...-Windows-x64-OCR-setup.exe` and `...-Windows-x64-OCR-portable.zip` artifacts
