@@ -9,6 +9,7 @@ from PyQt6.QtCore import QLibraryInfo, QSettings, QTimer
 from PyQt6.QtGui import QIcon
 from PyQt6.QtWidgets import QApplication
 
+from . import ocr_rapidocr
 from .main_window import MainWindow
 from .i18n import load_translation
 from .linguistics import install_toolkit_translations, toolkit_available, toolkit_error
@@ -76,6 +77,28 @@ def build_argument_parser() -> argparse.ArgumentParser:
         "--ocr-self-test-table",
         action="store_true",
         help="with --ocr-self-test, read a table and print Markdown instead of plain text",
+    )
+    parser.add_argument(
+        "--ocr-self-test-profile",
+        choices=sorted(ocr_rapidocr.SPEED_PROFILES),
+        default=ocr_rapidocr.DEFAULT_PROFILE,
+        help="with --ocr-self-test, speed profile to measure",
+    )
+    parser.add_argument(
+        "--ocr-self-test-models",
+        choices=list(ocr_rapidocr.MODEL_SETS),
+        default=ocr_rapidocr.DEFAULT_MODEL_SET,
+        help="with --ocr-self-test, model combination to measure",
+    )
+    parser.add_argument(
+        "--ocr-self-test-repeat",
+        type=int,
+        default=1,
+        metavar="N",
+        help=(
+            "with --ocr-self-test, run the recognition N times to report the cold and "
+            "warm timings (default: 1)"
+        ),
     )
     parser.add_argument(
         "--smoke-test",
@@ -156,28 +179,40 @@ def main(argv: list[str] | None = None) -> int:
     # ships its own catalogs; installing them keeps that window translated.
     install_toolkit_translations(app, configured_language)
     if arguments.ocr_self_test:
-        import time
-
         from . import ocr_rapidocr
 
         image = str(Path(arguments.ocr_self_test).expanduser())
-        started = time.perf_counter()
         try:
-            if arguments.ocr_self_test_table:
-                text = ocr_rapidocr.recognize_table(
-                    image, arguments.ocr_self_test_language, "markdown"
-                )
-            else:
-                text = ocr_rapidocr.recognize(
-                    image, arguments.ocr_self_test_language
-                )
+            timings = ocr_rapidocr.self_test(
+                image,
+                arguments.ocr_self_test_language,
+                repeat=arguments.ocr_self_test_repeat,
+                tables=arguments.ocr_self_test_table,
+                profile=arguments.ocr_self_test_profile,
+                model_set=arguments.ocr_self_test_models,
+            )
         except Exception as exc:  # noqa: BLE001 - reported to the caller
             raise SystemExit(f"OCR self test failed: {exc}") from exc
-        elapsed = time.perf_counter() - started
-        print(text)
+        print(timings["text"])
         mode = ", tables" if arguments.ocr_self_test_table else ""
         print(
-            f"ocr self test: {elapsed:.2f}s ({arguments.ocr_self_test_language}{mode})",
+            f"ocr self test: {timings['total']:.2f}s "
+            f"({arguments.ocr_self_test_language}{mode}) "
+            f"profile={timings['profile']} models={timings['model_set']} "
+            f"import={timings['import']:.2f}s engine={timings['engine']:.2f}s "
+            f"cold={timings['cold']:.2f}s warm={timings['warm']:.2f}s "
+            f"repeat={timings['repeat']} chars={timings['characters']}",
+            file=sys.stderr,
+            flush=True,
+        )
+        stages = " ".join(
+            f"{name}={value:.2f}s" for name, value in timings["stages"].items()
+        )
+        detector = timings.get("detector_input")
+        detector_text = f"{detector[0]}x{detector[1]}" if detector else "unknown"
+        print(
+            f"ocr stages: {stages or 'unavailable'} lines={timings['lines']} "
+            f"det_input={detector_text} cpu={timings['cpu']:.0f}%",
             file=sys.stderr,
             flush=True,
         )

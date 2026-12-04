@@ -1,5 +1,50 @@
 # Change log
 
+## Unreleased
+
+### Faster OCR on Windows (OCR build)
+
+* The integrated RapidOCR engine no longer upscales small screenshots: the detection
+  limit is `max` (1280 px by default) instead of `min`/736 px, the orientation
+  classifier is skipped and the CPU memory arena is reused. On the samples this is
+  29-41 % faster than the previous behaviour with the same accuracy (measured in the
+  same process; see `docs/ocr-performance-windows.md`).
+* New *Settings -> OCR -> Speed profile* (`fast` 960 px, `balanced` 1280 px,
+  `accurate` = the previous behaviour) and *Pre-load the OCR engine at start-up*
+  (pre-warms the engine three seconds after the window opens; on by default).
+* The table path (`tables + Markdown`) reuses the text engine instead of building a
+  second RapidOCR with its own ONNX sessions, and rapid-table's progress bar is
+  silenced. The matcher now also recovers the merged *Total* row of the English
+  sample table.
+* The *Options* menu offers four OCR entries in the OCR build, labelled with the
+  measured time and accuracy: *Text OCR (small model, 1-4 s, accuracy 0.99)* and
+  *Tables + Markdown (small model, 3-5 s, accuracy 0.99, weaker on symbols)* (both
+  marked with an arrow as the recommendation) plus the *large model* variants
+  (33-105 s and 66-80 s), so the user can choose between speed and precision. The
+  labels warn that the small models are weaker on rare symbols: on the symbols table
+  the large model produced 516 characters and the small one 481, losing the ñ, the ü,
+  several diacritics and the spaces. The classic entries stay for PaddleOCR and the
+  external script.
+* `--ocr-self-test` now prints the stage breakdown (detection / classification /
+  recognition, and the table structure apart from its OCR), the number of lines, the
+  detector input size and the CPU use; `--ocr-self-test-profile` and
+  `--ocr-self-test-models` select what to measure.
+* Measured where the time goes: recognition is 67-78 % of the OCR, detection 18-30 %,
+  the table structure 0.3-0.4 s, and the process only uses 37-48 % of the logical
+  cores. More ONNX threads help at most 20 % (below the 30 % threshold), so they are
+  documented but not enabled.
+* The PP-OCRv6 **small** models (already in the rapidocr wheel, 29.7 MB) are 93-96 %
+  faster: 1.4 s instead of 32.8 s on the hard text, 4.8 s instead of 71.5 s on the
+  Spanish table, with accuracy within one point and accents, ñ, ü and ¿? intact.
+  The `balanced` (default) and `fast` profiles now use them when they are installed
+  (falling back to Medium otherwise); `accurate` keeps the Medium models. The OCR
+  artifact ships them (~25 MB compressed, 296 -> ~321 MB) and the size target moves
+  from 300 MB to 350 MB; `build-windows-portable.ps1 -NoSmallModels` builds a
+  smaller artifact without them.
+* `--ocr-self-test` reports the import, engine construction, cold and warm inference
+  times, `--ocr-self-test-repeat N` repeats the recognition, and
+  `packaging/scripts/measure_ocr.py` measures the samples and compares profiles.
+
 ## ksnip_py 0.4.0 - 2026-12-01
 
 ### Optional OCR build for Windows (RapidOCR)

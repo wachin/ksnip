@@ -1608,6 +1608,39 @@ GitHub-flavoured Markdown table (merged cells become empty cells), and *Settings
 OCR → Backend* offers the HTML variant too. The two installers can be installed side
 by side.
 
+In the OCR build the *Options* menu offers the four combinations, each one labelled
+with the time and accuracy measured on the samples (Windows 10, Intel Kaby Lake,
+4 logical cores; the arrow marks the recommendation):
+
+| Menu entry | Models | Time | Accuracy |
+| --- | --- | --- | --- |
+| Text OCR (small model, 1-4 s, accuracy 0.99, weaker on symbols) ⬅ | PP-OCRv6 small | 1.4-4.3 s | 0.99 |
+| Text OCR (large model, 33-105 s, accuracy 0.99-1.0) | PP-OCRv6 large | 33-105 s | 0.99-1.0 |
+| Tables + Markdown (small model, 3-5 s, accuracy 0.99, weaker on symbols) ⬅ | small + SLANet+ | 2.8-4.8 s | 0.99 |
+| Tables + Markdown (large model, 66-80 s, accuracy 1.0) | large + SLANet+ | 66-80 s | 1.0 |
+
+The small models are the default because they are 93-96 % faster and, on ordinary
+Latin text and clean tables, they lose at most one accuracy point. **Rare characters
+are a different story**: on the symbols sample (accented letters, currency, maths,
+Greek, Cyrillic, Chinese, Arabic and emoji) the large model produced 516 characters
+and the small one 481, and the small one lost the ñ, the ü, several diacritics and
+the spaces inside the cells. Pick the large model for symbol-heavy captures or
+non-Latin scripts. Without the integrated engine (Linux, or the plain Windows
+build) the menu keeps the classic entries and uses PaddleOCR or the external
+script.
+
+The OCR build pre-loads the engine a few seconds after start-up (can be disabled in
+*Settings → OCR → Pre-load the OCR engine at start-up*) and offers a speed profile
+under *Settings → OCR → Speed profile*: `balanced` (default) is about 30 % faster than
+the previous behaviour with the same accuracy on the samples; `fast` uses the
+PP-OCRv6 *small* models when they are installed (93-96 % faster, within one accuracy
+point on the samples) and falls back to the Medium models otherwise; `accurate` keeps
+the old resolution with the Medium models. The OCR artifact ships the small models
+(~321 MB, within the 350 MB target); `build-windows-portable.ps1 -NoSmallModels`
+builds a smaller one without them. The measurements are in
+[`docs/ocr-performance-windows.md`](docs/ocr-performance-windows.md) and the setup
+notes in [`docs/WINDOWS_OCR_SETUP.md`](docs/WINDOWS_OCR_SETUP.md).
+
 **Which languages does OCR recognise?** The default *latin* family recognises
 English, Spanish and the other Latin-script languages (French, German, Italian,
 Portuguese, Dutch, Polish, Czech, Danish, Swedish, Romanian, Catalan, Basque and so

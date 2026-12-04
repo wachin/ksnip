@@ -4,6 +4,11 @@ Measurements of the OCR speed on Windows, taken with the **v0.4.0 OCR build**
 (`ksnip-pyqt6-0.4.0-Windows-x64-OCR-portable.zip`) and the four English sample
 images, so the numbers can be compared across machines and versions.
 
+> The later speed work (stage breakdown, speed profiles, small vs large models and
+> the four menu entries) is measured in
+> [`ocr-performance-windows.md`](ocr-performance-windows.md), which is the current
+> reference.
+
 ## Environment
 
 | | |

@@ -26,6 +26,38 @@ script**.
 > ksnip-pyqt6 from source in the same environment:
 > `python -m ksnip_py`. The frozen `.exe` will not do that.
 
+## The integrated OCR build (RapidOCR, no Python needed)
+
+The `...-Windows-x64-OCR-setup.exe` and `...-Windows-x64-OCR-portable.zip` artifacts
+include the **RapidOCR** engine (ONNX Runtime) and its models, so the steps below are
+only needed for the plain build. In the OCR variant:
+
+- **Options → Text OCR (small model…)** and **Text OCR (large model…)** run the
+  bundled PP-OCRv6 recognisers (the language family is chosen in *Settings → OCR →
+  RapidOCR language*; the default `latin` covers English, Spanish and the other
+  Latin-script languages). The small one is 93-96 % faster; the large one reads rare
+  symbols, diacritics and non-Latin scripts better.
+- **Options → Tables + Markdown (small/large model…)** also read spreadsheets with
+  the SLANet+ table model and print GitHub-flavoured Markdown. The small model loses
+  glyphs on symbol-heavy tables: on the symbols sample the large model produced 516
+  characters and the small one 481 (cell-by-cell comparison in
+  `samples/ocr-tables/README.md` and `docs/ocr-performance-windows.md`).
+- The labels show the time and accuracy measured on the samples and an arrow marks
+  the recommended (small) entries; the numbers come from
+  [`docs/ocr-performance-windows.md`](ocr-performance-windows.md).
+- *Settings → OCR → Pre-load the OCR engine at start-up* (on by default) loads the
+  engine three seconds after the window opens, so the first OCR is not slower; turn
+  it off to save memory.
+- *Settings → OCR → Speed profile* trades resolution for time: `balanced` (default,
+  1280 px), `fast` (960 px, and the PP-OCRv6 *small* models when they are installed)
+  and `accurate` (the previous 736 px behaviour with the Medium models). The small
+  models are 93-96 % faster but add ~25 MB compressed, so the release build keeps
+  them out; a build with `build-windows-portable.ps1 -SmallModels` includes them.
+- *Options → Model Manager…* is hidden in this variant: there is nothing to install.
+
+The measured timings, the before/after comparison and the accuracy per profile are
+in [`docs/ocr-performance-windows.md`](ocr-performance-windows.md).
+
 ## Requirements
 
 - Windows 10 or Windows 11, 64-bit.

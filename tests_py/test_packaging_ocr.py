@@ -52,12 +52,16 @@ def test_the_ocr_engine_only_goes_into_the_ocr_variant() -> None:
     assert "--include-package=rapidocr" not in plain_section.split("@((Join-Path")[0]
 
 
-def test_the_unused_bundled_models_are_removed() -> None:
+def test_the_bundled_small_models_are_shipped_by_default() -> None:
     text = SCRIPT.read_text(encoding="utf-8")
 
+    # The fast/balanced profiles use them, so the build keeps them unless asked not
+    # to; -NoSmallModels removes them for a smaller artifact.
     assert "rapidocr/models" in text
     assert "PP-OCRv6_*_small.onnx" in text
-    assert "removing unused bundled model" in text
+    assert "[switch]$NoSmallModels" in text
+    assert "keeping the bundled PP-OCRv6 small models" in text
+    assert "removing model" in text
 
 
 def test_the_workflow_reports_the_ocr_sizes() -> None:

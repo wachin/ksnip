@@ -590,33 +590,56 @@ Detalles que conviene recordar:
   fails if one is missing. The tag was moved to the fix commit and re-pushed
   (`git push --force origin v0.3.0`) because no release had been published yet.
 
-## 2.20 Optional Windows OCR build (RapidOCR) — 2026-12-02
+## 2.20 Optional Windows OCR build (RapidOCR) — 2026-12-04
 
 - The Windows executables have no Python/pip, so PaddleOCR cannot be installed there.
   A second, optional variant ships **RapidOCR** (ONNX Runtime) with pinned models:
   PP-OCRv6 Medium detector and recogniser (Latin scripts, Chinese, Japanese) plus
   PP-OCRv5 recognition models for Korean, Cyrillic, Arabic, Devanagari, Greek, Thai
   and Slavic. `ksnip_py/ocr_rapidocr.py` holds the manifest (URL + SHA-256) and the
-  engines; `packaging/scripts/fetch_ocr_models.py` downloads and verifies them.
-- Table recognition uses **RapidTable** (SLANet+, 7.4 MB) with the same OCR boxes;
+  engines; `packaging/scripts/fetch_ocr_models.py` downloads and verifies them. The
+  rapidocr wheel also bundles the **PP-OCRv6 small** detector and recogniser
+  (29.7 MB, ~25 MB compressed); the build now keeps them (`-NoSmallModels` drops
+  them) because they power the default profiles.
+- Table recognition uses **RapidTable** (SLANet+) with the OCR boxes of the shared
+  engine (`use_ocr=False` + `ocr_results`, no second RapidOCR instance);
   `ksnip_py/table_markdown.py` converts the HTML to GitHub-flavoured Markdown,
   materialising colspan/rowspan slots and dropping the empty rows the model wraps
   around a table.
-- Artifacts: `...-Windows-x64-OCR-portable.zip` (296 MB) and
-  `...-Windows-x64-OCR-setup.exe` (296 MB); the plain build keeps hiding the model
+- Artifacts: `...-Windows-x64-OCR-portable.zip` (321.4 MB) and
+  `...-Windows-x64-OCR-setup.exe` (321.7 MB) with the small models included; the
+  size target is **350 MB** (it was 300 MB). The plain build keeps hiding the model
   manager and the PaddleOCR backends. The NSIS installer takes `APP_SUFFIX` so both
-  installers live side by side. The OCR Nuitka job takes ~40 min in CI; the build
+  installers live side by side. The OCR Nuitka job takes ~30-40 min in CI; the build
   smoke test fails if the engine, the models or the table model are missing
   (`--smoke-test` prints `OCR engine …; OCR available: …; tables: …`).
-- Samples: `samples/ocr-tables/` (clean + awkward-character spreadsheets, `.xlsx`,
-  generator scripts and expected Markdown) and `samples/ocr-text/` (hard-to-read
-  text with its ground truth). Rendered with LibreOffice's native PNG export
-  (96 DPI, upscaled ×2): a PDF at 220 DPI made the table model merge rows/columns.
-- Speed: the Medium models are 5–10× heavier than PaddleOCR's mobile ones, so a
-  small table takes ~40–90 s on a CPU. `tests_py/test_ocr_performance.py`
-  (`KSNIP_OCR_PERF=1`) times the three samples and writes `build/ocr-performance.json`
-  with seconds and a diff-based accuracy score; `--ocr-self-test[-table]` does the
-  same against a packaged build.
+- Menu: in the OCR build *Options* shows four entries with the measured values,
+  the small ones marked with an arrow as the recommendation: *Text OCR (small model,
+  1-4 s, accuracy 0.99, weaker on symbols)*, *Text OCR (large model, 33-105 s,
+  accuracy 0.99-1.0)*, *Tables + Markdown (small model, 3-5 s, accuracy 0.99, weaker
+  on symbols)* and *Tables + Markdown (large model, 66-80 s, accuracy 1.0)*. The
+  actions pass `rapidocr_models` through `OcrOptions`; without the integrated engine
+  (Linux, plain Windows build) the classic entries stay and the large ones are hidden.
+- Profiles: `balanced` (default, 1280 px) and `fast` (960 px) use the small models;
+  `accurate` (736 px, `min`) keeps Medium. The pre-warm builds the engine three
+  seconds after start-up (`ocr/prewarm`).
+- **Accuracy caveat**: on ordinary Latin text and clean tables the small models lose
+  at most one point, but on symbol-heavy content they are clearly worse. On the
+  symbols sample the large model produced 516 characters and the small one 481,
+  losing the ñ, the ü, several diacritics and the spaces inside the cells (the
+  cell-by-cell table is in `docs/ocr-performance-windows.md`).
+- Samples: `samples/ocr-tables/` (clean + symbols spreadsheets, Spanish and English,
+  `.xlsx`, generator scripts and expected Markdown) and `samples/ocr-text/` (normal,
+  hard-to-read and English pages with their ground truth). Rendered with LibreOffice's
+  native PNG export (96 DPI, upscaled ×2): a PDF at 220 DPI made the table model
+  merge rows/columns.
+- Speed work: the stage breakdown showed recognition as 67-78 % of the time and the
+  CPU at 37-48 %; ONNX threads help at most 20 % (not enabled). Small models are
+  93-96 % faster. `tests_py/test_ocr_performance.py` (`KSNIP_OCR_PERF=1`) and
+  `packaging/scripts/measure_ocr.py` (stages, profiles, models, threads) write the
+  numbers to `build/`; `--ocr-self-test`, `--ocr-self-test-table`,
+  `--ocr-self-test-profile` and `--ocr-self-test-models` do the same against a
+  packaged build. All of it is in `docs/ocr-performance-windows.md`.
 
 ## 2.19 Windows build ships the linguistic toolkit — 2026-12-01
 
