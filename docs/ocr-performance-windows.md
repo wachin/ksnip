@@ -165,7 +165,7 @@ and the tables keep every data row. The differences found:
 **Hard characters: large vs small.** The symbols table is the clearest difference.
 Same image, same profile, only the models change:
 
-| Cell | Large | Small |
+| Cell | Large model | Small model |
 | --- | --- | --- |
 | `Characters` (es) | `ñ Ñū Ü á é í ó ú ¿? i!` | `Ña Ü á é ióú ¿? !` |
 | `Symbols` | `@#%&€£¥$±x÷` | `@#%&€£¥$±×÷` |
@@ -181,9 +181,11 @@ keeps more text. That is the accuracy point the averages hide: **ordinary Latin 
 is almost identical, symbol-heavy content is not**.
 
 **Size:** the two small models are 29.7 MB on disk, **25.3 MB compressed** (0.85
-ratio). The OCR artifact is 296 MB, so keeping them gives ~**321 MB**. The size
-target was raised from 300 MB to **350 MB** and the build now ships them by default
-(`build-windows-portable.ps1 -NoSmallModels` drops them for a smaller artifact).
+ratio). The OCR artifact is 296 MB, so keeping them gives ~**321 MB**; the CI build
+of this branch measured **321.4 MB** for the portable ZIP and **321.7 MB** for the
+installer. The size target was raised from 300 MB to **350 MB** and the build now
+ships them by default (`build-windows-portable.ps1 -NoSmallModels` drops them for a
+smaller artifact).
 
 ### Phase D — batching and small recognition input
 
@@ -197,8 +199,10 @@ target was raised from 300 MB to **350 MB** and the build now ships them by defa
 
 - **The small models are shipped** (artifact ~321 MB, target 350 MB). `balanced`, the
   default profile, uses them at 1280 px: 93-96 % faster than Medium with at most one
-  accuracy point lost on the samples with a reference (1.0 Spanish table, 0.989
-  English table, 0.990-0.999 text).
+  accuracy point lost on ordinary Latin text and clean tables (1.0 Spanish table,
+  0.989 English table, 0.990-0.999 text). On symbol-heavy content the large model is
+  clearly better (see *Hard characters* above), so the menu labels warn about it and
+  the large entry is one click away.
 - `fast` uses the same small models at 960 px (larger screenshots); `accurate` keeps
   the Medium models and the old 736 px resolution for the cases where the small ones
   misread (the symbols table is the clearest example).

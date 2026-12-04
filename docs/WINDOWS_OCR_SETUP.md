@@ -32,11 +32,19 @@ The `...-Windows-x64-OCR-setup.exe` and `...-Windows-x64-OCR-portable.zip` artif
 include the **RapidOCR** engine (ONNX Runtime) and its models, so the steps below are
 only needed for the plain build. In the OCR variant:
 
-- **Options → OCR Text Recognition** uses the bundled PP-OCRv6 model (the language
-  family is chosen in *Settings → OCR → RapidOCR language*; the default `latin`
-  covers English, Spanish and the other Latin-script languages).
-- **Options → OCR Text Recognition (tables + Markdown)** also reads spreadsheets
-  with the SLANet+ table model and prints GitHub-flavoured Markdown.
+- **Options → Text OCR (small model…)** and **Text OCR (large model…)** run the
+  bundled PP-OCRv6 recognisers (the language family is chosen in *Settings → OCR →
+  RapidOCR language*; the default `latin` covers English, Spanish and the other
+  Latin-script languages). The small one is 93-96 % faster; the large one reads rare
+  symbols, diacritics and non-Latin scripts better.
+- **Options → Tables + Markdown (small/large model…)** also read spreadsheets with
+  the SLANet+ table model and print GitHub-flavoured Markdown. The small model loses
+  glyphs on symbol-heavy tables: on the symbols sample the large model produced 516
+  characters and the small one 481 (cell-by-cell comparison in
+  `samples/ocr-tables/README.md` and `docs/ocr-performance-windows.md`).
+- The labels show the time and accuracy measured on the samples and an arrow marks
+  the recommended (small) entries; the numbers come from
+  [`docs/ocr-performance-windows.md`](ocr-performance-windows.md).
 - *Settings → OCR → Pre-load the OCR engine at start-up* (on by default) loads the
   engine three seconds after the window opens, so the first OCR is not slower; turn
   it off to save memory.

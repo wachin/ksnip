@@ -37,6 +37,27 @@ conversion of ksnip without hunting for a screenshot.
 | `tabla_ejemplo.md` | The expected Markdown of the clean sample. |
 | `example_table_en.md` | The expected Markdown of the English clean sample. |
 
+## Which model reads the symbols table better
+
+`characters_table_en.png` is the sample where the two PP-OCRv6 model sizes differ most.
+Same image, same settings, only the models change:
+
+| Cell | Large model | Small model |
+| --- | --- | --- |
+| Characters (Spanish) | `ñ Ñū Ü á é í ó ú ¿? i!` | `Ña Ü á é ióú ¿? !` |
+| Symbols | `@#%&€£¥$±x÷` | `@#%&€£¥$±×÷` |
+| Punctuation | `§© © T™ 1 « »` | `§©™M` |
+| Maths | `1½ 1/4 % √ ≈ ≤ ≥ ∞` | `1½4%√≈≤≥∞` |
+| Greek | `Aθνα Eλλδα Ωμγα` | `θνα Eλλδα Ωμγα` |
+| **Total characters** | **516** | **481** |
+
+The small model loses the `ñ`/`ü`, the diacritics of `é í ó ú`, the `¡`, the spaces
+inside the cells and several punctuation marks; both read the Cyrillic and Chinese
+cells badly, but the large one keeps more text. Use the large model
+(*Options → Text OCR (large model…)*) when a table is full of symbols or non-Latin
+script; the small one is fine for ordinary Latin text and clean tables and is
+93-96 % faster.
+
 ## Observed on the machine the samples were made on (2026-12-03)
 
 Windows 10, Intel CPU, PP-OCRv6 Medium models, measured with
