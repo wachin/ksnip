@@ -1537,6 +1537,54 @@ Pierwsze uruchomienie ładuje kilka modeli i może trwać 1–3 minuty na proces
 <message>
       <source>Open log folder</source>
       <translation>Otwórz folder logów</translation>
+    </message>
+<message>
+      <source>Logging to %1</source>
+      <translation>Logowanie do %1</translation>
+    </message>
+<message>
+      <source>Logging stopped</source>
+      <translation>Rejestrowanie zostało zatrzymane</translation>
+    </message>
+<message>
+      <source>Save diagnostic log</source>
+      <translation>Zapisz dziennik diagnostyczny</translation>
+    </message>
+<message>
+      <source>Text OCR (large model)</source>
+      <translation>Tekst OCR (duży model)</translation>
+    </message>
+<message>
+      <source>Tables + Markdown (large model)</source>
+      <translation>Tabele + Markdown (duży model)</translation>
+    </message>
+<message>
+      <source>Log files (*.log);;All files (*)</source>
+      <translation>Pliki dziennika (*.log);;Wszystkie pliki (*)</translation>
+    </message>
+<message>
+      <source>An OCR task is already running; wait for it to finish.</source>
+      <translation>Zadanie OCR jest już uruchomione; poczekaj, aż się zakończy.</translation>
+    </message>
+<message>
+      <source>Record what the application does, for diagnosing OCR problems</source>
+      <translation>Zapisz, co robi aplikacja, aby zdiagnozować problemy z OCR</translation>
+    </message>
+<message>
+      <source>Most precise table reading: large PP-OCRv6 models with the SLANet+ table model (about 66-80 s). It keeps the rare glyphs and the diacritics that the small model loses.</source>
+      <translation>Najdokładniejsze odczytywanie tabel: duże modele PP-OCRv6 z modelem tabel SLANet+ (około 66–80 s). Zachowuje rzadkie glify i znaki diakrytyczne, które gubi mały model.</translation>
+    </message>
+<message>
+      <source>Most precise: integrated RapidOCR with the large PP-OCRv6 models (about 33-105 s per capture). It reads rare symbols, diacritics and non-Latin scripts noticeably better.</source>
+      <translation>Najwyższa precyzja: zintegrowany RapidOCR z dużymi modelami PP-OCRv6 (około 33–105 s na przechwycenie). Znacznie lepiej odczytuje rzadkie symbole, znaki diakrytyczne i pismo nielacińskie.</translation>
+    </message>
+<message>
+      <source>Fastest: integrated RapidOCR with the small PP-OCRv6 models (about 1-4 s per capture, accuracy 0.99 on ordinary text). Rare symbols, Cyrillic, Arabic or Chinese can come out worse than with the large model.</source>
+      <translation>Najszybszy: zintegrowany RapidOCR z małymi modelami PP-OCRv6 (około 1–4 s na przechwycenie, dokładność 0,99 w przypadku zwykłego tekstu). Rzadkie symbole, cyrylica, arabski lub chiński mogą wypaść gorzej niż w przypadku dużego modelu.</translation>
+    </message>
+<message>
+      <source>Fastest table reading: small PP-OCRv6 models with the SLANet+ table model (about 3-5 s, accuracy 0.99 on the clean samples). Tables full of rare symbols or non-Latin text degrade more than with the large model.</source>
+      <translation>Najszybsze odczytywanie tabel: małe modele PP-OCRv6 z modelem tabel SLANet+ (około 3–5 s, dokładność 0,99 na czystych próbkach). Tabele pełne rzadkich symboli lub tekstu nielacińskiego są przetwarzane gorzej niż w przypadku dużego modelu.</translation>
     </message></context>
   <context>
     <name>ModelCard</name>
@@ -2893,6 +2941,34 @@ Directory: %2</translation>
       <location filename="../settings_dialog.py" line="1129" />
       <source>Select OCR script</source>
       <translation>Select OCR script</translation>
+    </message>
+<message>
+      <source>Speed profile</source>
+      <translation>Profil prędkości</translation>
+    </message>
+<message>
+      <source>Accurate (slowest)</source>
+      <translation>Dokładne (najwolniejsze)</translation>
+    </message>
+<message>
+      <source>Balanced (recommended)</source>
+      <translation>Zrównoważony (zalecany)</translation>
+    </message>
+<message>
+      <source>Fast (small images, lower accuracy)</source>
+      <translation>Szybki (małe obrazy, mniejsza dokładność)</translation>
+    </message>
+<message>
+      <source>Pre-load the OCR engine at start-up (faster first OCR)</source>
+      <translation>Wstępnie załaduj silnik OCR podczas uruchamiania (szybsze pierwsze OCR)</translation>
+    </message>
+<message>
+      <source>RapidOCR detection resolution: lower is faster but can miss small text</source>
+      <translation>Rozdzielczość wykrywania RapidOCR: niższa oznacza szybsze działanie, ale może powodować pomijanie małego tekstu</translation>
+    </message>
+<message>
+      <source>Loads the integrated RapidOCR engine in the background a few seconds after the window opens. Disable it to save memory.</source>
+      <translation>Wczytuje zintegrowany silnik RapidOCR w tle kilka sekund po otwarciu okna. Wyłącz tę funkcję, aby zaoszczędzić pamięć.</translation>
     </message>
   </context>
   <context>

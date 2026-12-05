@@ -17,12 +17,12 @@ vacío) y `faltan` (la cadena no está en el archivo). Resumen del 2026-12-04:
 
 | Estado | Idiomas |
 | --- | --- |
-| Completos (35/35) | `ar`, `bg`, `ca`, `cs`, `da`, `de`, `el`, `es` |
+| Completos (35/35) | `ar`, `bg`, `ca`, `cs`, `da`, `de`, `el`, `es`, `fr`, `it`, `nl`, `pl`, `pt`, `pt_BR` |
 | Casi (18/35) | `et` |
-| Visibles sí, faltan 23 | `fi`, `fr`, `fr_CA`, `gl`, `he`, `hr`, `hu`, `id`, `it`, `ja`, `ka`, `ko`, `nl`, `no`, `pl`, `pt_BR`, `ro`, `ru`, `si`, `sl`, `sq`, `sv`, `ta`, `tr`, `uk`, `zh_CN`, `zh_Hant` |
-| Visibles sí, 23 sin traducir | `bn_BD`, `ckb`, `eu`, `fa`, `pt` |
+| Visibles sí, faltan 23 | `fi`, `fr_CA`, `gl`, `he`, `hr`, `hu`, `id`, `ja`, `ka`, `ko`, `no`, `ro`, `ru`, `si`, `sl`, `sq`, `sv`, `ta`, `tr`, `uk`, `zh_CN`, `zh_Hant` |
+| Visibles sí, 23 sin traducir | `bn_BD`, `ckb`, `eu`, `fa` |
 
-Trabajo restante: unas 23 cadenas por idioma en 30 idiomas (≈ 700 cadenas). No hay
+Trabajo restante: unas 23 cadenas por idioma en 27 idiomas (≈ 600 cadenas). No hay
 prisa: el plan de abajo las reparte en varios días.
 
 ## Herramientas
@@ -76,7 +76,9 @@ python packaging/scripts/translate_new_ocr_strings.py --dry-run
 
 Marca la casilla cuando termines el día y anota la fecha real.
 
-- [ ] **Día 1** — lenguas más usadas de Europa:
+- [x] **Día 1 — 2026-12-05**: `fr`, `it`, `pt`, `pt_BR`, `nl`, `pl` completados.
+  (Se corrigieron a mano `nl` «windsnelheidsprofiel» → «Snelheidsprofiel» y
+  `pt_BR` «mecanismo de OCR» → «motor de OCR».)
   ```powershell
   python packaging/scripts/translate_new_ocr_strings.py --only "fr,it,pt,pt_BR,nl,pl" --delay 2
   ```

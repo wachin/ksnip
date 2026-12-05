@@ -141,21 +141,20 @@ def translate(text: str, pair: str, cache: dict) -> str | None:
     if pair is None:
         return None
     key = f"{pair}|{text}"
-    if key in cache:
-        return cache[key] or None
+    cached = cache.get(key)
+    if cached:
+        return cached
     from deep_translator import MyMemoryTranslator
 
     for attempt in range(3):
         try:
             value = MyMemoryTranslator(source="en-US", target=pair).translate(text)
             if not value or "MYMEMORY WARNING" in value.upper():
-                cache[key] = ""
                 return None
             cache[key] = value
             return value
         except Exception:  # noqa: BLE001 - network/quota; fall back to English
             time.sleep(1 + attempt)
-    cache[key] = ""
     return None
 
 
