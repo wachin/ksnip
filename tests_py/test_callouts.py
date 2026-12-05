@@ -11,6 +11,8 @@ from PyQt6.QtTest import QTest
 from PyQt6.QtWidgets import QApplication
 
 from ksnip_py.canvas import (
+    CALLOUT_HANDLE_HIT_RADIUS,
+    CALLOUT_HANDLE_SIZE,
     CALLOUT_STYLES,
     AnnotationCanvas,
     FillMode,
@@ -41,6 +43,27 @@ class CalloutCanvasTest(unittest.TestCase):
         )
         item.callout_style = style
         return item
+
+    def test_callout_handles_are_bigger_and_easier_to_grab(self):
+        self.assertEqual(CALLOUT_HANDLE_SIZE, 10)
+        self.assertEqual(CALLOUT_HANDLE_HIT_RADIUS, 10)
+
+        item = self._callout()
+        corner = item.callout_bubble_rect().topLeft()
+        # 8 px away from the corner is inside the callout handle (it used to be 6).
+        self.assertEqual(
+            self.canvas._find_handle_at(item, corner + QPoint(8, 8)), "top_left"
+        )
+        # The tail tip has a handle as comfortable as the corners.
+        tail = item.callout_tail_point()
+        self.assertEqual(
+            self.canvas._find_handle_at(item, tail + QPoint(8, 8)), "tail"
+        )
+        # Other items keep their previous, smaller handle.
+        box = OverlayItem(Tool.RECT, QPoint(10, 10), QPoint(110, 80), QColor("#000000"), 2)
+        self.assertIsNone(
+            self.canvas._find_handle_at(box, QPoint(10, 10) + QPoint(8, 8))
+        )
 
     def test_a_thick_stroke_does_not_enlarge_the_callout_text(self):
         """A thick outline must only thicken the border, not grow the bubble."""

@@ -57,6 +57,12 @@
 * Clicking an OCR entry while another OCR is still running now says so in the status
   bar instead of doing nothing silently.
 
+### Bigger callout selection handles
+
+* The four corner handles of a callout and the tail handle are now 10 px squares with
+  a 10 px grab radius (they were 6 px), so reshaping a bubble no longer requires
+  hitting an exact pixel. Other tools keep their previous handles.
+
 ### Callout text no longer grows with the stroke width, and a Windows UI font
 
 * The callout text used to take its size from the outline width (`pen_width * 4`)

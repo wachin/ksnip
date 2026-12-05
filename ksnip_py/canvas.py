@@ -476,6 +476,11 @@ class Tool(str, Enum):
 CALLOUT_STYLES = tuple(style.value for style in CalloutStyle)
 CALLOUT_DEFAULT_STYLE = "rectangular"
 
+#: Selection handles for callouts are bigger than the rest: the corners and the tail
+#: are the only way to reshape the bubble, and 6 px was too small a target.
+CALLOUT_HANDLE_SIZE = 10
+CALLOUT_HANDLE_HIT_RADIUS = 10
+
 
 class FillMode(str, Enum):
     BORDER_AND_NO_FILL = "border_and_no_fill"
@@ -3223,7 +3228,12 @@ class AnnotationCanvas(QLabel):
 
     def _find_handle_at(self, item: OverlayItem, point: QPoint) -> str | None:
         for handle_name, handle_point in self._rotated_handle_points(item).items():
-            radius = 9 if item.kind == Tool.TEXT else 6
+            if item.kind == Tool.CALLOUT:
+                radius = CALLOUT_HANDLE_HIT_RADIUS
+            elif item.kind == Tool.TEXT:
+                radius = 9
+            else:
+                radius = 6
             if QRect(handle_point.x() - radius, handle_point.y() - radius, radius * 2, radius * 2).contains(point):
                 return handle_name
         return None
@@ -3236,6 +3246,7 @@ class AnnotationCanvas(QLabel):
             painter.setPen(QPen(QColor("#1c7ed6"), 1, Qt.PenStyle.DashLine))
             painter.setBrush(Qt.BrushStyle.NoBrush)
             painter.drawLine(pts["top"], rotate_pt)
+        half = CALLOUT_HANDLE_SIZE // 2 if item.kind == Tool.CALLOUT else 3
         for name, hp in pts.items():
             if name == "rotate":
                 painter.setPen(QPen(QColor("#1c7ed6"), 1))
@@ -3246,7 +3257,7 @@ class AnnotationCanvas(QLabel):
             else:
                 painter.setPen(QPen(QColor("#1c7ed6"), 1))
                 painter.setBrush(QColor("#1c7ed6"))
-                painter.drawRect(QRect(hp.x() - 3, hp.y() - 3, 6, 6))
+                painter.drawRect(QRect(hp.x() - half, hp.y() - half, half * 2, half * 2))
         painter.restore()
 
     def _update_cursor_for_point(self, point: QPoint | None) -> None:
