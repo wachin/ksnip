@@ -183,6 +183,20 @@ def _preload_native_ocr_modules() -> None:
         pass
 
 
+def _apply_windows_ui_font(app: QApplication) -> None:
+    """Use a UI font that every Windows has, preferring the prettiest one."""
+
+    from .platform_support import windows_ui_font_family
+
+    family = windows_ui_font_family()
+    if not family:
+        return
+    font = app.font()
+    if font.family() != family:
+        font.setFamily(family)
+        app.setFont(font)
+
+
 def main(argv: list[str] | None = None) -> int:
     raw_arguments = sys.argv[1:] if argv is None else argv
     parser = build_argument_parser()
@@ -200,6 +214,8 @@ def main(argv: list[str] | None = None) -> int:
     app.setOrganizationDomain("ksnip.ksnip.org")
     app.setApplicationName("ksnip-pyqt6")
     app.setApplicationVersion("0.4.0")
+    if sys.platform == "win32":
+        _apply_windows_ui_font(app)
     app.setDesktopFileName("org.ksnip.ksnip-pyqt6")
     theme = normalize_theme(QSettings().value("application/theme", THEME_SYSTEM))
     init_theme_manager(app).set_mode(theme, emit=False)

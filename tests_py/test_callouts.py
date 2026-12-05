@@ -42,6 +42,34 @@ class CalloutCanvasTest(unittest.TestCase):
         item.callout_style = style
         return item
 
+    def test_a_thick_stroke_does_not_enlarge_the_callout_text(self):
+        """A thick outline must only thicken the border, not grow the bubble."""
+
+        self.canvas.set_pen_width(60)
+        item = self.canvas._build_drag_item(
+            Tool.CALLOUT,
+            QPoint(60, 60),
+            QPoint(260, 170),
+            QRect(60, 60, 200, 110),
+        )
+
+        self.assertEqual(item.pen_width, 60)
+        self.assertEqual(item.font_point_size, self.canvas._font_point_size)
+        self.assertLessEqual(self.canvas._text_font(item).pointSize(), 24)
+
+    def test_legacy_callouts_without_a_font_size_are_capped(self):
+        """Projects saved before the fix stored no size; their text must not explode."""
+
+        legacy = OverlayItem(
+            Tool.CALLOUT, QPoint(60, 60), QPoint(260, 170), QColor("#000000"), 60
+        )
+        self.assertLessEqual(self.canvas._text_font(legacy).pointSize(), 24)
+
+        normal = OverlayItem(
+            Tool.CALLOUT, QPoint(60, 60), QPoint(260, 170), QColor("#000000"), 3
+        )
+        self.assertEqual(self.canvas._text_font(normal).pointSize(), 12)
+
     def test_dragging_shows_the_callout_silhouette(self):
         self.canvas.set_tool(Tool.CALLOUT)
         self.canvas.set_callout_style("rectangular")

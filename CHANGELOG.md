@@ -57,6 +57,18 @@
 * Clicking an OCR entry while another OCR is still running now says so in the status
   bar instead of doing nothing silently.
 
+### Callout text no longer grows with the stroke width, and a Windows UI font
+
+* The callout text used to take its size from the outline width (`pen_width * 4`)
+  when the item had no font size of its own, so a thick stroke made the text and the
+  whole bubble grow (the report from Windows 11: a 30x thicker outline and a much
+  bigger bubble). New callouts store the text size explicitly; older ones are capped
+  at 24 pt, so their appearance is unchanged for normal widths (3 -> 12 pt) and no
+  longer explodes.
+* On Windows the UI font is now resolved at run time among *Segoe UI* (Windows
+  Vista+), *Calibri*, *Tahoma* and *Arial* (present in every Windows). If none is
+  found, Qt keeps the font it already chose; nothing changes on Linux.
+
 ### Renaming a tab works with case-only names on Windows
 
 * *Rename* in the tab context menu now renames "photo.png" to "Photo.png" on Windows

@@ -3775,7 +3775,11 @@ class AnnotationCanvas(QLabel):
         font = QFont()
         if item.font_family:
             font.setFamily(item.font_family)
-        font.setPointSize(item.font_point_size or max(10, item.pen_width * 4))
+        # Older callouts were saved without a font size and took it from the stroke
+        # width (pen_width * 4), which made a thick outline explode the text and the
+        # bubble. Keep the old value for normal widths and cap the pathological ones.
+        fallback = max(10, min(item.pen_width, 6) * 4)
+        font.setPointSize(item.font_point_size or fallback)
         font.setBold(item.bold)
         font.setItalic(item.italic)
         font.setUnderline(item.underline)
@@ -4400,6 +4404,9 @@ class AnnotationCanvas(QLabel):
             )
             if tool == Tool.CALLOUT:
                 item.callout_style = self._callout_style
+                # The bubble text uses the text size, not the stroke width: a thick
+                # outline must only thicken the border, not grow the whole bubble.
+                item.font_point_size = self._font_point_size
                 # Comic style: white bubble, black outline and black text.
                 item.fill_color = QColor("#ffffff")
                 bubble_rect, tail_point = self._callout_geometry_from_drag(
