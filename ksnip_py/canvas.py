@@ -476,10 +476,10 @@ class Tool(str, Enum):
 CALLOUT_STYLES = tuple(style.value for style in CalloutStyle)
 CALLOUT_DEFAULT_STYLE = "rectangular"
 
-#: Selection handles for callouts are bigger than the rest: the corners and the tail
-#: are the only way to reshape the bubble, and 6 px was too small a target.
-CALLOUT_HANDLE_SIZE = 10
-CALLOUT_HANDLE_HIT_RADIUS = 10
+#: Selection handles (corners, edge midpoints, tail, group resize): a 10 px square
+#: with a 10 px grab radius. They were 6 px and hard to hit, especially on laptops.
+HANDLE_SIZE = 10
+HANDLE_HIT_RADIUS = 10
 
 
 class FillMode(str, Enum):
@@ -3228,12 +3228,7 @@ class AnnotationCanvas(QLabel):
 
     def _find_handle_at(self, item: OverlayItem, point: QPoint) -> str | None:
         for handle_name, handle_point in self._rotated_handle_points(item).items():
-            if item.kind == Tool.CALLOUT:
-                radius = CALLOUT_HANDLE_HIT_RADIUS
-            elif item.kind == Tool.TEXT:
-                radius = 9
-            else:
-                radius = 6
+            radius = HANDLE_HIT_RADIUS
             if QRect(handle_point.x() - radius, handle_point.y() - radius, radius * 2, radius * 2).contains(point):
                 return handle_name
         return None
@@ -3246,14 +3241,14 @@ class AnnotationCanvas(QLabel):
             painter.setPen(QPen(QColor("#1c7ed6"), 1, Qt.PenStyle.DashLine))
             painter.setBrush(Qt.BrushStyle.NoBrush)
             painter.drawLine(pts["top"], rotate_pt)
-        half = CALLOUT_HANDLE_SIZE // 2 if item.kind == Tool.CALLOUT else 3
+        half = HANDLE_SIZE // 2
         for name, hp in pts.items():
             if name == "rotate":
                 painter.setPen(QPen(QColor("#1c7ed6"), 1))
                 painter.setBrush(QColor("#ffffff"))
-                painter.drawEllipse(QRect(hp.x() - 6, hp.y() - 6, 12, 12))
+                painter.drawEllipse(QRect(hp.x() - 8, hp.y() - 8, 16, 16))
                 painter.setBrush(QColor("#1c7ed6"))
-                painter.drawEllipse(QRect(hp.x() - 3, hp.y() - 3, 6, 6))
+                painter.drawEllipse(QRect(hp.x() - 4, hp.y() - 4, 8, 8))
             else:
                 painter.setPen(QPen(QColor("#1c7ed6"), 1))
                 painter.setBrush(QColor("#1c7ed6"))
@@ -3404,7 +3399,7 @@ class AnnotationCanvas(QLabel):
 
     def _group_handle_at(self, point: QPoint, bounds: QRect) -> str | None:
         for name, handle_point in self._group_handle_points(bounds).items():
-            if QRect(handle_point.x() - 7, handle_point.y() - 7, 14, 14).contains(point):
+            if QRect(handle_point.x() - HANDLE_HIT_RADIUS, handle_point.y() - HANDLE_HIT_RADIUS, HANDLE_HIT_RADIUS * 2, HANDLE_HIT_RADIUS * 2).contains(point):
                 return name
         return None
 
@@ -3515,8 +3510,9 @@ class AnnotationCanvas(QLabel):
         painter.drawRect(display)
         painter.setPen(QPen(QColor("#1c7ed6"), 1))
         painter.setBrush(QColor("#1c7ed6"))
+        half = HANDLE_SIZE // 2
         for point in self._group_handle_points(display).values():
-            painter.drawRect(QRect(point.x() - 3, point.y() - 3, 6, 6))
+            painter.drawRect(QRect(point.x() - half, point.y() - half, half * 2, half * 2))
         painter.restore()
 
     def _begin_handle_drag(self, item: "OverlayItem", handle: str, image_point: QPoint) -> None:

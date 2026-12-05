@@ -57,11 +57,12 @@
 * Clicking an OCR entry while another OCR is still running now says so in the status
   bar instead of doing nothing silently.
 
-### Bigger callout selection handles
+### Bigger selection handles for every tool
 
-* The four corner handles of a callout and the tail handle are now 10 px squares with
-  a 10 px grab radius (they were 6 px), so reshaping a bubble no longer requires
-  hitting an exact pixel. Other tools keep their previous handles.
+* The corner and edge handles of every annotation, the callout tail and the group
+  resize handles are now 10 px squares with a 10 px grab radius (they were 6-7 px),
+  and the rotation handle grew to 16 px. Selecting, resizing and reshaping no longer
+  requires pixel-perfect aim.
 
 ### Callout text no longer grows with the stroke width, and a Windows UI font
 
