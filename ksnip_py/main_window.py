@@ -1,6 +1,7 @@
 from __future__ import annotations
 
 from datetime import datetime
+import os
 from pathlib import Path
 import re
 import sys
@@ -4048,18 +4049,44 @@ class MainWindow(QMainWindow):
             new_path = old_path.with_name(resolved_name)
             if new_path == old_path:
                 return True
-            if new_path.exists():
-                self._show_error(f"A file named {new_path.name} already exists.")
+            # Windows file systems are case-insensitive: "photo.png" -> "Photo.png"
+            # points at the same file, so exists() is true and the rename has to go
+            # through a temporary name instead of being refused.
+            same_file = os.path.normcase(str(new_path)) == os.path.normcase(str(old_path))
+            if new_path.exists() and not (same_file and new_path.name != old_path.name):
+                self._show_error(
+                    self.tr("A file named %1 already exists.").replace("%1", new_path.name)
+                )
+                diagnostics.error(
+                    "image-rename-failed", old=str(old_path), new=str(new_path),
+                    error="target exists",
+                )
                 return False
             try:
-                old_path.rename(new_path)
+                if same_file and new_path.name != old_path.name:
+                    temporary = old_path.with_name(
+                        f"{old_path.name}.renaming-{os.getpid()}"
+                    )
+                    old_path.rename(temporary)
+                    temporary.rename(new_path)
+                else:
+                    old_path.rename(new_path)
             except OSError as error:
-                self._show_error(f"Unable to rename {old_path.name}: {error}")
+                diagnostics.error(
+                    "image-rename-failed", old=str(old_path), new=str(new_path),
+                    error=str(error),
+                )
+                self._show_error(
+                    self.tr("Unable to rename %1: %2").replace("%1", old_path.name).replace("%2", str(error))
+                )
                 return False
+            diagnostics.event("image-rename", old=str(old_path), new=str(new_path))
             canvas.state.path = str(new_path)
             self._remove_recent_image_path(str(old_path))
             self._store_recent_image_path(str(new_path))
 
+        if old_path is None:
+            diagnostics.event("image-rename", old="", new=resolved_name)
         suffix = " *" if canvas.state.dirty else ""
         self.tabs.setTabText(self.tabs.currentIndex(), f"{resolved_name}{suffix}")
         self.status_label.setText(self.tr("Renamed to %1").replace("%1", resolved_name))

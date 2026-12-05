@@ -57,6 +57,16 @@
 * Clicking an OCR entry while another OCR is still running now says so in the status
   bar instead of doing nothing silently.
 
+### Renaming a tab works with case-only names on Windows
+
+* *Rename* in the tab context menu now renames "photo.png" to "Photo.png" on Windows
+  instead of answering that the file already exists (the file system is
+  case-insensitive, so the target pointed at the same file). The rename goes through
+  a temporary name; failures are written to the diagnostics log and the error message
+  includes the reason.
+* Tests cover the normal rename, the missing extension, an existing target, an
+  invalid name and the case-only rename.
+
 ### Tray icon toggles the window
 
 * With the tray icon enabled (the default), a single click now toggles the window:
