@@ -1,3 +1,18 @@
+ksnip-pyqt6 (0.5.0-1) unstable; urgency=medium
+
+  * New: the Windows OCR build uses only the integrated RapidOCR engine (the
+    PaddleOCR backends are hidden), with a small or large model per menu entry
+    and a diagnostics log that records every step of an OCR.
+  * New: Options -> Diagnostics to start and stop logging and to open the log
+    folder.
+  * New: the OCR and diagnostics strings are translated into all 41 languages.
+  * New: bigger selection handles for every tool, and the callout text no
+    longer grows with the stroke width.
+  * Fixed: renaming a tab with a name that only changes the case on Windows.
+  * Fixed: a single click on the tray icon toggles the window.
+
+ -- wachin <wachin.id@gmail.com>  Fri, 05 Dec 2026 11:30:00 -0500
+
 ksnip-pyqt6 (0.4.0-1) unstable; urgency=medium
 
   * New: optional OCR build for Windows with the integrated RapidOCR engine

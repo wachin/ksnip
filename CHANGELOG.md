@@ -1,6 +1,6 @@
 # Change log
 
-## Unreleased
+## ksnip_py 0.5.0 - 2026-12-05
 
 ### Translations for the new OCR and diagnostics entries
 
