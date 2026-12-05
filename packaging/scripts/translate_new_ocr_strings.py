@@ -159,6 +159,48 @@ def translate(text: str, pair: str, cache: dict) -> str | None:
     return None
 
 
+def fill_unfinished(ts_text: str, source: str, translation: str) -> tuple[str, int]:
+    """Give a translation to a message that exists but is still unfinished."""
+
+    escaped = html.escape(source, quote=False)
+    changed = 0
+    for block in re.findall(r"<message>.*?</message>", ts_text, re.S):
+        if f"<source>{escaped}</source>" not in block:
+            continue
+        if 'type="unfinished"' not in block and "<translation />" not in block:
+            continue
+        new_block = re.sub(
+            r"<translation[^>]*/>|<translation[^>]*>.*?</translation>",
+            f"<translation>{html.escape(translation, quote=False)}</translation>",
+            block,
+            count=1,
+            flags=re.S,
+        )
+        ts_text = ts_text.replace(block, new_block)
+        changed += 1
+    return ts_text, changed
+
+
+def report(ts_path: Path) -> tuple[int, int, int]:
+    """Return (missing, unfinished, translated) for the wanted strings."""
+
+    text = ts_path.read_text(encoding="utf-8")
+    blocks = re.findall(r"<message>.*?</message>", text, re.S)
+    missing = unfinished = ready = 0
+    template = build_template()
+    for context, items in template.items():
+        for source in items:
+            escaped = html.escape(source, quote=False)
+            found = [block for block in blocks if f"<source>{escaped}</source>" in block]
+            if not found:
+                missing += 1
+            elif 'type="unfinished"' in found[0]:
+                unfinished += 1
+            else:
+                ready += 1
+    return missing, unfinished, ready
+
+
 def insert(ts_text: str, context: str, source: str, block: str, translation: str | None) -> str:
     if f"<source>{html.escape(source, quote=False)}</source>" in ts_text:
         return ts_text
@@ -210,6 +252,11 @@ def main(argv: list[str] | None = None) -> int:
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("--dry-run", action="store_true")
     parser.add_argument("--only", default="", help="comma separated language codes")
+    parser.add_argument(
+        "--report",
+        action="store_true",
+        help="only report the state of the wanted strings per language",
+    )
     parser.add_argument("--cache", type=Path, default=CACHE)
     parser.add_argument(
         "--no-compile", action="store_true", help="translate only, do not run lrelease"
@@ -228,6 +275,17 @@ def main(argv: list[str] | None = None) -> int:
         json.loads(cache_path.read_text(encoding="utf-8")) if cache_path.exists() else {}
     )
     only = {code.strip() for code in arguments.only.split(",") if code.strip()}
+
+    if arguments.report:
+        for ts_path in sorted(TRANSLATIONS.glob("*.ts")):
+            code = ts_path.stem.replace("ksnip_py_", "")
+            if arguments.only and code not in {
+                part.strip() for part in arguments.only.split(",") if part.strip()
+            }:
+                continue
+            missing, unfinished, ready = report(ts_path)
+            print(f"{code:<10} listas={ready:<3} sin traducir={unfinished:<3} faltan={missing}")
+        return 0
 
     template = build_template()
     if not template:
@@ -258,8 +316,13 @@ def main(argv: list[str] | None = None) -> int:
                     translation = translate(source, pair, cache)
                     if arguments.delay:
                         time.sleep(arguments.delay)
-                text = insert(text, context, source, block, translation)
-                added += 1
+                updated = insert(text, context, source, block, translation)
+                if updated != text:
+                    text = updated
+                    added += 1
+                else:
+                    text, fixed = fill_unfinished(text, source, translation)
+                    added += fixed
         if not arguments.dry_run and added:
             ts_path.write_text(text, encoding="utf-8", newline="\n")
         print(f"{ts_path.name:<24} +{added}")

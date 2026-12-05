@@ -10,6 +10,10 @@
   `packaging/scripts/translate_new_ocr_strings.py` (machine-assisted for the first
   languages, hand-written for the rest after the free service hit its rate limit) and
   the `.qm` catalogs were recompiled; a review by native speakers is welcome.
+* New `docs/I18N_TRANSLATIONS_ES.md` explains how to keep translating the remaining
+  strings a few languages per day with the free MyMemory quota, with a six-day plan,
+  the quota limits and how to check the result. The script gained `--report` (state
+  per language) and now also fills messages that exist but are still unfinished.
 
 ### OCR crash on Windows fixed and a diagnostic log added
 
