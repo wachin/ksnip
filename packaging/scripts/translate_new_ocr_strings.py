@@ -181,13 +181,12 @@ def fill_unfinished(ts_text: str, source: str, translation: str) -> tuple[str, i
     return ts_text, changed
 
 
-def report(ts_path: Path) -> tuple[int, int, int]:
+def report(ts_path: Path, template: dict) -> tuple[int, int, int]:
     """Return (missing, unfinished, translated) for the wanted strings."""
 
     text = ts_path.read_text(encoding="utf-8")
     blocks = re.findall(r"<message>.*?</message>", text, re.S)
     missing = unfinished = ready = 0
-    template = build_template()
     for context, items in template.items():
         for source in items:
             escaped = html.escape(source, quote=False)
@@ -277,13 +276,14 @@ def main(argv: list[str] | None = None) -> int:
     only = {code.strip() for code in arguments.only.split(",") if code.strip()}
 
     if arguments.report:
+        template = build_template()
         for ts_path in sorted(TRANSLATIONS.glob("*.ts")):
             code = ts_path.stem.replace("ksnip_py_", "")
             if arguments.only and code not in {
                 part.strip() for part in arguments.only.split(",") if part.strip()
             }:
                 continue
-            missing, unfinished, ready = report(ts_path)
+            missing, unfinished, ready = report(ts_path, template)
             print(f"{code:<10} listas={ready:<3} sin traducir={unfinished:<3} faltan={missing}")
         return 0
 
