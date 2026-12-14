@@ -590,6 +590,40 @@ Detalles que conviene recordar:
   fails if one is missing. The tag was moved to the fix commit and re-pushed
   (`git push --force origin v0.3.0`) because no release had been published yet.
 
+## 2.21 Linux OCR speed experiment (RapidOCR via the plugin) — 2026-12-14
+
+Rama: `experiment/linux-ocr-speed` en `ksnip` y en `ksnip-pyqt6-ocr` (sin fusionar).
+
+- **Add-on `ksnip-pyqt6-ocr` 0.2.0** (rama `experiment/linux-ocr-speed`): nuevo
+  motor RapidOCR instalado con `pip install --target` en
+  `${XDG_DATA_HOME:-$HOME/.local/share}/ksnip-pyqt6/ocr-deps` (sin venv; el
+  Python del sistema no se toca). Launcher `ksnip-ocr-rapid` con `PYTHONPATH` y
+  `KSNIP_OCR_MODELS`; runner `rapidocr_runner.py` que usa
+  `ksnip_py.ocr_rapidocr` (lee `ocr/rapidocr_language` y `ocr/rapidocr_speed`
+  de la configuración). El Model Manager añade botones **Install RapidOCR**,
+  **Download OCR models** (modelos fijados por URL+SHA-256, incluido SLANet+),
+  **Use RapidOCR** y **Remove RapidOCR**; los modelos van a
+  `.../ksnip-pyqt6/ocr-models`. `configure_script` prefiere RapidOCR; se
+  mantiene PaddleOCR con su venv. Entry point nuevo `ocr`; se fija el pin
+  `ksnip-pyqt6>=0.5.0,<0.6`.
+- **Core**: el Model Manager ya no ofrece tarjetas Paddle ni ejecuta `pip` (las
+  tarjetas RapidOCR de estado y el script externo se mantienen; en un `.deb`
+  RapidOCR no es importable y no hay descargas). Backend por defecto `script`
+  si PaddleOCR no es importable; las entradas Paddle de Ajustes solo aparecen si
+  PaddleOCR ya es importable; los mensajes ya no dicen «pip install». La acción
+  **OCR Text Recognition (tables + Markdown)** está disponible cuando el plugin
+  configuró `ocr/structure_script_path` y se delega el modo Markdown/HTML al
+  Script. `configure_script_table` no existe: el backend `paddleocr_structure`
+  con `structure_script_path` llama al runner en modo Markdown.
+- **Documentación**: `docs/PYPI_PACKAGES_IN_DEBIAN.md` y `..._ES.md` (guía para
+  el blog en español), README y `docs/OCR_PLUGIN_ARCHITECTURE.md` actualizados.
+- **Pendiente para publicar**: subir ambos repos, versión del core (0.5.1/0.6.0)
+  y del add-on (0.2.0), `.deb` del add-on, medir tiempos en Debian 13
+  (`samples/ocr-text`, `samples/ocr-tables`), traducir las cadenas nuevas del
+  add-on a los 41 idiomas, y fusionar las ramas.
+- Pruebas locales: `tests_py` 524 pasan (18 fallos preexistentes de Windows),
+  `ksnip-pyqt6-ocr/tests` 19 pasan.
+
 ## 2.20 Optional Windows OCR build (RapidOCR) — 2026-12-04
 
 - The Windows executables have no Python/pip, so PaddleOCR cannot be installed there.

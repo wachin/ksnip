@@ -89,6 +89,16 @@ from .linguistics import (
 from .menu_style import SolidMenu, apply_large_icon_menu_style
 
 
+def _default_ocr_backend() -> str:
+    """Backend used when the user has not chosen one.
+
+    PaddleOCR is only offered when the package is already importable; a Debian
+    installation uses the Script backend configured by the optional OCR plugin.
+    """
+
+    return "paddleocr" if _paddleocr_importable() else "script"
+
+
 class _TintedDisabledIconEngine(QIconEngine):
     """Return theme-tinted pixmaps for enabled and disabled actions."""
 
@@ -1416,7 +1426,7 @@ class MainWindow(QMainWindow):
         self.ocr_action = QAction(self._themed_icon("edit-find", "text"), self.tr("OCR Text Recognition"), self)
         self.ocr_action.setShortcutContext(Qt.ShortcutContext.ApplicationShortcut)
         # With the integrated engine this runs the small model; without it, the
-        # backend configured in Settings -> OCR (PaddleOCR or an external script).
+        # backend configured in Settings -> OCR (an external script or a plugin).
         self.ocr_action.triggered.connect(lambda _checked=False: self._run_default_ocr())
         self.ocr_text_large_action = QAction(
             self._themed_icon("edit-find", "text"),
@@ -1510,6 +1520,7 @@ class MainWindow(QMainWindow):
                 self.ocr_structure_action.setToolTip(
                     self.tr("Recognise the table and convert it to Markdown")
                 )
+        self._refresh_ocr_table_action()
 
         self.update_watermark_action = QAction(self._themed_icon("document-open", "pasteEmbedded"), self.tr("Update Watermark Image..."), self)
         self.update_watermark_action.triggered.connect(self.update_watermark_image)
@@ -2424,7 +2435,7 @@ class MainWindow(QMainWindow):
         )
         if not ocr_rapidocr.models_ready(family):
             return
-        backend = str(self._settings.value("ocr/backend", "paddleocr"))
+        backend = str(self._settings.value("ocr/backend", _default_ocr_backend()))
         uses_rapidocr = backend in (
             ocr_rapidocr.BACKEND_ID,
             "rapidocr_structure",
@@ -4458,6 +4469,7 @@ class MainWindow(QMainWindow):
                     self.tr("Model Manager"),
                     self.tr("The OCR plugin failed to open: %1").replace("%1", str(exc)),
                 )
+            self._refresh_ocr_table_action()
             return
         show_download_manager(self)
         self.status_label.setText(self.tr("Model Manager opened"))
@@ -4722,6 +4734,28 @@ class MainWindow(QMainWindow):
         if result.output:
             QMessageBox.information(self, self.tr("Upload Successful"), result.output)
 
+    def _refresh_ocr_table_action(self) -> None:
+        """Show the tables action when either engine can produce Markdown tables.
+
+        Besides the integrated table engine, the optional OCR plugin configures
+        a structure script; the core's Script backend then runs that script in
+        table mode, so the action is useful without the integrated engine.
+        """
+
+        tables = ocr_rapidocr.table_available()
+        script = bool(str(self._settings.value("ocr/structure_script_path", "") or ""))
+        self.ocr_structure_action.setVisible(tables or script)
+        if script and not tables:
+            self.ocr_structure_action.setText(
+                self.tr("OCR Text Recognition (tables + Markdown)")
+            )
+            self.ocr_structure_action.setToolTip(
+                self.tr("Recognise the table and convert it to Markdown")
+            )
+        if not self.ocr_engine_available:
+            self.ocr_text_large_action.setVisible(False)
+            self.ocr_tables_large_action.setVisible(False)
+
     def _run_default_ocr(self) -> None:
         """Menu "OCR Text Recognition": small models when they are available."""
 
@@ -4731,13 +4765,20 @@ class MainWindow(QMainWindow):
             self.run_ocr(None)
 
     def _run_tables_ocr(self, models: str) -> None:
-        """Menu "Tables + Markdown": force the integrated table engine.
+        """Menu "Tables + Markdown": integrated engine, or the plugin's script.
 
-        It must not go through the PaddleOCR backends: when PaddleOCR happens to be
-        installed (a source checkout), those take over with PP-StructureV3, ignore
-        the small/large selection and take minutes instead of seconds.
+        It must not go through the in-process PaddleOCR backends: when PaddleOCR
+        happens to be installed (a source checkout), those take over with
+        PP-StructureV3, ignore the small/large selection and take minutes instead
+        of seconds. A configured structure script (the optional OCR plugin) runs
+        the same Markdown mode in its own launcher.
         """
 
+        if not ocr_rapidocr.table_available() and str(
+            self._settings.value("ocr/structure_script_path", "") or ""
+        ):
+            self.run_ocr("paddleocr_structure")
+            return
         self.run_ocr("rapidocr_structure", models=models)
 
     def run_ocr(self, backend: str | None = None, models: str | None = None) -> None:
@@ -4755,7 +4796,7 @@ class MainWindow(QMainWindow):
 
         # If a specific backend is requested (via menu action), use it.
         # Otherwise fall back to the configured backend in settings.
-        used_backend = backend or str(self._settings.value("ocr/backend", "paddleocr"))
+        used_backend = backend or str(self._settings.value("ocr/backend", _default_ocr_backend()))
         # On Windows PaddleOCR is never used: any PaddleOCR backend becomes the
         # integrated RapidOCR one before anything else looks at it.
         used_backend = _forced_rapidocr_backend(used_backend)
@@ -4771,6 +4812,12 @@ class MainWindow(QMainWindow):
                         if used_backend == "paddleocr_structure_html"
                         else "rapidocr_structure"
                     )
+                elif wants_tables and str(
+                    self._settings.value("ocr/structure_script_path", "") or ""
+                ):
+                    # The structure backend delegates to that script and keeps
+                    # the requested Markdown or HTML output mode.
+                    pass
                 elif not wants_tables and ocr_rapidocr.available():
                     used_backend = ocr_rapidocr.BACKEND_ID
                 elif str(self._settings.value("ocr/script_path", "") or ""):
@@ -4778,8 +4825,8 @@ class MainWindow(QMainWindow):
                 else:
                     self._show_error(
                         self.tr(
-                            "OCR is not available in this build. Install the OCR variant "
-                            "of ksnip-pyqt6 or configure an external OCR script in "
+                            "OCR is not available in this build. Install the optional "
+                            "OCR plugin package or configure an external OCR script in "
                             "Settings → OCR."
                         )
                     )
@@ -4851,6 +4898,11 @@ class MainWindow(QMainWindow):
     def _ocr_progress_message(self, backend: str) -> str:
         """Describe the running OCR, which differs greatly in cost per backend."""
         if backend in ("paddleocr_structure", "paddleocr_structure_html"):
+            if not _paddleocr_importable():
+                return self.tr(
+                    "Running OCR table recognition…\n"
+                    "The configured OCR script handles the table."
+                )
             return self.tr(
                 "Running OCR layout and table recognition…\n"
                 "First run loads several models and may take 1–3 minutes on CPU."
@@ -5658,7 +5710,7 @@ class MainWindow(QMainWindow):
             ocr_rapidocr_speed=str(
                 self._settings.value("ocr/rapidocr_speed", ocr_rapidocr.DEFAULT_PROFILE)
             ),
-            ocr_backend=str(self._settings.value("ocr/backend", "paddleocr")),
+            ocr_backend=str(self._settings.value("ocr/backend", _default_ocr_backend())),
             ocr_language=str(self._settings.value("ocr/language", "english")),
             ocr_rapidocr_language=str(
                 self._settings.value("ocr/rapidocr_language", ocr_rapidocr.DEFAULT_FAMILY)

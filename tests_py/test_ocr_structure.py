@@ -139,7 +139,7 @@ class StructureMissingDependencyTest(unittest.TestCase):
                     "/tmp/capture.png",
                     OcrOptions(backend="paddleocr_structure", language="english"),
                 )
-        self.assertIn("requirements-ocr.txt", str(caught.exception))
+        self.assertIn("ksnip-pyqt6-ocr", str(caught.exception))
 
     def test_dependency_error_is_detected_through_cause_chain(self) -> None:
         self.assertTrue(OcrBackend._is_structure_dependency_error(_dependency_chain()))
@@ -148,9 +148,9 @@ class StructureMissingDependencyTest(unittest.TestCase):
         self.assertFalse(OcrBackend._is_structure_dependency_error(RuntimeError("boom")))
         self.assertFalse(OcrBackend._is_structure_dependency_error(ValueError("unrelated")))
 
-    def test_dependency_message_points_at_requirements_file(self) -> None:
+    def test_dependency_message_points_at_the_plugin(self) -> None:
         message = OcrBackend._structure_dependency_message()
-        self.assertIn("requirements-ocr.txt", message)
+        self.assertIn("ksnip-pyqt6-ocr", message)
         self.assertIn("tables + Markdown", message)
 
 

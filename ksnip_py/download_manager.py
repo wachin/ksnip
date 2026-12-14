@@ -1,13 +1,8 @@
 from __future__ import annotations
 
-import importlib.util
 import os
-import subprocess
 import sys
 import tempfile
-import traceback
-from collections import deque
-from datetime import datetime
 from pathlib import Path
 from typing import Callable, Optional
 
@@ -23,7 +18,6 @@ from PyQt6.QtCore import (
 )
 from PyQt6.QtGui import QDesktopServices
 from . import ocr_rapidocr
-from .platform_support import running_on_windows
 
 from PyQt6.QtWidgets import (
     QApplication,
@@ -50,10 +44,9 @@ def _is_frozen_build() -> bool:
 def _model_manager_log_path() -> Path:
     """Return the log file that records every Model Manager installation.
 
-    The download manager runs long, network-bound steps in a worker thread and
-    the dialog only has room for one line of text, so the full pip output and
-    every traceback are appended here.  That log is the only way to see why an
-    installation failed, especially on Windows where the GUI has no console.
+    The dialog only has room for one line of text, so the details of a failed
+    check are appended here.  The optional OCR plugin keeps its own installer
+    log; this file records what the core's own cards report.
     """
 
     base = QStandardPaths.writableLocation(
@@ -354,7 +347,7 @@ class ModelCard(QWidget):
             }
         """)
         self.log_btn.setToolTip(
-            self.tr("Open the installation log with the full pip and Paddle output.")
+            self.tr("Open the Model Manager log with the full error details.")
         )
         self.log_btn.clicked.connect(self._on_show_log_clicked)
         self.log_btn.setVisible(False)
@@ -440,7 +433,7 @@ class ModelCard(QWidget):
             self,
             self.tr("Remove Model"),
             self.tr(
-                "To remove %1, you can clear its cached directory or uninstall its package via pip.\n\n"
+                "To remove %1, clear its cached directory.\n\n"
                 "Directory: %2"
             ).replace("%1", self._model.name).replace("%2", str(Path.home() / ".paddlex")),
         )
@@ -546,8 +539,9 @@ class DownloadManagerDialog(QDialog):
 
         subtitle = QLabel(
             self.tr(
-                "Download additional components for OCR and other features. "
-                "Models are stored in your user directory and are not bundled with the application."
+                "OCR components available in this installation. Installing engines "
+                "or downloading their models is provided by the optional OCR "
+                "plugin package, not by this one."
             )
         )
         subtitle.setWordWrap(True)
@@ -559,16 +553,15 @@ class DownloadManagerDialog(QDialog):
             notice = QLabel(
                 self.tr(
                     "This build includes the integrated RapidOCR engine and its models: "
-                    "there is nothing to download. PaddleOCR models require a source "
-                    "checkout, and an external OCR script can be configured under "
-                    "Settings → OCR."
+                    "there is nothing to download. Other OCR engines can be added "
+                    "with the optional OCR plugin package, or an external OCR "
+                    "script can be configured under Settings → OCR."
                 )
                 if rapidocr_bundled
                 else self.tr(
-                    "This is a packaged build. Installing Python packages (PaddleOCR, "
-                    "PaddlePaddle, PaddleX) is disabled because no Python interpreter is "
-                    "shipped with it. Use a source checkout, or configure an external OCR "
-                    "script under Settings → OCR."
+                    "This is a packaged build. Python-based OCR engines cannot be "
+                    "installed inside it: use the optional OCR plugin package, or "
+                    "configure an external OCR script under Settings → OCR."
                 )
             )
             notice.setWordWrap(True)
@@ -641,9 +634,10 @@ class DownloadManagerDialog(QDialog):
                 id="rapidocr-integrated",
                 name=self.tr("RapidOCR (integrated)"),
                 description=self.tr(
-                    "OCR engine bundled with this build, with models for Latin "
-                    "scripts, Chinese, Japanese, Korean, Cyrillic, Arabic, "
-                    "Devanagari, Greek, Thai and Slavic. Nothing to download."
+                    "Integrated RapidOCR engine present in this installation, with "
+                    "models for Latin scripts, Chinese, Japanese, Korean, Cyrillic, "
+                    "Arabic, Devanagari, Greek, Thai and Slavic. Nothing to download "
+                    "from here."
                 ),
                 size_mb=max(1, round(ocr_rapidocr.model_size_bytes() / 1048576)),
                 check_installed=lambda: ocr_rapidocr.models_ready(),
@@ -651,55 +645,6 @@ class DownloadManagerDialog(QDialog):
                 category=self.tr("OCR"),
                 folder=lambda: ocr_rapidocr.models_directory(),
             ))
-
-        if running_on_windows():
-            # On Windows OCR is RapidOCR only; there is no PaddleOCR path.
-            return models
-
-        # PaddleOCR line models
-        models.append(ModelInfo(
-            id="paddleocr-line",
-            name=self.tr("PaddleOCR Line Models (PP-OCRv5)"),
-            description=self.tr(
-                "Lightweight OCR models for text line recognition. "
-                "Supports English, Spanish, and 80+ languages."
-            ),
-            size_mb=150,
-            check_installed=self._check_paddleocr_line,
-            install_action=self._install_paddleocr_line,
-            category=self.tr("OCR"),
-            folder=self._paddle_models_directory,
-        ))
-
-        # PaddleOCR Structure (tables + layout)
-        models.append(ModelInfo(
-            id="paddleocr-structure",
-            name=self.tr("PaddleOCR Structure (PP-StructureV3)"),
-            description=self.tr(
-                "Document layout analysis and table recognition. "
-                "Converts tables to Markdown/HTML."
-            ),
-            size_mb=1800,
-            check_installed=self._check_paddleocr_structure,
-            install_action=self._install_paddleocr_structure,
-            category=self.tr("OCR"),
-            folder=self._paddle_models_directory,
-        ))
-
-        # PaddleOCR Formula recognition
-        models.append(ModelInfo(
-            id="paddleocr-formula",
-            name=self.tr("PaddleOCR Formula Recognition"),
-            description=self.tr(
-                "Mathematical formula recognition (LaTeX output). "
-                "Optional extra for structure pipeline."
-            ),
-            size_mb=700,
-            check_installed=self._check_paddleocr_formula,
-            install_action=self._install_paddleocr_formula,
-            category=self.tr("OCR"),
-            folder=self._paddle_models_directory,
-        ))
 
         # External OCR script
         models.append(ModelInfo(
@@ -729,27 +674,6 @@ class DownloadManagerDialog(QDialog):
     # ── Fast check & install helpers ──
 
     @staticmethod
-    def _is_package_installed(pkg_name: str) -> bool:
-        return importlib.util.find_spec(pkg_name) is not None
-
-    @staticmethod
-    def _paddle_models_directory() -> Optional[Path]:
-        """Return the folder that holds the Paddle models, if it exists.
-
-        PaddleX keeps every downloaded model under ``~/.paddlex/official_models``;
-        older PaddleOCR releases used ``~/.paddleocr``, which is only opened when
-        the PaddleX cache is absent.
-        """
-
-        paddle_x = Path.home() / ".paddlex" / "official_models"
-        if paddle_x.is_dir():
-            return paddle_x
-        legacy = Path.home() / ".paddleocr"
-        if legacy.is_dir():
-            return legacy
-        return None
-
-    @staticmethod
     def _external_script_directory() -> Optional[Path]:
         """Return the folder of the configured external OCR script."""
 
@@ -760,262 +684,10 @@ class DownloadManagerDialog(QDialog):
         path = Path(script_path).expanduser()
         return path.parent if path.exists() else None
 
-    def _check_paddleocr_line(self) -> bool:
-        if not self._is_package_installed("paddleocr"):
-            return False
-        # Fast filesystem check without instantiating model
-        paddlex_dir = Path.home() / ".paddlex" / "official_models"
-        ocr_dir = Path.home() / ".paddleocr"
-        return (paddlex_dir.exists() and any(paddlex_dir.iterdir())) or (ocr_dir.exists() and any(ocr_dir.iterdir()))
-
-    def _check_paddleocr_structure(self) -> bool:
-        if not self._is_package_installed("paddlex"):
-            return False
-        paddlex_dir = Path.home() / ".paddlex" / "official_models"
-        return paddlex_dir.exists() and any("DocLayout" in str(p) or "Table" in str(p) or "SLANet" in str(p) for p in paddlex_dir.iterdir())
-
-    def _check_paddleocr_formula(self) -> bool:
-        if not self._is_package_installed("paddlex"):
-            return False
-        paddlex_dir = Path.home() / ".paddlex" / "official_models"
-        return paddlex_dir.exists() and any("Formula" in str(p) for p in paddlex_dir.iterdir())
-
     def _check_external_script(self) -> bool:
         settings = QSettings()
         script_path = settings.value("ocr/script_path", "")
         return bool(script_path and Path(script_path).exists())
-
-    def _run_pip(
-        self,
-        args: list[str],
-        status: Callable[[str], None],
-        progress: Callable[[int], None],
-        progress_after: int,
-    ) -> tuple[bool, str]:
-        """Run ``pip install`` and return ``(ok, tail_of_output)``.
-
-        Unlike a bare ``subprocess.run(..., check=True)``, this keeps pip's
-        output: the last lines are what explain a failure (missing wheel for the
-        interpreter, network error, dependency conflict), and they are also
-        appended to the installation log.
-        """
-
-        command = [sys.executable, "-m", "pip", "install", *args]
-        _append_log(
-            self._log_path,
-            f"\n=== {datetime.now().isoformat(timespec='seconds')} pip install "
-            f"{' '.join(args)} ===\n",
-        )
-
-        tail: deque[str] = deque(maxlen=60)
-        try:
-            process = subprocess.Popen(
-                command,
-                stdout=subprocess.PIPE,
-                stderr=subprocess.STDOUT,
-                text=True,
-                encoding="utf-8",
-                errors="replace",
-                bufsize=1,
-            )
-        except OSError as exc:
-            return False, f"{type(exc).__name__}: {exc}"
-
-        handle = None
-        if self._log_path is not None:
-            try:
-                handle = self._log_path.open("a", encoding="utf-8")
-            except OSError:
-                handle = None
-
-        try:
-            if process.stdout is not None:
-                for line in process.stdout:
-                    if handle is not None:
-                        try:
-                            handle.write(line)
-                        except OSError:
-                            pass
-                    tail.append(line.rstrip())
-                    stripped = line.strip()
-                    if stripped.startswith("Downloading "):
-                        progress(progress_after)
-                        status(
-                            self.tr("Downloading: %1").replace("%1", stripped[:60])
-                        )
-                    elif stripped.startswith("Installing collected packages"):
-                        status(self.tr("Installing packages..."))
-            return process.wait() == 0, "\n".join(tail)
-        finally:
-            if handle is not None:
-                handle.close()
-
-    def _fail(
-        self,
-        model_id: str,
-        status: Callable[[str], None],
-        summary: str,
-        detail: str = "",
-    ) -> bool:
-        """Record a readable failure reason and keep the details in the log."""
-
-        summary = summary.strip() or self.tr("Unknown error")
-        self._errors[model_id] = summary
-        _append_log(
-            self._log_path,
-            f"\n=== {datetime.now().isoformat(timespec='seconds')} "
-            f"{model_id} FAILED ===\n{summary}\n{detail}\n",
-        )
-        status(f"{self.tr('Installation failed')}: {summary}")
-        return False
-
-    def _install_paddleocr_line(
-        self,
-        progress: Callable[[int], None],
-        status: Callable[[str], None],
-    ) -> bool:
-        model_id = "paddleocr-line"
-        self._errors.pop(model_id, None)
-        status(self.tr("Downloading & installing packages (pip)..."))
-        progress(15)
-
-        ok, tail = self._run_pip(
-            ["paddlepaddle==3.3.1", "paddleocr==3.7.0", "protobuf==3.20.2"],
-            status,
-            progress,
-            40,
-        )
-        if not ok:
-            return self._fail(
-                model_id,
-                status,
-                self.tr("pip could not install the PaddleOCR packages"),
-                tail,
-            )
-
-        progress(70)
-        status(self.tr("Downloading the recognition models (~150 MB)..."))
-        try:
-            from paddleocr import PaddleOCR
-
-            _ = PaddleOCR(
-                lang="en",
-                enable_mkldnn=False,
-                use_doc_orientation_classify=False,
-                use_doc_unwarping=False,
-                use_textline_orientation=False,
-            )
-        except Exception as exc:  # noqa: BLE001
-            return self._fail(
-                model_id,
-                status,
-                f"{type(exc).__name__}: {exc}",
-                traceback.format_exc(),
-            )
-
-        progress(100)
-        status(self.tr("Installation complete!"))
-        return True
-
-    @staticmethod
-    def _structure_kwargs(with_formula: bool) -> dict:
-        """Return the PP-StructureV3 arguments used by both install and OCR.
-
-        Keeping these identical to ``OcrBackend._recognize_with_pp_structure``
-        means the installer downloads exactly the models the OCR action later
-        loads, instead of caching a second, larger set.
-        """
-
-        return {
-            "lang": "en",
-            "enable_mkldnn": False,
-            "use_doc_orientation_classify": False,
-            "use_doc_unwarping": False,
-            "use_textline_orientation": False,
-            "use_table_recognition": True,
-            "use_formula_recognition": with_formula,
-            "layout_detection_model_name": "PP-DocLayout_plus-L",
-            "text_detection_model_name": "PP-OCRv5_mobile_det",
-            "text_recognition_model_name": "PP-OCRv5_mobile_rec",
-            "wired_table_structure_recognition_model_name": "SLANeXt_wired",
-            "wireless_table_structure_recognition_model_name": "SLANet_plus",
-            "wired_table_cells_detection_model_name": "RT-DETR-L_wired_table_cell_det",
-            "wireless_table_cells_detection_model_name": "RT-DETR-L_wireless_table_cell_det",
-        }
-
-    def _install_paddle_structure(
-        self,
-        model_id: str,
-        progress: Callable[[int], None],
-        status: Callable[[str], None],
-        with_formula: bool,
-        download_mb: int,
-    ) -> bool:
-        self._errors.pop(model_id, None)
-        status(self.tr("Installing PaddleX with OCR extra..."))
-        progress(10)
-
-        ok, tail = self._run_pip(
-            [
-                "paddlepaddle==3.3.1",
-                "paddleocr==3.7.0",
-                "protobuf==3.20.2",
-                "paddlex[ocr]==3.7.2",
-                "markdownify",
-            ],
-            status,
-            progress,
-            40,
-        )
-        if not ok:
-            return self._fail(
-                model_id,
-                status,
-                self.tr("pip could not install the PaddleOCR packages"),
-                tail,
-            )
-
-        progress(60)
-        status(
-            self.tr(
-                "Downloading layout and table models (~%1 MB, one time). "
-                "This can take a long time; the progress bar will not move until it ends."
-            ).replace("%1", str(download_mb))
-        )
-
-        try:
-            from paddleocr import PPStructureV3
-
-            _ = PPStructureV3(**self._structure_kwargs(with_formula))
-        except Exception as exc:  # noqa: BLE001
-            return self._fail(
-                model_id,
-                status,
-                f"{type(exc).__name__}: {exc}",
-                traceback.format_exc(),
-            )
-
-        progress(100)
-        status(self.tr("Installation complete!"))
-        return True
-
-    def _install_paddleocr_structure(
-        self,
-        progress: Callable[[int], None],
-        status: Callable[[str], None],
-    ) -> bool:
-        return self._install_paddle_structure(
-            "paddleocr-structure", progress, status, with_formula=False, download_mb=1800
-        )
-
-    def _install_paddleocr_formula(
-        self,
-        progress: Callable[[int], None],
-        status: Callable[[str], None],
-    ) -> bool:
-        return self._install_paddle_structure(
-            "paddleocr-formula", progress, status, with_formula=True, download_mb=700
-        )
 
     def _install_rapidocr_integrated(
         self,
@@ -1026,7 +698,12 @@ class DownloadManagerDialog(QDialog):
         if ocr_rapidocr.models_ready():
             status(self.tr("The integrated OCR engine is ready"))
             return True
-        status(self.tr("The models ship with the OCR build of ksnip-pyqt6"))
+        status(
+            self.tr(
+                "The integrated RapidOCR models are not installed. The optional "
+                "OCR plugin package downloads them on demand."
+            )
+        )
         return False
 
     def _install_external_script(

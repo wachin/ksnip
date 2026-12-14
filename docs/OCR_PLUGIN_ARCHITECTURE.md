@@ -1,7 +1,11 @@
 # OCR plugin architecture
 
-Status: core discovery implemented in 0.2.2-3; the optional plugin and managed
-environment are being implemented in the separate `ksnip-pyqt6-ocr` repository.
+Status: core discovery (0.2.2-3) and the optional plugin in the separate
+`ksnip-pyqt6-ocr` repository are implemented. Since 0.5.0 the core no longer
+installs Python packages, runs `pip`, creates virtual environments or downloads
+OCR models: that belongs to the plugin's Model Manager. The plugin offers
+RapidOCR (`pip install --target`) and PaddleOCR (private virtual environment),
+both wired into the core's generic Script backend.
 
 This document describes the planned separation of ksnip-pyqt6's optional OCR
 support into an independent plugin package. It explains the technical design,
@@ -111,11 +115,12 @@ The core package will contain:
 - the application, UI, capture, annotation, project, and upload features;
 - the generic external OCR **Script** backend;
 - plugin discovery for the `ksnip_py.ocr` entry-point group;
-- no PaddlePaddle imports;
-- no PaddleOCR imports;
-- no `pip` calls;
-- no virtual-environment creation;
-- no Model Manager that installs Python packages.
+- no `pip` calls and no virtual-environment creation;
+- no runtime package downloads; the core Model Manager only reports which OCR
+  engines are present or how to configure an external script;
+- no hard dependency on PaddlePaddle or PaddleOCR. The optional in-process
+  backends are only offered when those packages are already importable in the
+  installation; a Debian `.deb` never installs them.
 
 The core package continues to support OCR through a script that the user
 configures. This is the version intended for Debian main.

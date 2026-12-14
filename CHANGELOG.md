@@ -1,5 +1,27 @@
 # Change log
 
+## Unreleased
+
+### Debian packaging: the core no longer installs OCR packages
+
+* The core Model Manager no longer offers PaddleOCR cards, runs `pip` or
+  downloads models. On a Debian installation that violated the main-area
+  self-containment rules, and PEP 668 blocks `pip` on the system Python anyway.
+  The dialog now only reports the OCR engines present in the installation and
+  how to configure an external script. Engines and models are installed by the
+  optional `ksnip-pyqt6-ocr` plugin package (RapidOCR with `pip install
+  --target`, PaddleOCR in a private virtual environment), each with its own
+  Model Manager window.
+* The default OCR backend is `script` when PaddleOCR is not importable, and the
+  PaddleOCR backend entries only appear in Settings when PaddleOCR is already
+  importable. Error messages no longer tell users to run `pip`.
+* The **OCR Text Recognition (tables + Markdown)** action is available when the
+  optional OCR plugin configured a structure script, and the core delegates the
+  table mode to it (Markdown or HTML); the Script backend keeps its mode.
+* New guides `docs/PYPI_PACKAGES_IN_DEBIAN.md` (English) and
+  `docs/PYPI_PACKAGES_IN_DEBIAN_ES.md` (Spanish) explain PEP 668, `pip install
+  --target`, the installation window and the separate add-on package.
+
 ## ksnip_py 0.5.0 - 2026-12-05
 
 ### Translations for the new OCR and diagnostics entries

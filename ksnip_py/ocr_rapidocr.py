@@ -2,9 +2,10 @@
 
 The Windows OCR builds ship this engine and its models with the application, so a
 user only needs to install `ksnip-pyqt6-...-OCR-setup.exe`: nothing is downloaded
-and no Python installation is required. A source checkout can install the engine
-with ``pip install rapidocr onnxruntime`` and fetch the same models with
-``python packaging/scripts/fetch_ocr_models.py``.
+and no Python installation is required. On Linux the optional `ksnip-pyqt6-ocr`
+plugin installs the engine with `pip install --target` into a user folder and
+downloads the same pinned models from its Model Manager; a source checkout can
+fetch the models with ``python packaging/scripts/fetch_ocr_models.py``.
 
 The models are pinned by URL and SHA-256 so a build is reproducible; see
 ``MODELS`` and ``packaging/scripts/fetch_ocr_models.py``.

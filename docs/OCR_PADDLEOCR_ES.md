@@ -1,5 +1,13 @@
 # Uso de PaddleOCR con ksnip_py en Debian y derivados
 
+> **Nota (2026-12):** el paquete principal `ksnip-pyqt6` ya no instala PaddleOCR
+> ni ejecuta `pip`. Para usuarios de Debian, los motores OCR (RapidOCR, y
+> PaddleOCR en un entorno propio) se instalan desde el plugin
+> [`ksnip-pyqt6-ocr`](https://github.com/wachin/ksnip-pyqt6-ocr): instala su
+> `.deb` y abre **Opciones → Model Manager…**. Esta guía conserva la referencia
+> del entorno donde se validó PaddleOCR y sirve para desarrolladores que
+> trabajan desde el código fuente con el extra `[ocr]`.
+
 ## Regla recomendada
 
 En Debian 13, MX Linux 25, AV Linux MXe, Ubuntu, Linux Mint y sistemas

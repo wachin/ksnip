@@ -180,7 +180,10 @@ class OcrBackend:
         language: str = "",
     ) -> str:
         if not script_path:
-            raise OcrError("No OCR script configured.")
+            raise OcrError(
+                "No OCR script configured. Install the optional OCR plugin or set "
+                "the script in Settings → OCR."
+            )
         path = Path(script_path)
         if not path.exists():
             raise OcrError(f"OCR script does not exist: {script_path}")
@@ -224,8 +227,9 @@ class OcrBackend:
                 raise self._paddle_protobuf_error() from exc
             raise OcrMissingDependencyError(
                 "PaddleOCR is not installed.\n\n"
-                "In your virtual environment run:\n"
-                "pip install -r requirements-ocr.txt"
+                "Install the optional OCR plugin package (ksnip-pyqt6-ocr), which "
+                "brings PaddleOCR in its own environment and configures the Script "
+                "backend, or select the Script backend in Settings → OCR."
             ) from exc
         except Exception as exc:  # noqa: BLE001
             if self._is_paddle_protobuf_error(exc):
@@ -497,10 +501,9 @@ class OcrBackend:
         return (
             "The PaddleOCR layout pipeline (tables + Markdown) needs extra dependencies "
             "that are not installed.\n\n"
-            "Close ksnip_py, activate its virtual environment and run:\n"
-            "python -m pip install -r requirements-ocr.txt\n\n"
-            "Restart ksnip_py afterwards. The first run also downloads the layout and "
-            "table models into ~/.paddlex/official_models."
+            "Install the optional OCR plugin package (ksnip-pyqt6-ocr), which brings "
+            "its own environment. The first run also downloads the layout and table "
+            "models into ~/.paddlex/official_models."
         )
 
     @staticmethod
@@ -523,9 +526,9 @@ class OcrBackend:
     def _paddle_protobuf_error() -> OcrError:
         return OcrError(
             "PaddleOCR and the installed Protobuf version are incompatible. "
-            "Close ksnip_py, activate its virtual environment, run "
-            "`python -m pip install -r requirements-ocr.txt`, and restart ksnip_py. "
-            "A restart is required because Paddle may remain partially loaded after this failure."
+            "Install a compatible PaddleOCR/Protobuf combination (the optional OCR "
+            "plugin package pins one) and restart ksnip_py. A restart is required "
+            "because Paddle may remain partially loaded after this failure."
         )
 
     def _extract_paddleocr_text(self, result) -> list[str]:

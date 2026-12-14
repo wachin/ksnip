@@ -99,3 +99,35 @@ def test_without_the_engine_the_classic_labels_stay(app, monkeypatch) -> None:
         assert not window.ocr_tables_large_action.isVisible()
     finally:
         window.deleteLater()
+
+
+def test_the_tables_entry_uses_the_plugin_script(app, monkeypatch) -> None:
+    """With the OCR plugin, the Script backend runs the table engine."""
+
+    monkeypatch.setattr(mw.ocr_rapidocr, "available", lambda: False)
+    monkeypatch.setattr(mw.ocr_rapidocr, "table_available", lambda: False)
+    window = _window()
+
+    class _Settings:
+        def value(self, key, default=None):
+            return {
+                "ocr/structure_script_path": "/home/user/.local/share/ksnip-pyqt6/ksnip-ocr-rapid",
+            }.get(key, default)
+
+    window._settings = _Settings()
+    calls: list[tuple] = []
+    window.run_ocr = lambda backend=None, models=None: calls.append((backend, models))
+    try:
+        window._refresh_ocr_table_action()
+        assert window.ocr_structure_action.isVisible()
+        window._run_tables_ocr("small_both")
+        assert calls == [("paddleocr_structure", None)]
+    finally:
+        window.deleteLater()
+
+
+def test_the_default_backend_uses_script_without_paddle(app, monkeypatch) -> None:
+    monkeypatch.setattr(mw, "_paddleocr_importable", lambda: False)
+    assert mw._default_ocr_backend() == "script"
+    monkeypatch.setattr(mw, "_paddleocr_importable", lambda: True)
+    assert mw._default_ocr_backend() == "paddleocr"

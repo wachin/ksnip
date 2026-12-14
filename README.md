@@ -116,8 +116,9 @@ usually enough to explain a problem without more questions.
 # Manual 1: Linux (Ubuntu, Debian, MX Linux)
 
 There are three ways to install ksnip_py on Linux. **Most users should choose
-Option A.** Developers and users who need Python-only dependencies such as
-PaddleOCR can choose Option B or Option C.
+Option A.** Developers and users who want OCR engines can choose Option B or
+Option C and install the optional `ksnip-pyqt6-ocr` plugin; the engines and
+models are downloaded from its Model Manager after an explicit user action.
 
 ## Linux Option A: install the Debian package (recommended for most users)
 
@@ -200,7 +201,7 @@ it in extract-and-run mode:
 
 This method runs the Python source directly with the PyQt6 supplied by Ubuntu
 or Debian. It is the simplest source-based method and is recommended when you
-do not need PaddleOCR or other pip-only packages.
+do not want to install OCR engines or other Python packages.
 
 ### One-time installation
 
@@ -334,11 +335,13 @@ program's packages separate from the operating system.
    python -m pip install -e . --no-deps
    ```
 
-6. Optional: install the OCR dependencies. This downloads hundreds of
-   megabytes and is not required for normal screenshots:
+6. Optional: for the in-process PaddleOCR backends working from a source
+   checkout, install the core's OCR extra. This downloads hundreds of megabytes
+   and is not required for normal screenshots. Debian package users should use
+   the `ksnip-pyqt6-ocr` plugin instead:
 
    ```bash
-   python -m pip install -r requirements-ocr.txt
+   python -m pip install -e ".[ocr]"
    ```
 
 ### Every time you want to use it
@@ -634,65 +637,38 @@ You can also right-click the `ksnip-pyqt6.exe` launcher, choose **Send to →
 Desktop (create shortcut)**, and launch it from the desktop. The path will contain
 your actual Windows user name instead of `<your-name>`.
 
-### OCR on Windows (works from source)
+### OCR engines and the Model Manager
 
-The built-in PaddleOCR backend works on Windows 10 and Windows 11 when ksnip_py
-runs from a source checkout (Option B above). The Model Manager installs the
-Python packages into that virtual environment and downloads the models, so no
-external script is needed. The packaged `.exe` cannot do this because it ships
-no Python interpreter; there, use an external OCR script instead.
+The core package (`ksnip-pyqt6`) never runs `pip`, creates virtual environments
+or downloads OCR models. It runs OCR through the generic **Script** backend or
+through engines that are already present in the installation. There are three
+ways to get OCR:
 
-1. Start ksnip_py from the virtual environment.
-2. Open **Options → Model Manager…**.
-3. Install the components you need:
+- **Windows OCR build.** The packaged `ksnip-pyqt6-*-Windows-x64-OCR-setup.exe`
+  (and the OCR portable ZIP) ship the integrated RapidOCR engine and its models:
+  nothing is downloaded and no Python is needed. The plain Windows build has no
+  OCR engine; use the optional OCR plugin package or an external script.
+- **Optional OCR plugin package `ksnip-pyqt6-ocr`** (a separate package, not
+  part of the Debian main archive). Its Model Manager installs **RapidOCR** with
+  `pip install --target` into a folder under the user's data directory — no
+  virtual environment is created and the system Python is not modified — and
+  downloads the pinned models only when the user presses **Download OCR
+  models**. It can also manage a private PaddleOCR environment. Either engine
+  is wired into the core through the Script backend. On Debian, install the core
+  `.deb` and then the plugin `.deb`; open **Options → Model Manager…** to
+  install an engine and its models.
+- **An external OCR script.** Any executable that receives the image path as
+  its only argument and prints the recognized text to stdout; configure it
+  under **Settings → OCR**.
 
-|              Component               | Download |                        What it enables                        |
-| ------------------------------------ | -------- | ------------------------------------------------------------- |
-| PaddleOCR Line Models (PP-OCRv5)     | ~150 MB  | Plain text recognition                                        |
-| PaddleOCR Structure (PP-StructureV3) | ~1.8 GB  | Layout analysis and tables as Markdown/HTML                   |
-| PaddleOCR Formula Recognition        | ~700 MB  | Formulas as LaTeX (optional extra for the structure pipeline) |
-
-4. Open **Settings → OCR Text Recognition**, check **Enable OCR actions**, and
-   choose the backend:
-   - **PaddleOCR (plain text)** for text-only recognition;
-   - **PaddleOCR (Markdown tables)** or **PaddleOCR (HTML tables)** to keep the
-     document layout and tables.
-5. Open or capture an image and run **Options → OCR Text Recognition**, or
-   **Options → OCR Text Recognition (tables + Markdown)**.
-
-Notes:
-
-- Models are cached in `%USERPROFILE%\.paddlex\official_models` and reused. Each
-  installed card has an **Open folder** button next to **Reinstall** that shows
-  that folder in File Explorer.
-- The structure download is large (~1.8 GB) and Paddle reports no per-file
-  progress, so the progress bar stays still while it runs. On a slow connection
-  it takes a long time; it is not stuck.
-- If an installation fails, the card shows the reason and a **Show log** button
-  with the complete pip and Paddle output.
-- You can install the packages beforehand with
-  `python -m pip install -e ".[ocr]"`; the Model Manager still downloads the
-  model weights.
-
-Verified on Windows 10 (10.0.19045) with:
-
-|  Component   | Tested version  |
-| ------------ | --------------- |
-| Python       | 3.11.9, 64-bit  |
-| PyQt6 / Qt   | 6.10.2 / 6.10.0 |
-| PaddlePaddle | 3.3.1           |
-| PaddleOCR    | 3.7.0           |
-| PaddleX      | 3.7.2           |
-| Protobuf     | 3.20.2          |
-
-The steps and screenshots for the same workflow are also in
-[Windows OCR setup](docs/WINDOWS_OCR_SETUP.md).
+The Model Manager of the core without the plugin only reports which OCR engines
+are present in the installation and how to configure a script; it does not
+install anything.
 
 ### Optional Windows components
 
-- **OCR:** the built-in Model Manager described above works from a source
-  checkout. For the packaged build, or to connect an existing PaddleOCR
-  installation, use the external script route in
+- **OCR:** the packaged OCR build ships RapidOCR; for any other build install
+  the optional OCR plugin package or use the external script route in
   [Windows OCR setup](docs/WINDOWS_OCR_SETUP.md).
 - **Spell checking:** works on Windows from a source checkout through the bundled
   `pyqt6-linguistic-tools` toolkit. **Options → Dictionary Download Manager…**
@@ -737,9 +713,10 @@ exporting existing images.
   Activate `.venv` first, or run
   `.\.venv\Scripts\ksnip-pyqt6.exe`.
 
-- **PaddleOCR installation fails in the Model Manager**
-  The card shows the reason and a **Show log** button. The usual causes are a
-  32-bit interpreter or Python 3.13, which has no PaddlePaddle 3.3.1 wheel:
+- **An OCR engine installation fails in the plugin Model Manager**
+  The window shows the reason and writes the full output of the failed step.
+  For the PaddleOCR engine the usual causes are a 32-bit interpreter or Python
+  3.13, which has no PaddlePaddle 3.3.1 wheel:
 
   ```powershell
   python -c "import struct, sys; print(sys.version_info[:2], struct.calcsize('P') * 8)"
@@ -898,10 +875,11 @@ X11-only. The `xdg-desktop-portal` backend is Linux-only.
   Without Hunspell and a dictionary, the editor works normally but does not
   underline misspelled words.
 
-- **OCR:** use an external OCR script and select it in **Settings → OCR**.
-  PaddleOCR availability depends on the packages published for your Mac and
-  Python version; the source installation does not guarantee a working
-  PaddlePaddle wheel on every macOS release.
+- **OCR:** use an external OCR script and select it in **Settings → OCR**, or
+  install the optional OCR plugin package from a source checkout. PaddleOCR
+  availability depends on the packages published for your Mac and Python
+  version; the source installation does not guarantee a working PaddlePaddle
+  wheel on every macOS release.
 
 ### macOS troubleshooting
 
@@ -977,7 +955,7 @@ See [ROADMAP.md](ROADMAP.md) for the detailed implementation status and referenc
 - Rotate, scale, crop, and modify-canvas operations.
 - Zoom from 10% to 800% using toolbar controls, keyboard shortcuts, fit-to-window, or `Ctrl` + mouse wheel.
 - Watermarks and always-on-top pin windows.
-- Script uploader and optional PaddleOCR/script OCR backends.
+- Script uploader and optional OCR engines through the OCR plugin or an external script.
 - System tray workflow and configurable application shortcuts.
 - Hierarchical settings dialog modeled after the original C++ application.
 - Command-line image opening, standard-input images, capture-mode selection, direct saving, cursor capture, and script upload.
@@ -1396,43 +1374,49 @@ dictionaries your system provides; on Windows it uses the bundled
 
 ## Optional OCR
 
-OCR is optional and does not prevent the application from starting when
-PaddleOCR is unavailable. The integrated PaddleOCR backend is validated on Linux
-(the reference environment below) and on Windows 10 from a source checkout; a
-script backend can also be configured in Settings, which is the only option in
-the frozen builds.
+OCR is optional and does not prevent the application from starting. The core
+package contains no OCR engine requirement: it runs OCR through a generic
+**Script** backend configured in **Settings → OCR**, or through engines that are
+already present in the installation (the integrated RapidOCR build on Windows,
+or optional in-process backends in a source checkout when their packages are
+already importable).
+
+Installing an OCR engine and its models is the job of the separate
+`ksnip-pyqt6-ocr` plugin package. On Debian, install the core `.deb` and then
+the plugin `.deb`; both are distributed outside Debian main so the core package
+stays self-contained and passes the Debian policies.
 
 ### Model Manager
 
-**Options → Model Manager…** provides a graphical interface to download OCR
-models and other optional components on demand. Models are cached in the user's
-application data directory and reused across sessions.
+**Options → Model Manager…** opens the plugin's Model Manager when the optional
+`ksnip-pyqt6-ocr` package is installed. Without the plugin it opens the core's
+small dialog, which only reports which OCR engines are present and how to
+configure an external script; it never runs `pip` and never downloads packages
+or models.
 
-![Model & Component Manager](images/model_and_component_manager.png)
+The plugin's Model Manager can:
 
-| Component | Size | Description |
-| --- | --- | --- |
-| PaddleOCR Line Models | ~150 MB | Text line recognition (80+ languages) |
-| PaddleOCR Structure | ~1.8 GB | Layout analysis, table recognition, Markdown/HTML export |
-| PaddleOCR Formula | ~700 MB | Mathematical formula recognition (LaTeX) |
-| External OCR Script | 0 MB | User-provided script/executable |
+| Engine | How it is installed | Where | Models |
+| --- | --- | --- | --- |
+| **RapidOCR** (fast, recommended) | `pip install --target` with RapidOCR, rapid-table and ONNX Runtime | `${XDG_DATA_HOME:-$HOME/.local/share}/ksnip-pyqt6/ocr-deps` | Pinned PP-OCRv6 detectors/recognisers and SLANet+, downloaded to `.../ocr-models` when the user presses **Download OCR models** |
+| **PaddleOCR** | A private virtual environment (`python3 -m venv`) | `${XDG_DATA_HOME:-$HOME/.local/share}/ksnip-pyqt6/ocr-venv` | PaddleX downloads them to `~/.paddlex/official_models` on first use |
 
-Click **Install** next to any component to download and configure it. This
-works from a source checkout. The frozen Windows and macOS artifacts do not
-bundle OCR or a Python interpreter: in those builds `sys.executable` is the
-application itself, so the pip-based installer cannot run and the dialog is
-informational. Use a source install or an external OCR script there.
+Neither engine touches the Debian system Python:
 
-Every installed card has an **Open folder** button next to **Reinstall** that
-shows the model files in the desktop file manager (File Explorer on Windows).
-The three OCR cards open the Paddle cache, and the external script card opens
-the folder of the configured script. A failed installation shows the reason and a
-**Show log** button with the complete pip and Paddle output.
+- `pip install --target` writes the wheels into a plain user folder, so the
+  PEP 668 "externally managed environment" restriction does not apply and no
+  virtual environment needs to be activated. The plugin writes a launcher that
+  puts that folder on `PYTHONPATH` and points `KSNIP_OCR_MODELS` at the model
+  folder.
+- The plugin configures the core's **Script** backend with that launcher, so
+  the core package never imports an engine or runs `pip`.
+- Engine packages and models are downloaded only after the user presses a
+  button in the Model Manager, never at package build or installation time.
 
-Windows users should follow the step-by-step
-[OCR on Windows](#ocr-on-windows-works-from-source) section above. The separate
-[Windows OCR setup](docs/WINDOWS_OCR_SETUP.md) guide covers the external script
-route, which is the only one available in the packaged build.
+The plugin is a separate repository:
+<https://github.com/wachin/ksnip-pyqt6-ocr>. Its Model Manager shows every
+folder it creates or reuses (with sizes and an **Open** button), plus buttons to
+install or remove each engine.
 
 ### Tested Linux OCR environment
 
@@ -1458,25 +1442,28 @@ the same Python OCR dependencies are available. Those other distributions and
 versions should be treated as compatible candidates rather than as tested
 configurations until somebody reports a successful test.
 
-On Debian and derivatives, the supported installation method for PaddleOCR is
-a Python virtual environment. Do not install it with `sudo pip` or
-`--break-system-packages`. Create and prepare the environment once:
+On Debian and derivatives, the supported way to get OCR engines and models is
+the `ksnip-pyqt6-ocr` plugin package described above: install its `.deb`, open
+**Options → Model Manager…** and press **Install RapidOCR** and **Download OCR
+models**. Enable OCR actions in **Settings → OCR** and keep the Script backend
+that the plugin configures. Do not install OCR packages with `sudo pip` or
+`--break-system-packages`.
+
+The virtual-environment route below is only for developers working from a
+source checkout who want the optional in-process PaddleOCR backends (the core's
+`[ocr]` extra): create and prepare the environment once:
 
 ```bash
 python3 -m venv .venv
 source .venv/bin/activate
 python -m pip install --upgrade pip setuptools wheel
-python -m pip install -e .
-python -m pip install -r requirements-ocr.txt
+python -m pip install -e ".[ocr]"
 ```
 
-The requirements file pins Protobuf to the version currently compatible with
-PaddlePaddle. Newer Protobuf releases can make PaddleOCR fail while loading its
+The `requirements-ocr.txt` pins are the same ones the plugin's PaddleOCR engine
+uses. Newer Protobuf releases can make PaddleOCR fail while loading its
 generated descriptors and can then leave `paddle` partially initialized until
 the application is restarted.
-
-`requirements-ocr.txt` is also what **Options → Model Manager…** installs, so
-using either route produces the same environment.
 
 On its first use PaddleOCR downloads its models into the user's PaddleX cache,
 so the initial recognition takes longer and needs network access. Later runs

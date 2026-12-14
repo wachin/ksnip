@@ -4,7 +4,7 @@ from dataclasses import dataclass
 from pathlib import Path
 
 from . import ocr_rapidocr
-from .platform_support import running_on_windows
+from .platform_support import paddleocr_importable, running_on_windows
 
 from PyQt6.QtCore import Qt
 from PyQt6.QtGui import QColor, QFont, QKeySequence
@@ -624,9 +624,11 @@ class SettingsDialog(QDialog):
             )
         )
         self.ocr_backend = QComboBox(ocr_group)
-        # On Windows PaddleOCR is never used (RapidOCR is the only engine);
-        # on Linux the PaddleOCR backends stay available.
-        if not running_on_windows():
+        # On Windows PaddleOCR is never used (RapidOCR is the only engine). On
+        # Linux the in-process PaddleOCR backends are only offered when PaddleOCR
+        # is already importable: the package never asks the user to run pip, and
+        # the optional OCR plugin configures the Script backend instead.
+        if not running_on_windows() and paddleocr_importable():
             self.ocr_backend.addItem(self.tr("PaddleOCR (plain text)"), "paddleocr")
             self.ocr_backend.addItem(self.tr("PaddleOCR (Markdown tables)"), "paddleocr_structure")
             self.ocr_backend.addItem(self.tr("PaddleOCR (HTML tables)"), "paddleocr_structure_html")
@@ -1102,6 +1104,11 @@ class SettingsDialog(QDialog):
         backend_index = self.ocr_backend.findData(initial.ocr_backend)
         if backend_index >= 0:
             self.ocr_backend.setCurrentIndex(backend_index)
+        else:
+            # A backend that is no longer offered (for example PaddleOCR from an
+            # older settings file, or a plugin that is not installed) falls back
+            # to the first entry instead of leaving the combo empty.
+            self.ocr_backend.setCurrentIndex(0)
         rapidocr_language_index = self.ocr_rapidocr_language.findData(
             initial.ocr_rapidocr_language
         )
@@ -1197,6 +1204,9 @@ class SettingsDialog(QDialog):
             ocr_rapidocr.BACKEND_ID,
             "rapidocr_structure",
             "rapidocr_structure_html",
+            # The optional OCR plugin runs RapidOCR through the Script backend;
+            # the runner reads these two values from the settings file.
+            "script",
         )
         self.ocr_rapidocr_language.setEnabled(rapidocr_backend)
         self.ocr_rapidocr_speed.setEnabled(rapidocr_backend)

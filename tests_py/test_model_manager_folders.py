@@ -1,4 +1,4 @@
-"""Each installed model card opens its model folder in the file manager.
+"""The model manager only reports what the core can use; installation belongs to the plugin.
 
 Run with:  QT_QPA_PLATFORM=offscreen python -m pytest tests_py/test_model_manager_folders.py
 """
@@ -10,15 +10,7 @@ from pathlib import Path
 
 os.environ.setdefault("QT_QPA_PLATFORM", "offscreen")
 
-import sys
-
 import pytest
-
-requires_paddle_cards = pytest.mark.skipif(
-    sys.platform == "win32",
-    reason="PaddleOCR is not offered on Windows: OCR there is RapidOCR only",
-)
-
 
 pytest.importorskip("PyQt6", reason="PyQt6 is a required dependency")
 
@@ -50,33 +42,28 @@ def _capture_opened(monkeypatch) -> list[str]:
     return opened
 
 
-@requires_paddle_cards
-def test_paddle_models_point_at_the_paddlex_cache(application, tmp_path, monkeypatch):
-    cache = tmp_path / ".paddlex" / "official_models"
-    cache.mkdir(parents=True)
-    monkeypatch.setattr(dm.Path, "home", staticmethod(lambda: tmp_path))
+def test_the_core_never_offers_pip_installations(application):
+    """The Debian main package must not run pip or download packages at runtime."""
 
-    assert dm.DownloadManagerDialog._paddle_models_directory() == cache
     dialog = _dialog_with_checks_done()
-    for model_id in ("paddleocr-line", "paddleocr-structure", "paddleocr-formula"):
-        assert dialog._cards[model_id]._model.folder() == cache
+    ids = {model.id for model in dialog._models}
+    assert "paddleocr-line" not in ids
+    assert "paddleocr-structure" not in ids
+    assert "paddleocr-formula" not in ids
+    assert "external-ocr-script" in ids
     dialog.deleteLater()
 
 
-def test_legacy_paddleocr_cache_is_used_when_paddlex_is_absent(
-    application, tmp_path, monkeypatch
-):
-    legacy = tmp_path / ".paddleocr"
-    legacy.mkdir()
+def test_model_manager_has_no_pip_code_left():
+    source = Path(dm.__file__).read_text(encoding="utf-8")
+    assert "pip install" not in source
+    assert "subprocess" not in source
+    assert "requirements-ocr" not in source
+
+
+def test_missing_script_has_no_folder(application, tmp_path, monkeypatch):
     monkeypatch.setattr(dm.Path, "home", staticmethod(lambda: tmp_path))
 
-    assert dm.DownloadManagerDialog._paddle_models_directory() == legacy
-
-
-def test_missing_cache_and_script_have_no_folder(application, tmp_path, monkeypatch):
-    monkeypatch.setattr(dm.Path, "home", staticmethod(lambda: tmp_path))
-
-    assert dm.DownloadManagerDialog._paddle_models_directory() is None
     assert dm.DownloadManagerDialog._external_script_directory() is None
 
 
@@ -92,32 +79,6 @@ def test_open_in_file_manager_asks_the_desktop(application, tmp_path, monkeypatc
     assert [Path(item) for item in opened] == [folder]
 
 
-@requires_paddle_cards
-def test_installed_card_shows_the_folder_button_and_opens_it(
-    application, tmp_path, monkeypatch
-):
-    cache = tmp_path / ".paddlex" / "official_models"
-    cache.mkdir(parents=True)
-    monkeypatch.setattr(dm.Path, "home", staticmethod(lambda: tmp_path))
-    opened = _capture_opened(monkeypatch)
-
-    dialog = _dialog_with_checks_done()
-    card = dialog._cards["paddleocr-line"]
-
-    card.set_installed_status(False)
-    assert card.folder_btn.isHidden()
-
-    card.set_installed_status(True)
-    assert not card.folder_btn.isHidden()
-    assert str(cache) in card.folder_btn.toolTip()
-
-    card.folder_btn.click()
-    QApplication.processEvents()
-    assert [Path(item) for item in opened] == [cache]
-    dialog.deleteLater()
-
-
-@requires_paddle_cards
 def test_card_without_a_folder_never_shows_the_button(application, tmp_path, monkeypatch):
     monkeypatch.setattr(dm.Path, "home", staticmethod(lambda: tmp_path))
 
